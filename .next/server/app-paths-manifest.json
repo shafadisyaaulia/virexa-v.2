@@ -1,8 +1,9 @@
 {
-  "/_not-found/page": "app/_not-found/page.js",
-  "/page": "app/page.js",
+  "/student/post-test/page": "app/student/post-test/page.js",
   "/student/identity/page": "app/student/identity/page.js",
-  "/api/auth/[...nextauth]/route": "app/api/auth/[...nextauth]/route.js",
+  "/student/pre-test/page": "app/student/pre-test/page.js",
+  "/page": "app/page.js",
   "/student/virtual-lab/page": "app/student/virtual-lab/page.js",
-  "/student/pre-test/page": "app/student/pre-test/page.js"
+  "/student/materials/page": "app/student/materials/page.js",
+  "/api/tests/pre/route": "app/api/tests/pre/route.js"
 }

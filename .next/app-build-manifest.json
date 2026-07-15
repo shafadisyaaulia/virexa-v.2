@@ -21,15 +21,20 @@
       "static/chunks/main-app.js",
       "static/chunks/app/student/pre-test/page.js"
     ],
+    "/student/materials/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/student/materials/page.js"
+    ],
     "/student/virtual-lab/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
       "static/chunks/app/student/virtual-lab/page.js"
     ],
-    "/_not-found/page": [
+    "/student/post-test/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/_not-found/page.js"
+      "static/chunks/app/student/post-test/page.js"
     ]
   }
 }

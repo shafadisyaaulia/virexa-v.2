@@ -18,6 +18,9 @@ import {
   Home
 } from "lucide-react";
 
+// Import client Supabase yang sudah kita buat sebelumnya
+import { supabase } from "@/lib/supabase"; 
+
 // Struktur Soal Post-Test Evaluasi Berdasarkan Pengalaman Lab
 const DAFTAR_SOAL = [
   {
@@ -155,12 +158,16 @@ const PostTestPage = () => {
     setGainKategori(kategori);
 
     try {
-      // Simpan skor post-test & learning gain ke localStorage
+      // 3. Ambil data sesi lama dari localStorage
       const session = localStorage.getItem("virexa_student_session");
+      let parsedData = {} as any;
+      
       if (session) {
-        const parsed = JSON.parse(session);
+        parsedData = JSON.parse(session);
+        
+        // Simpan skor post-test & learning gain ke localStorage
         localStorage.setItem("virexa_student_session", JSON.stringify({
-          ...parsed,
+          ...parsedData,
           skorPosttest: skorAkhir,
           learningGain: gain.toFixed(2),
           gainKategori: kategori,
@@ -168,19 +175,31 @@ const PostTestPage = () => {
         }));
       }
 
-      // Mock API call to save final data
-      await fetch("/api/tests/post", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nis: studentInfo?.nis,
-          skorPosttest: skorAkhir,
-          learningGain: gain,
-        }),
-      });
+      // 4. Siapkan data yang dikirim ke tabel Supabase "virexa_sessions"
+      const payload = {
+        nama: studentInfo?.nama || parsedData.nama || "Siswa Tanpa Nama",
+        kelas: studentInfo?.kelas || parsedData.kelas || "Tanpa Kelas",
+        nilai_pre_test: skorPreTest,
+        // Mengambil data bahan laboratorium dari langkah-langkah sebelumnya
+        bahan_dicampur: parsedData.bahanDicampur || parsedData.bahan_dicampur || [], 
+        ph_campuran_akhir: parsedData.pHCampuranAkhir || parsedData.ph_campuran_akhir || 7.0,
+        nilai_post_test: skorAkhir
+      };
 
-    } catch (error) {
-      console.error("Gagal menyimpan hasil akhir:", error);
+      // 5. Kirim data ke database Supabase PostgreSQL
+      const { error } = await supabase
+        .from('virexa_sessions')
+        .insert([payload]);
+
+      if (error) {
+        throw error;
+      }
+
+      console.log("Berhasil menyimpan data ke PostgreSQL Supabase!");
+
+    } catch (error: any) {
+      console.error("Gagal menyimpan hasil akhir ke Supabase:", error);
+      alert(`Gagal mengirim nilai ke server guru: ${error.message || error}`);
     } finally {
       setLoading(false);
       setTestSelesai(true);
@@ -206,7 +225,6 @@ const PostTestPage = () => {
     {/* Top Navigation Bar */}
     <header className="flex justify-between items-center w-full px-6 py-4 z-50 sticky top-0 bg-white/80 backdrop-blur-md border-b border-slate-100 shadow-sm">
       <div className="flex items-center gap-2">
-        {/* Teks VIREXA lama sudah dihapus, diganti panggil logo gambar di bawah ini */}
         <img 
           src="/images/virexa-logo.png" 
           alt="VIREXA Logo" 
@@ -275,7 +293,7 @@ const PostTestPage = () => {
             <div className="w-full max-w-3xl bg-white rounded-[2.5rem] shadow-2xl border border-slate-100 overflow-hidden relative z-10 animate-[scaleIn_0.4s_ease-out]">
               
               {/* Confetti Background Simulation (CSS) */}
-              <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxjaXJjbGUgY3g9IjEwJSIgY3k9IjIwJSIgcj0iNCIgZmlsbD0iI0E3RjNEMCIvPjxjaXJjbGUgY3g9IjMwJSIgY3k9IjgwJSIgcj0iNiIgZmlsbD0iI0ZFRDdBQSIvPjxjaXJjbGUgY3g9IjgwJSIgY3k9IjEwJSIgcj0iNSIgZmlsbD0iI0JBRTZGRCIvPjxjaXJjbGUgY3g9IjkwJSIgY3k9IjcwJSIgcj0iMyIgZmlsbD0iI0ZFRDdBQSIvPjxjaXJjbGUgY3g9IjUwJSIgY3k9IjUwJSIgcj0iNyIgZmlsbD0iI0E3RjNEMCIgb3BhY2l0eT0iMC41Ii8+PC9zdmc+')] opacity-40 pointer-events-none" />
+              <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxjaXJjbGUgY3g9IjEwJSIgY3k9IjIwJSIgcj0iNCIgZmlsbD0iI0E3RjNEMCIvPjxjaXJjbGUgY3g9IjMwJSIgY3k9IjgwJSIgcj0iNiIgZmlsbD0iI0ZFRDdBQSIvPjxjaXJjbGUgY3g9IjgwJSIgY3k9IjEwJSIgcj0iNCIgZmlsbD0iI0JBRTZGRCIvPjxjaXJjbGUgY3g9IjkwJSIgY3k9IjcwJSIgcj0iMyIgZmlsbD0iI0ZFRDdBQSIvPjxjaXJjbGUgY3g9IjUwJSIgY3k9IjUwJSIgcj0iNyIgZmlsbD0iI0E3RjNEMCIgb3BhY2l0eT0iMC41Ii8+PC9zdmc+')] opacity-40 pointer-events-none" />
 
               <div className="bg-indigo-600 p-8 sm:p-10 text-center text-white relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
