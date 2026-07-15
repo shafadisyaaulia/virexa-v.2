@@ -79,7 +79,7 @@ const DAFTAR_SOAL = [
 
 const PostTestPage = () => {
   const router = useRouter();
-  const [studentInfo, setStudentInfo] = useState<{ nama: string; kelas: string; skorPretest?: number } | null>(null);
+  const [studentInfo, setStudentInfo] = useState<{ nama: string; nis: string; kelas: string; skorPretest?: number } | null>(null);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [jawabanSiswa, setJawabanSiswa] = useState<Record<number, number>>({});
   const [loading, setLoading] = useState(false);
@@ -173,7 +173,7 @@ const PostTestPage = () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          nis: studentInfo?.nama,
+          nis: studentInfo?.nis,
           skorPosttest: skorAkhir,
           learningGain: gain,
         }),
@@ -223,7 +223,7 @@ const PostTestPage = () => {
       <div className="flex flex-1 relative">
         
         {/* Left Side Navigation Bar */}
-        <nav className="h-[calc(100vh-60px)] flex flex-col py-3 z-40 bg-white border-r border-slate-100 w-56 hidden xl:flex shrink-0 sticky top-[60px]">
+        <nav className="h-[calc(100vh-60px)] hidden xl:flex xl:flex-col py-3 z-40 bg-white border-r border-slate-100 w-56 shrink-0 sticky top-[60px]">
           <div className="px-3 mb-3">
             <div className="flex items-center gap-3 p-2 rounded-xl bg-slate-50 border border-slate-100">
               <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">

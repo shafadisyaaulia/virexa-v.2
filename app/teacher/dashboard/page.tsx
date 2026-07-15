@@ -1,56 +1,155 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { 
   BarChart3, 
   Users, 
-  BookOpen, 
+  Activity,
   ClipboardSignature, 
   Search, 
   SlidersHorizontal, 
   ArrowUpRight,
-  UserCheck
+  UserCheck,
+  RefreshCcw,
+  GraduationCap,
+  FlaskConical,
+  Award
 } from "lucide-react";
 
-// Data simulasi siswa biar dashboard-nya langsung kelihatan isinya
-const initialStudentsData = [
-  { id: 1, nis: "24001", nama: "Ahmad Fauzi", kelas: "9-A", preTest: 80, postTest: 100, nilaiLkpd: 90, status: "Selesai" },
-  { id: 2, nis: "24002", nama: "Citra Lestari", kelas: "9-A", preTest: 60, postTest: 85, nilaiLkpd: 80, status: "Selesai" },
-  { id: 3, nis: "24003", nama: "Budi Setiawan", kelas: "9-A", preTest: 40, postTest: 80, nilaiLkpd: 0, status: "Belum Input LKPD" },
-  { id: 4, nis: "24004", nama: "Dewi Rahmawati", kelas: "9-B", preTest: 75, postTest: 90, nilaiLkpd: 95, status: "Selesai" },
+type StudentRecord = {
+  _id: string;
+  nis: string;
+  nama: string;
+  kelas?: string;
+  sekolah?: string;
+  stage: "identity" | "pre-test" | "materials" | "virtual-lab" | "post-test";
+  status: "in-progress" | "awaiting-lkpd" | "completed";
+  preTestScore?: number;
+  postTestScore?: number;
+  learningGain?: number;
+  lkpdScore?: number;
+};
+
+const stageLabel: Record<StudentRecord["stage"], string> = {
+  identity: "Identitas",
+  "pre-test": "Pre-Test",
+  materials: "Materi",
+  "virtual-lab": "Virtual Lab",
+  "post-test": "Post-Test",
+};
+
+const stageOrder: StudentRecord["stage"][] = [
+  "identity",
+  "pre-test",
+  "materials",
+  "virtual-lab",
+  "post-test",
 ];
 
 export default function TeacherDashboard() {
-  const [students, setStudents] = useState(initialStudentsData);
+  const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedStudent, setSelectedStudent] = useState<any>(null);
+  const [kelasFilter, setKelasFilter] = useState("Semua");
+  const [selectedStudent, setSelectedStudent] = useState<StudentRecord | null>(null);
   const [inputNilai, setInputNilai] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  // Fungsi buat simpan nilai LKPD fisik dari guru
-  const handleSaveNilaiLkpd = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedStudent || !inputNilai) return;
+  const fetchStudents = async () => {
+    setLoading(true);
+    setError("");
 
-    setStudents(prev => prev.map(student => {
-      if (student.id === selectedStudent.id) {
-        return {
-          ...student,
-          nilaiLkpd: parseInt(inputNilai),
-          status: "Selesai"
-        };
+    try {
+      const res = await fetch("/api/teacher/students", { cache: "no-store" });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || "Gagal memuat data siswa");
+        setStudents([]);
+        return;
       }
-      return student;
-    }));
 
-    // Reset form modal
-    setSelectedStudent(null);
-    setInputNilai("");
+      setStudents(Array.isArray(data.students) ? data.students : []);
+    } catch (fetchError) {
+      console.error(fetchError);
+      setError("Terjadi kesalahan saat mengambil data siswa");
+      setStudents([]);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Filter pencarian nama siswa
-  const filteredStudents = students.filter(s => 
-    s.nama.toLowerCase().includes(searchQuery.toLowerCase())
+  useEffect(() => {
+    fetchStudents();
+  }, []);
+
+  const ringkasan = useMemo(() => {
+    const selesai = students.filter((s) => s.status === "completed").length;
+    const butuhLkpd = students.filter((s) => s.status === "awaiting-lkpd").length;
+    const postTest = students.filter((s) => typeof s.postTestScore === "number").map((s) => s.postTestScore as number);
+    const rataPost = postTest.length ? (postTest.reduce((a, b) => a + b, 0) / postTest.length).toFixed(1) : "0.0";
+
+    return {
+      total: students.length,
+      selesai,
+      butuhLkpd,
+      rataPost,
+    };
+  }, [students]);
+
+  const kelasOptions = useMemo(() => {
+    const allKelas = students.map((s) => s.kelas || "-");
+    return ["Semua", ...Array.from(new Set(allKelas)).sort()];
+  }, [students]);
+
+  const filteredStudents = useMemo(
+    () =>
+      students.filter((s) => {
+        const matchNama = s.nama.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchKelas = kelasFilter === "Semua" || (s.kelas || "-") === kelasFilter;
+        return matchNama && matchKelas;
+      }),
+    [students, searchQuery, kelasFilter]
   );
+
+  const handleSaveNilaiLkpd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedStudent || !inputNilai || saving) return;
+
+    setSaving(true);
+
+    try {
+      const res = await fetch(`/api/teacher/students/${selectedStudent.nis}/lkpd`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lkpdScore: Number(inputNilai) }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || "Gagal menyimpan nilai LKPD");
+        return;
+      }
+
+      await fetchStudents();
+      setSelectedStudent(null);
+      setInputNilai("");
+    } catch (saveError) {
+      console.error(saveError);
+      setError("Terjadi kesalahan saat simpan nilai LKPD");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const stageProgress = (stage: StudentRecord["stage"]) => {
+    const activeIndex = stageOrder.indexOf(stage);
+    return stageOrder.map((item, idx) => ({
+      key: item,
+      done: idx <= activeIndex,
+    }));
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
@@ -94,28 +193,28 @@ export default function TeacherDashboard() {
             <div className="p-3 bg-blue-50 text-blue-600 rounded-xl"><Users className="w-6 h-6" /></div>
             <div>
               <p className="text-sm text-slate-400 font-medium">Total Siswa</p>
-              <h3 className="text-2xl font-bold">{students.length} Anak</h3>
+              <h3 className="text-2xl font-bold">{ringkasan.total} Anak</h3>
             </div>
           </div>
           <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
             <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl"><UserCheck className="w-6 h-6" /></div>
             <div>
               <p className="text-sm text-slate-400 font-medium">Selesai Lab</p>
-              <h3 className="text-2xl font-bold">3 Anak</h3>
+              <h3 className="text-2xl font-bold">{ringkasan.selesai} Anak</h3>
             </div>
           </div>
           <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
             <div className="p-3 bg-violet-50 text-violet-600 rounded-xl"><BarChart3 className="w-6 h-6" /></div>
             <div>
               <p className="text-sm text-slate-400 font-medium">Rata-rata Post-Test</p>
-              <h3 className="text-2xl font-bold">88.7 %</h3>
+              <h3 className="text-2xl font-bold">{ringkasan.rataPost} %</h3>
             </div>
           </div>
           <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
             <div className="p-3 bg-amber-50 text-amber-600 rounded-xl"><ClipboardSignature className="w-6 h-6" /></div>
             <div>
               <p className="text-sm text-slate-400 font-medium">Butuh Input LKPD</p>
-              <h3 className="text-2xl font-bold text-amber-600">1 Anak</h3>
+              <h3 className="text-2xl font-bold text-amber-600">{ringkasan.butuhLkpd} Anak</h3>
             </div>
           </div>
         </div>
@@ -135,10 +234,39 @@ export default function TeacherDashboard() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <button className="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 px-3 py-2 rounded-xl hover:bg-slate-50">
-              <SlidersHorizontal className="w-3.5 h-3.5" /> Filter Kelas
-            </button>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="relative">
+                <SlidersHorizontal className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <select
+                  value={kelasFilter}
+                  onChange={(e) => setKelasFilter(e.target.value)}
+                  className="pl-9 pr-8 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 rounded-xl focus:outline-none"
+                >
+                  {kelasOptions.map((kelas) => (
+                    <option key={kelas} value={kelas}>
+                      {kelas === "Semua" ? "Semua Kelas" : `Kelas ${kelas}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                onClick={fetchStudents}
+                className="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 px-3 py-2 rounded-xl hover:bg-slate-50"
+              >
+                <RefreshCcw className="w-3.5 h-3.5" /> Muat Ulang
+              </button>
+            </div>
           </div>
+
+          {error && (
+            <div className="px-5 py-3 text-sm text-red-600 bg-red-50 border-y border-red-100">{error}</div>
+          )}
+
+          {loading && (
+            <div className="px-5 py-8 text-sm text-slate-500 flex items-center gap-2">
+              <Activity className="h-4 w-4 animate-pulse" /> Memuat data progres siswa...
+            </div>
+          )}
 
           {/* Area Tabel Data */}
           <div className="overflow-x-auto">
@@ -147,8 +275,10 @@ export default function TeacherDashboard() {
                 <tr className="bg-slate-50 text-slate-400 font-semibold uppercase text-[11px] tracking-wider border-b border-slate-100">
                   <th className="px-6 py-4">Siswa</th>
                   <th className="px-6 py-4">Kelas</th>
+                  <th className="px-6 py-4">Tahap Belajar</th>
                   <th className="px-6 py-4 text-center">Pre-Test</th>
                   <th className="px-6 py-4 text-center">Post-Test</th>
+                  <th className="px-6 py-4 text-center">N-Gain</th>
                   <th className="px-6 py-4 text-center">Nilai LKPD (Fisik)</th>
                   <th className="px-6 py-4">Status</th>
                   <th className="px-6 py-4 text-right">Aksi</th>
@@ -156,33 +286,57 @@ export default function TeacherDashboard() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredStudents.map((student) => (
-                  <tr key={student.id} className="hover:bg-slate-50/80 transition-colors">
+                  <tr key={student.nis} className="hover:bg-slate-50/80 transition-colors">
                     <td className="px-6 py-4">
                       <div>
                         <p className="font-semibold text-slate-900">{student.nama}</p>
                         <p className="text-xs text-slate-400">NIS: {student.nis}</p>
                       </div>
                     </td>
-                    <td className="px-6 py-4 font-medium text-slate-600">{student.kelas}</td>
-                    <td className="px-6 py-4 text-center font-medium text-blue-600 bg-blue-50/20">{student.preTest}</td>
-                    <td className="px-6 py-4 text-center font-medium text-emerald-600 bg-emerald-50/20">{student.postTest}</td>
+                    <td className="px-6 py-4 font-medium text-slate-600">{student.kelas || "-"}</td>
+                    <td className="px-6 py-4 min-w-[190px]">
+                      <p className="text-xs font-semibold text-slate-600 mb-2">{stageLabel[student.stage]}</p>
+                      <div className="flex items-center gap-1.5">
+                        {stageProgress(student.stage).map((item) => (
+                          <span
+                            key={`${student.nis}-${item.key}`}
+                            className={`h-2.5 w-2.5 rounded-full ${item.done ? "bg-indigo-500" : "bg-slate-200"}`}
+                            title={stageLabel[item.key]}
+                          />
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-center font-medium text-blue-600 bg-blue-50/20">{student.preTestScore ?? "-"}</td>
+                    <td className="px-6 py-4 text-center font-medium text-emerald-600 bg-emerald-50/20">{student.postTestScore ?? "-"}</td>
+                    <td className="px-6 py-4 text-center font-medium text-violet-600 bg-violet-50/20">
+                      {typeof student.learningGain === "number" ? student.learningGain.toFixed(2) : "-"}
+                    </td>
                     <td className="px-6 py-4 text-center font-medium">
-                      {student.nilaiLkpd > 0 ? (
-                        <span className="text-slate-800 font-semibold">{student.nilaiLkpd}</span>
+                      {typeof student.lkpdScore === "number" ? (
+                        <span className="text-slate-800 font-semibold">{student.lkpdScore}</span>
                       ) : (
                         <span className="text-slate-300 italic text-xs">Belum Diisi</span>
                       )}
                     </td>
                     <td className="px-6 py-4">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        student.status === "Selesai" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+                        student.status === "completed"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : student.status === "awaiting-lkpd"
+                            ? "bg-amber-50 text-amber-700"
+                            : "bg-slate-100 text-slate-600"
                       }`}>
-                        {student.status}
+                        {student.status === "completed"
+                          ? "Selesai"
+                          : student.status === "awaiting-lkpd"
+                            ? "Butuh LKPD"
+                            : "Proses"}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
                       <button 
                         onClick={() => setSelectedStudent(student)}
+                        disabled={student.stage !== "post-test"}
                         className="inline-flex items-center gap-1 text-xs font-semibold bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-3 py-2 rounded-xl transition-colors"
                       >
                         Input LKPD <ArrowUpRight className="w-3 h-3" />
@@ -190,8 +344,31 @@ export default function TeacherDashboard() {
                     </td>
                   </tr>
                 ))}
+
+                {!loading && filteredStudents.length === 0 && (
+                  <tr>
+                    <td colSpan={9} className="px-6 py-10 text-center text-slate-400">
+                      Belum ada data siswa yang cocok dengan pencarian/filter.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-blue-50 text-blue-600"><GraduationCap className="w-5 h-5" /></div>
+            <p className="text-sm text-slate-600">Guru bisa memonitor tahapan siswa dari Identitas sampai Post-Test.</p>
+          </div>
+          <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600"><FlaskConical className="w-5 h-5" /></div>
+            <p className="text-sm text-slate-600">Siswa yang selesai virtual-lab dan post-test akan masuk antrean penilaian LKPD.</p>
+          </div>
+          <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600"><Award className="w-5 h-5" /></div>
+            <p className="text-sm text-slate-600">Nilai LKPD membantu guru menutup siklus asesmen akhir praktikum.</p>
           </div>
         </div>
 
@@ -231,9 +408,10 @@ export default function TeacherDashboard() {
                 </button>
                 <button 
                   type="submit" 
+                  disabled={saving}
                   className="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-100 transition-colors"
                 >
-                  Simpan Nilai
+                  {saving ? "Menyimpan..." : "Simpan Nilai"}
                 </button>
               </div>
             </form>

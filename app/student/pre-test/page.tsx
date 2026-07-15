@@ -71,7 +71,7 @@ const DAFTAR_SOAL: Soal[] = [
 
 export default function PreTestPage() {
   const router = useRouter();
-  const [studentInfo, setStudentInfo] = useState<{ nama: string; kelas: string } | null>(null);
+  const [studentInfo, setStudentInfo] = useState<{ nama: string; nis: string; kelas: string } | null>(null);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [jawabanSiswa, setJawabanSiswa] = useState<Record<number, number>>({});
   const [loading, setLoading] = useState(false);
@@ -145,7 +145,7 @@ export default function PreTestPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          nis: studentInfo?.nama,
+          nis: studentInfo?.nis,
           skorPretest: skor,
         }),
       });

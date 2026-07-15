@@ -4,19 +4,47 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
+import { signIn } from "next-auth/react";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError("");
     setLoading(true);
 
-    // MEMAKSA JEBOL AUTH: Pindah halaman menggunakan jalur murni browser
-    window.location.href = "/teacher/dashboard";
+    const result = await signIn("credentials", {
+      email,
+      password,
+      redirect: false,
+    });
+
+    if (!result || result.error) {
+      setLoading(false);
+      setError(result?.error || "Email atau password salah");
+      return;
+    }
+
+    try {
+      const sessionRes = await fetch("/api/auth/session", { cache: "no-store" });
+      const session = await sessionRes.json();
+      const role = session?.user?.role;
+
+      if (role === "admin") {
+        router.push("/admin/dashboard");
+      } else if (role === "teacher") {
+        router.push("/teacher/dashboard");
+      } else {
+        router.push("/student/identity");
+      }
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -43,10 +71,11 @@ export default function LoginPage() {
             <label className="text-sm font-medium text-slate-700">Email</label>
             <input
               type="email"
+              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-virexa-blue focus:outline-none"
-              placeholder="Ketik apa saja bebas..."
+              placeholder="kamu@email.com"
             />
           </div>
 
@@ -59,6 +88,7 @@ export default function LoginPage() {
             </div>
             <input
               type="password"
+              required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-virexa-blue focus:outline-none"
@@ -66,13 +96,17 @@ export default function LoginPage() {
             />
           </div>
 
+          {error && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>
+          )}
+
           <button
             type="submit"
             disabled={loading}
             className="flex w-full items-center justify-center gap-2 rounded-full bg-virexa-blue py-2.5 font-semibold text-white transition hover:bg-virexa-blue-dark disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Log In (Bypass Mode)
+            Masuk
           </button>
         </form>
 

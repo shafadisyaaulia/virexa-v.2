@@ -73,6 +73,13 @@ export default function VirtualLabPage() {
   const router = useRouter();
   const [studentInfo, setStudentInfo] = useState<{ nama: string; kelas: string } | null>(null);
 
+  // --- STATE AUDIO PRE-PRACTICUM ---
+  const [labTerbuka, setLabTerbuka] = useState(false);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+  const [audioFinished, setAudioFinished] = useState(false);
+  const [audioSpeed, setAudioSpeed] = useState<number>(1); 
+  const [statusTeksAudio, setStatusTeksAudio] = useState<string>("Klik tombol PLAY untuk memulai simulasi!");
+
   const [mode, setMode] = useState<'camera' | 'dragdrop'>('camera');
   const [cameraActive, setCameraActive] = useState(false);
   const [aiPrediction, setAiPrediction] = useState('Menunggu Reagen...');
@@ -106,11 +113,14 @@ export default function VirtualLabPage() {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const modelRef = useRef<any>(null); // Teachable Machine
-  const handsModelRef = useRef<any>(null); // MediaPipe Hands
+  const modelRef = useRef<any>(null); 
+  const handsModelRef = useRef<any>(null); 
   const animRef = useRef<number | null>(null);
   const lastScannedRef = useRef<string | null>(null);
   const lastGestureTimeRef = useRef<number>(0);
+
+  // Ref untuk Elemen HTML5 Audio m4a
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const speakText = (text: string) => {
     if ('speechSynthesis' in window) {
@@ -121,6 +131,103 @@ export default function VirtualLabPage() {
     }
   };
 
+  // --- SINTESIS SUARA INTRO FUTURISTIK (WEB AUDIO API) ---
+  const mainkanIntroFuturistikBrowser = (callback: () => void) => {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) {
+      callback();
+      return;
+    }
+
+    setStatusTeksAudio("⚡ Menyambungkan Sistem VIREXA Lab...");
+    setAudioPlaying(true);
+
+    const ctx = new AudioContextClass();
+    
+    // 1. Suara Deruman Lab Naik (Synth Powering Up)
+    const osc1 = ctx.createOscillator();
+    const gainNode1 = ctx.createGain();
+    const filter1 = ctx.createBiquadFilter();
+    
+    osc1.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(80, ctx.currentTime);
+    osc1.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 1.2);
+    
+    filter1.type = 'lowpass';
+    filter1.frequency.setValueAtTime(150, ctx.currentTime);
+    filter1.frequency.exponentialRampToValueAtTime(2200, ctx.currentTime + 1.2);
+    
+    gainNode1.gain.setValueAtTime(0.01, ctx.currentTime);
+    gainNode1.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.4);
+    gainNode1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.8);
+    
+    osc1.connect(filter1);
+    filter1.connect(gainNode1);
+    gainNode1.connect(ctx.destination);
+    
+    // 2. Dentingan Melodi Chime Keren (Sparkle Chime)
+    const osc2 = ctx.createOscillator();
+    const gainNode2 = ctx.createGain();
+    
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(880, ctx.currentTime + 0.5);
+    osc2.frequency.setValueAtTime(1320, ctx.currentTime + 0.8);
+    osc2.frequency.setValueAtTime(1760, ctx.currentTime + 1.1);
+    
+    gainNode2.gain.setValueAtTime(0, ctx.currentTime);
+    gainNode2.gain.linearRampToValueAtTime(0.12, ctx.currentTime + 0.5);
+    gainNode2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.8);
+    
+    osc2.connect(gainNode2);
+    gainNode2.connect(ctx.destination);
+    
+    osc1.start();
+    osc2.start();
+    osc1.stop(ctx.currentTime + 1.8);
+    osc2.stop(ctx.currentTime + 1.8);
+    
+    // Matikan AudioContext setelah selesai berbunyi dan jalankan cerita utama
+    setTimeout(() => {
+      ctx.close();
+      callback();
+    }, 1800);
+  };
+
+  // --- FUNGSI UTAMA PEMUTAR AUDIO DENGAN INTRO ---
+  const putarAudioCeritaAwal = () => {
+    if (audioRef.current) {
+      if (audioPlaying) {
+        audioRef.current.pause();
+        setAudioPlaying(false);
+        setStatusTeksAudio("Audio dijeda.");
+      } else {
+        // Mainkan suara sintetis browser dulu, baru putar file cerita m4a
+        mainkanIntroFuturistikBrowser(() => {
+          setStatusTeksAudio("📢 Suara guru: Memulai Kisah Misteri Andi...");
+          if (audioRef.current) {
+            audioRef.current.playbackRate = audioSpeed;
+            audioRef.current.play().then(() => {
+              setAudioPlaying(true);
+            }).catch((err) => {
+              console.error("Gagal memutar m4a:", err);
+              setStatusTeksAudio("Sistem Aktif! (Namun file 'cerita-andi.m4a' di folder public/audio tidak ditemukan)");
+              // Izinkan siswa masuk jika file .m4a memang belum dimasukkan guru
+              setAudioFinished(true); 
+            });
+          }
+        });
+      }
+    }
+  };
+
+  // --- FUNGSI MENGUBAH KECEPATAN AUDIO SECARA REAL-TIME ---
+  const ubahKecepatanAudio = (speed: number) => {
+    setAudioSpeed(speed);
+    if (audioRef.current) {
+      audioRef.current.playbackRate = speed;
+    }
+  };
+
   // ==========================================
   // PEMUATAN GANDA (TEACHABLE MACHINE & MEDIAPIPE)
   // ==========================================
@@ -128,7 +235,6 @@ export default function VirtualLabPage() {
     const loadLibrariesAndModel = async () => {
       if (typeof window !== "undefined") {
         try {
-          // 1. TensorFlow & Teachable Machine untuk Kartu Reagen
           if (!(window as any).tf) {
             await new Promise<void>((resolve, reject) => {
               const script = document.createElement("script");
@@ -153,7 +259,6 @@ export default function VirtualLabPage() {
             console.log("Model Teachable Machine (Kartu) berhasil dimuat!");
           }
 
-          // 2. MediaPipe Hands untuk Gestur Tangan
           if (!(window as any).Hands) {
             await new Promise<void>((resolve, reject) => {
               const script = document.createElement("script");
@@ -240,11 +345,9 @@ export default function VirtualLabPage() {
     if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
       const landmarks = results.multiHandLandmarks[0];
 
-      // helper fungsi untuk mengecek jari melengkung atau lurus
       const isFingerCurled = (tip: number, pip: number) => landmarks[tip].y > landmarks[pip].y;
       const isFingerExtended = (tip: number, pip: number) => landmarks[tip].y < landmarks[pip].y;
 
-      // Jari Telunjuk (8), Tengah (12), Manis (16), Kelingking (20)
       const indexCurled = isFingerCurled(8, 6);
       const middleCurled = isFingerCurled(12, 10);
       const ringCurled = isFingerCurled(16, 14);
@@ -255,12 +358,10 @@ export default function VirtualLabPage() {
       const ringExtended = isFingerExtended(16, 14);
       const pinkyExtended = isFingerExtended(20, 18);
 
-      // Jempol (4) - y lebih kecil berarti menunjuk ke atas
       const thumbExtendedUp = landmarks[4].y < landmarks[3].y && landmarks[4].y < landmarks[5].y;
 
       let detectedGesture = "Tidak ada gestur";
 
-      // LOGIKA: MENGEPAL (Semua Jari Menekuk, Jempol Tidak Ke Atas Sekali)
       if (indexCurled && middleCurled && ringCurled && pinkyCurled) {
         if (thumbExtendedUp) {
           detectedGesture = "Jempol";
@@ -268,14 +369,12 @@ export default function VirtualLabPage() {
           detectedGesture = "Mengepal";
         }
       } 
-      // LOGIKA: BUKA TANGAN (Semua Jari Lurus Terbuka)
       else if (indexExtended && middleExtended && ringExtended && pinkyExtended) {
         detectedGesture = "Buka Tangan";
       }
 
       setGesturePrediction(detectedGesture);
 
-      // Mencegah Spam Gestur berlebihan (Jeda 2 detik)
       const now = Date.now();
       if (now - lastGestureTimeRef.current < 2000) return;
 
@@ -303,7 +402,6 @@ export default function VirtualLabPage() {
     try {
       if (videoRef.current.readyState === 4) {
         
-        // 1. Prediksi Kartu Reagen dengan Teachable Machine
         if (modelRef.current && bahanListRef.current.length < 3 && !promptZatRef.current) {
           const preds = await modelRef.current.predict(videoRef.current);
           if (preds && preds.length > 0) {
@@ -321,7 +419,6 @@ export default function VirtualLabPage() {
               const labelLower = bestLabel.toLowerCase();
               setAiPrediction(`Kartu: ${bestLabel} (${Math.round(bestProb * 100)}%)`);
 
-              // Pemetaan Cerdas Kartu Reagen
               let mappedKey: string | null = null;
               if (labelLower.includes('cola') || labelLower.includes('soda')) mappedKey = 'Minuman Cola';
               else if (labelLower.includes('cuka')) mappedKey = 'Cuka Apel';
@@ -362,7 +459,6 @@ export default function VirtualLabPage() {
           }
         }
 
-        // 2. Prediksi Gestur Tangan dengan MediaPipe Hands
         if (handsModelRef.current) {
           await handsModelRef.current.send({ image: videoRef.current });
         }
@@ -506,10 +602,27 @@ export default function VirtualLabPage() {
   return (
     <div className="h-screen bg-[#f8f9ff] text-[#0b1c30] flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900 overflow-hidden">
       
+      {/* STYLE INJEKSI UNTUK ANIMASI GELOMBANG AUDIO */}
+      <style>{`
+        @keyframes wave-virexa {
+          0%, 100% {
+            height: 8px;
+          }
+          50% {
+            height: 44px;
+          }
+        }
+        .virexa-wave-bar {
+          animation-name: wave-virexa;
+          animation-duration: 0.8s;
+          animation-iteration-count: infinite;
+          animation-timing-function: ease-in-out;
+        }
+      `}</style>
+
       {/* Top Navigation Bar */}
       <header className="flex justify-between items-center w-full px-6 py-4 z-50 sticky top-0 bg-white/80 backdrop-blur-md border-b border-slate-100 shadow-sm">
         <div className="flex items-center gap-2">
-          {/* Teks VIREXA lama sudah dihapus, diganti panggil logo gambar di bawah ini */}
           <img 
             src="/images/virexa-logo.png" 
             alt="VIREXA Logo" 
@@ -573,264 +686,389 @@ export default function VirtualLabPage() {
           </div>
         </nav>
 
-        {/* Main Work Bench Canvas - Strict 3 Columns Layout Sejajar untuk 1 Layar */}
+        {/* Main Work Bench Canvas */}
         <main className="flex-1 p-3 flex flex-col relative h-full w-full overflow-hidden">
           
-          {/* TAMPILAN PROMPT DETEKSI KARTU REAGEN */}
-          {promptZat && (
-            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[100] w-11/12 max-w-xl bg-white border-2 border-indigo-500 p-3 rounded-2xl shadow-2xl flex flex-col md:flex-row items-center justify-between gap-3 animate-[bounce_1s_ease-in-out]">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-xl shadow-inner shrink-0">
-                  {promptZat.icon}
-                </div>
-                <div className="text-left">
-                  <span className="bg-indigo-100 text-indigo-800 text-[8px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">Reagen Terpindai</span>
-                  <h3 className="font-display text-base font-extrabold text-slate-900 leading-tight">{promptZat.nama} (pH {promptZat.pH})</h3>
-                </div>
-              </div>
+          {/* STEP 1: KONDISIONAL - REVISI AUDIO DENGAN INTRO SINTESIS */}
+          {!labTerbuka ? (
+            <div className="w-full h-full flex items-center justify-center bg-slate-50 rounded-3xl p-6 border border-slate-200">
+              <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-xl border border-slate-100 text-center relative overflow-hidden">
+                
+                {/* Dekorasi Latar Belakang */}
+                <div className="absolute -top-10 -right-10 w-32 h-32 bg-indigo-100 rounded-full blur-2xl opacity-70 pointer-events-none" />
+                <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-emerald-100 rounded-full blur-2xl opacity-70 pointer-events-none" />
 
-              <div className="flex items-center gap-2 shrink-0">
-                <button onClick={() => tuangkanBahan(promptZat.nama)} className="px-2.5 py-1.5 bg-emerald-600 text-white font-bold rounded-lg text-[9px] flex items-center gap-1.5 shadow-md hover:bg-emerald-700 active:scale-95 transition-all">
-                  <ThumbsUp className="h-3 w-3" /> <span>Tuang (👍)</span>
-                </button>
-                <button onClick={tolakBahan} className="px-2.5 py-1.5 bg-rose-50 text-rose-800 font-bold rounded-lg text-[9px] flex items-center gap-1.5 hover:bg-rose-100 transition-all border border-rose-100">
-                  <XCircle className="h-3 w-3" /> <span>Batal (🖐️)</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* TATA LETAK 3 KOLOM SEJAJAR PASTI (MENGGUNAKAN FLEX ROW) AGAR PAS 1 LAYAR */}
-          <div className="w-full h-full flex flex-col lg:flex-row gap-3 relative z-10 overflow-hidden max-w-[1400px] mx-auto">
-            
-            {/* ======================================================== */}
-            {/* KOLOM 1: AI CAMERA DUAL MODEL (33% Width) */}
-            {/* ======================================================== */}
-            <div className="flex-1 w-full lg:w-1/3 bg-[#E8E5FF]/40 rounded-3xl p-3.5 border border-indigo-100/50 flex flex-col h-full overflow-hidden shrink-0">
-              <div className="flex justify-between items-center mb-2.5 shrink-0">
-                <h3 className="font-bold text-xs text-indigo-800 flex items-center gap-1.5">
-                  <Camera className="h-4 w-4" />
-                  <span>Kamera Sensor AI</span>
-                </h3>
-                {cameraActive && (
-                  <span className="px-2 py-0.5 bg-rose-500 text-white rounded-full text-[8px] font-bold flex items-center gap-1 shadow-md">
-                    <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" /> LIVE
+                <div className="mb-4 relative z-10">
+                  <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-indigo-100 rounded-full text-indigo-700">
+                    Fase Pra-Praktikum: Audio Kontekstual
                   </span>
-                )}
-              </div>
+                </div>
+                
+                {/* Gambar Karakter Utama & Instruksi Mencolok */}
+                <div className="my-6 flex flex-col items-center relative z-10">
+                  <div className="text-5xl mb-3 animate-bounce">⚡🛸</div>
+                  <h2 className="text-xl font-extrabold text-slate-950 mb-1">Misi 1: Kisah Misteri Andi</h2>
+                  <p className="text-sm font-black text-indigo-600 animate-pulse tracking-wide mt-2">
+                    👇 Siap-siap denger intro seru ya! 👇
+                  </p>
+                </div>
 
-              <div className="w-full flex-1 rounded-2xl bg-[#0F172A] relative overflow-hidden flex items-center justify-center border border-indigo-200 min-h-0 shadow-inner">
-                {cameraActive ? (
-                  <>
-                    <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover transform scale-x-[-1]" />
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-indigo-500 to-transparent animate-[scan_2s_linear_infinite] z-10" />
-                    <button onClick={matikanKamera} className="absolute top-2 right-2 bg-rose-600/80 backdrop-blur text-white font-bold text-[9px] px-2 py-1 rounded-md hover:bg-rose-700 transition-all">
-                      Matikan
-                    </button>
-                  </>
-                ) : (
-                  <div className="text-center p-2">
-                    <button onClick={aktifkanKamera} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-[10px] tracking-wider transition-all shadow-lg">
-                      Nyalakan Kamera
+                {/* HTML5 Audio Player Tersembunyi (Format .m4a rekaman guru) */}
+                <audio 
+                  ref={audioRef}
+                  src="/audio/cerita-andi.mp4" 
+                  onPlay={() => setAudioPlaying(true)}
+                  onPause={() => setAudioPlaying(false)}
+                  onEnded={() => {
+                    setAudioPlaying(false);
+                    setAudioFinished(true);
+                    setStatusTeksAudio("✨ Cerita selesai! Sekarang pintu lab sudah terbuka.");
+                  }}
+                />
+
+                {/* VISUALISASI GELOMBANG AUDIO DINAMIS (WAVEFORM) */}
+                <div className="h-16 flex items-center justify-center gap-1.5 mb-4 bg-slate-50 rounded-xl p-3 border border-slate-100">
+                  {[...Array(9)].map((_, i) => (
+                    <div 
+                      key={i} 
+                      className="w-1.5 rounded-full bg-indigo-600 transition-all duration-300"
+                      style={{ 
+                        animationDelay: `${i * 0.08}s`,
+                        height: audioPlaying ? undefined : '12px',
+                        animationName: audioPlaying ? 'wave-virexa' : 'none',
+                        animationDuration: '0.8s',
+                        animationIterationCount: 'infinite',
+                        animationTimingFunction: 'ease-in-out'
+                      }} 
+                    />
+                  ))}
+                </div>
+
+                {/* Kontrol Tombol Audio & Pengatur Kecepatan */}
+                <div className="flex flex-col items-center gap-4 relative z-10">
+                  <div className="flex items-center gap-5">
+                    {/* Tombol Play / Pause */}
+                    <button
+                      onClick={putarAudioCeritaAwal}
+                      className={`w-20 h-20 rounded-full flex items-center justify-center text-2xl font-bold transition-all shadow-lg active:scale-95 border-4 ${
+                        audioPlaying 
+                          ? 'bg-amber-500 border-amber-200 text-white shadow-amber-500/20' 
+                          : 'bg-indigo-600 border-indigo-200 text-white shadow-indigo-600/20 hover:bg-indigo-700'
+                      }`}
+                    >
+                      {audioPlaying ? '⏸️' : '▶️'}
                     </button>
                   </div>
-                )}
 
-                {cameraActive && (
-                  <div className="absolute bottom-2 left-2 bg-black/70 backdrop-blur-md px-2 py-1 rounded-md text-white flex flex-col gap-0.5 z-20">
-                    <span className="text-[8px] font-bold text-indigo-300">TM (Kartu): {aiPrediction}</span>
-                    <span className="text-[8px] font-bold text-emerald-300">MP (Gestur): {gesturePrediction}</span>
+                  {/* Pengatur Kecepatan Putar (0.5x, 1x, 2x) */}
+                  <div className="flex items-center gap-2 bg-slate-100 rounded-xl p-1 border border-slate-200">
+                    <span className="text-[10px] font-bold text-slate-500 px-2">Kecepatan:</span>
+                    <button
+                      onClick={() => ubahKecepatanAudio(0.5)}
+                      className={`px-3 py-1 text-[10px] font-extrabold rounded-lg transition-all ${
+                        audioSpeed === 0.5 
+                          ? 'bg-indigo-600 text-white shadow-sm' 
+                          : 'text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      0.5x 🐢
+                    </button>
+                    <button
+                      onClick={() => ubahKecepatanAudio(1)}
+                      className={`px-3 py-1 text-[10px] font-extrabold rounded-lg transition-all ${
+                        audioSpeed === 1 
+                          ? 'bg-indigo-600 text-white shadow-sm' 
+                          : 'text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      Normal
+                    </button>
+                    <button
+                      onClick={() => ubahKecepatanAudio(2)}
+                      className={`px-3 py-1 text-[10px] font-extrabold rounded-lg transition-all ${
+                        audioSpeed === 2 
+                          ? 'bg-indigo-600 text-white shadow-sm' 
+                          : 'text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      2x ⚡
+                    </button>
                   </div>
-                )}
-              </div>
 
-              <div className="mt-2.5 p-2 bg-rose-50 rounded-xl border border-rose-200/60 shrink-0">
-                <h4 className="text-[9px] font-bold text-rose-800 flex items-center gap-1 mb-0.5"><AlertTriangle className="w-2.5 h-2.5"/> Info Gestur MediaPipe</h4>
-                <p className="text-[8.5px] text-rose-700 leading-tight font-medium">
-                  Sistem kini memakai **MediaPipe Hands** khusus untuk tangan. Kepalkan tangan (Aduk), Angkat Jempol (Tuang), dan Buka Tangan (Batal). Kamera akan mendeteksi sendi jari Anda secara langsung!
-                </p>
+                  <p className="text-[11px] font-bold text-slate-600 max-w-xs mx-auto text-center px-4">
+                    {statusTeksAudio}
+                  </p>
+
+                  {/* Tombol ke Lab Virtual yang terbuka otomatis setelah audio selesai */}
+                  <button
+                    disabled={!audioFinished}
+                    onClick={() => setLabTerbuka(true)}
+                    className={`w-full mt-2 py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider transition-all shadow-md ${
+                      audioFinished
+                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer active:scale-95 shadow-emerald-600/20'
+                        : 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200/50'
+                    }`}
+                  >
+                    {audioFinished ? 'Masuk Meja Eksperimen Virtual 🚀' : 'Kunci Lab (Dengarkan Sampai Selesai)'}
+                  </button>
+
+                  {/* Bypass untuk kemudahan uji coba developer */}
+                  <button 
+                    onClick={() => setLabTerbuka(true)}
+                    className="text-[10px] text-slate-400 hover:underline block mx-auto font-medium"
+                  >
+                    (Bypass Uji Coba: Langsung Masuk Meja Lab)
+                  </button>
+                </div>
               </div>
             </div>
+          ) : (
+            
+            // ========================================================
+            // STEP 2: MEJA UTAMA PRAKTIKUM VIRTUALLAB
+            // ========================================================
+            <>
+              {/* TAMPILAN PROMPT DETEKSI KARTU REAGEN */}
+              {promptZat && (
+                <div className="absolute top-2 left-1/2 -translate-x-1/2 z-[100] w-11/12 max-w-xl bg-white border-2 border-indigo-500 p-3 rounded-2xl shadow-2xl flex flex-col md:flex-row items-center justify-between gap-3 animate-[bounce_1s_ease-in-out]">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-xl shadow-inner shrink-0">
+                      {promptZat.icon}
+                    </div>
+                    <div className="text-left">
+                      <span className="bg-indigo-100 text-indigo-800 text-[8px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">Reagen Terpindai</span>
+                      <h3 className="font-display text-base font-extrabold text-slate-900 leading-tight">{promptZat.nama} (pH {promptZat.pH})</h3>
+                    </div>
+                  </div>
 
-            {/* ======================================================== */}
-            {/* KOLOM 2: MEJA TABUNG REAKSI (33% Width) */}
-            {/* ======================================================== */}
-            <div 
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-              className={`flex-1 w-full lg:w-1/3 bg-white rounded-3xl p-3.5 border flex flex-col h-full overflow-hidden transition-all duration-300 relative shrink-0 ${
-                isDraggingOver ? "border-indigo-500 bg-indigo-50/20 ring-2 ring-indigo-500/20" : "border-slate-200/60"
-              }`}
-            >
-              <div className="flex justify-between items-center mb-2.5 shrink-0 border-b border-slate-50 pb-2">
-                <h3 className="font-display font-extrabold text-slate-900 text-sm">Meja Reaksi</h3>
-                {bahanList.length > 0 && (
-                  <button onClick={resetTabungReaksi} className="px-2 py-1 bg-rose-50 text-rose-700 font-bold rounded-md text-[9px] hover:bg-rose-100 transition-all border border-rose-100 flex items-center gap-1">
-                    <Trash2 className="h-3 w-3" /> Bersihkan
-                  </button>
-                )}
-              </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button onClick={() => tuangkanBahan(promptZat.nama)} className="px-2.5 py-1.5 bg-emerald-600 text-white font-bold rounded-lg text-[9px] flex items-center gap-1.5 shadow-md hover:bg-emerald-700 active:scale-95 transition-all">
+                      <ThumbsUp className="h-3 w-3" /> <span>Tuang (👍)</span>
+                    </button>
+                    <button onClick={tolakBahan} className="px-2.5 py-1.5 bg-rose-50 text-rose-800 font-bold rounded-lg text-[9px] flex items-center gap-1.5 hover:bg-rose-100 transition-all border border-rose-100">
+                      <XCircle className="h-3 w-3" /> <span>Batal (🖐️)</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
-              <div className="flex-1 flex flex-col items-center justify-center min-h-0 relative w-full pb-1">
-                <div className="relative w-24 h-36 flex items-end justify-center">
-                  <div className="absolute inset-0 border-[4px] border-indigo-600/10 rounded-b-full rounded-t-xl bg-slate-50/50 backdrop-blur-md z-10 overflow-hidden shadow-inner flex flex-col justify-end">
-                    <div 
-                      className={`absolute bottom-0 left-0 w-full transition-all duration-1000 ${isStirred ? "opacity-90" : "opacity-70"}`}
-                      style={{ 
-                        height: `${(bahanList.length / 3) * 85}%`, 
-                        backgroundColor: isStirred ? warnaCampuranHex : '#BAE6FD',
-                        backgroundImage: !isStirred && bahanList.length ? 'repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255,255,255,0.2) 10px, rgba(255,255,255,0.2) 20px)' : 'none'
-                      }}
-                    />
-                    {isStirred && (
-                      <div className="absolute inset-0 bg-white/10 flex items-center justify-center pointer-events-none">
-                        <div className="w-8 h-8 border-4 border-dashed border-white/40 rounded-full animate-spin" />
+              {/* TATA LETAK 3 KOLOM SEJAJAR PASTI */}
+              <div className="w-full h-full flex flex-col lg:flex-row gap-3 relative z-10 overflow-hidden max-w-[1400px] mx-auto animate-[fadeIn_0.5s_ease-out]">
+                
+                {/* KOLOM 1: AI CAMERA DUAL MODEL */}
+                <div className="flex-1 w-full lg:w-1/3 bg-[#E8E5FF]/40 rounded-3xl p-3.5 border border-indigo-100/50 flex flex-col h-full overflow-hidden shrink-0">
+                  <div className="flex justify-between items-center mb-2.5 shrink-0">
+                    <h3 className="font-bold text-xs text-indigo-800 flex items-center gap-1.5">
+                      <Camera className="h-4 w-4" />
+                      <span>Kamera Sensor AI</span>
+                    </h3>
+                    {cameraActive && (
+                      <span className="px-2 py-0.5 bg-rose-500 text-white rounded-full text-[8px] font-bold flex items-center gap-1 shadow-md">
+                        <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" /> LIVE
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="w-full flex-1 rounded-2xl bg-[#0F172A] relative overflow-hidden flex items-center justify-center border border-indigo-200 min-h-0 shadow-inner">
+                    {cameraActive ? (
+                      <>
+                        <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover transform scale-x-[-1]" />
+                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-indigo-500 to-transparent animate-[scan_2s_linear_infinite] z-10" />
+                        <button onClick={matikanKamera} className="absolute top-2 right-2 bg-rose-600/80 backdrop-blur text-white font-bold text-[9px] px-2 py-1 rounded-md hover:bg-rose-700 transition-all">
+                          Matikan
+                        </button>
+                      </>
+                    ) : (
+                      <div className="text-center p-2">
+                        <button onClick={aktifkanKamera} className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-[10px] tracking-wider transition-all shadow-lg">
+                          Nyalakan Kamera
+                        </button>
+                      </div>
+                    )}
+
+                    {cameraActive && (
+                      <div className="absolute bottom-2 left-2 bg-black/70 backdrop-blur-md px-2 py-1 rounded-md text-white flex flex-col gap-0.5 z-20">
+                        <span className="text-[8px] font-bold text-indigo-300">TM (Kartu): {aiPrediction}</span>
+                        <span className="text-[8px] font-bold text-emerald-300">MP (Gestur): {gesturePrediction}</span>
                       </div>
                     )}
                   </div>
-                  
-                  <div className="absolute top-1/2 left-[110%] z-30 bg-indigo-600 text-white p-2 rounded-xl shadow-md flex flex-col items-center min-w-[45px] border border-indigo-500">
-                    <span className="text-[7px] font-bold uppercase opacity-80">pH</span>
-                    <span className="text-base font-extrabold leading-none mt-0.5">{pHCampuran.toFixed(1)}</span>
+
+                  <div className="mt-2.5 p-2 bg-rose-50 rounded-xl border border-rose-200/60 shrink-0">
+                    <h4 className="text-[9px] font-bold text-rose-800 flex items-center gap-1 mb-0.5"><AlertTriangle className="w-2.5 h-2.5"/> Info Gestur MediaPipe</h4>
+                    <p className="text-[8.5px] text-rose-700 leading-tight font-medium">
+                      Sistem kini memakai **MediaPipe Hands** khusus untuk tangan. Kepalkan tangan (Aduk), Angkat Jempol (Tuang), dan Buka Tangan (Batal). Kamera akan mendeteksi sendi jari Anda secara langsung!
+                    </p>
                   </div>
                 </div>
 
-                {bahanList.length > 0 && !isStirred && (
-                  <div className="mt-2 p-1.5 bg-amber-50 rounded-lg border border-amber-200 flex flex-col items-center text-center w-full max-w-[160px] animate-pulse shrink-0">
-                    <p className="text-[8px] font-bold text-amber-800 leading-tight mb-1">Kepalkan Tangan (✊) ke kamera untuk mengaduk!</p>
-                    <button onClick={adukLarutan} className="px-3 py-1 bg-amber-500 text-white font-bold text-[8px] rounded-md hover:bg-amber-600 w-full">Aduk Manual</button>
+                {/* KOLOM 2: MEJA TABUNG REAKSI */}
+                <div 
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className={`flex-1 w-full lg:w-1/3 bg-white rounded-3xl p-3.5 border flex flex-col h-full overflow-hidden transition-all duration-300 relative shrink-0 ${
+                    isDraggingOver ? "border-indigo-500 bg-indigo-50/20 ring-2 ring-indigo-500/20" : "border-slate-200/60"
+                  }`}
+                >
+                  <div className="flex justify-between items-center mb-2.5 shrink-0 border-b border-slate-50 pb-2">
+                    <h3 className="font-display font-extrabold text-slate-900 text-sm">Meja Reaksi</h3>
+                    {bahanList.length > 0 && (
+                      <button onClick={resetTabungReaksi} className="px-2 py-1 bg-rose-50 text-rose-700 font-bold rounded-md text-[9px] hover:bg-rose-100 transition-all border border-rose-100 flex items-center gap-1">
+                        <Trash2 className="h-3 w-3" /> Bersihkan
+                      </button>
+                    )}
                   </div>
-                )}
-              </div>
 
-              <div className="w-full pt-1.5 border-t border-slate-100 shrink-0 h-28 overflow-hidden flex flex-col">
-                <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest block mb-1 shrink-0">Rak Reagen (Seret ke Tabung)</span>
-                <div className="grid grid-cols-2 gap-1.5 overflow-y-auto pr-1 pb-1">
-                  {Object.entries(DAFTAR_BAHAN).map(([key, item]) => {
-                    const isSelected = bahanList.includes(key);
-                    return (
-                      <div
-                        key={key}
-                        draggable={!isSelected && bahanList.length < 3}
-                        onDragStart={(e) => handleDragStart(e, key)}
-                        onClick={() => {
-                          if (!isSelected && bahanList.length < 3) {
-                            setPromptZat({ nama: key, pH: item.pH, senyawa: item.senyawaDominan, dampak: item.dampakTubuh, icon: item.icon });
-                          }
-                        }}
-                        className={`p-1.5 rounded-md text-[9px] font-bold flex items-center gap-1.5 border transition-all ${
-                          isSelected ? "bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed" : "bg-white text-slate-700 border-slate-200 hover:border-indigo-400 cursor-grab"
-                        }`}
-                      >
-                        <span className="text-sm shrink-0">{item.icon}</span>
-                        <span className="truncate">{key}</span>
+                  <div className="flex-1 flex flex-col items-center justify-center min-h-0 relative w-full pb-1">
+                    <div className="relative w-24 h-36 flex items-end justify-center">
+                      <div className="absolute inset-0 border-[4px] border-indigo-600/10 rounded-b-full rounded-t-xl bg-slate-50/50 backdrop-blur-md z-10 overflow-hidden shadow-inner flex flex-col justify-end">
+                        <div 
+                          className={`absolute bottom-0 left-0 w-full transition-all duration-1000 ${isStirred ? "opacity-90" : "opacity-70"}`}
+                          style={{ 
+                            height: `${(bahanList.length / 3) * 85}%`, 
+                            backgroundColor: isStirred ? warnaCampuranHex : '#BAE6FD',
+                            backgroundImage: !isStirred && bahanList.length ? 'repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(255,255,255,0.2) 10px, rgba(255,255,255,0.2) 20px)' : 'none'
+                          }}
+                        />
+                        {isStirred && (
+                          <div className="absolute inset-0 bg-white/10 flex items-center justify-center pointer-events-none">
+                            <div className="w-8 h-8 border-4 border-dashed border-white/40 rounded-full animate-spin" />
+                          </div>
+                        )}
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* ======================================================== */}
-            {/* KOLOM 3: FULL BODY ORGAN MONITOR REALISTIS (33% Width) */}
-            {/* ======================================================== */}
-            <div className="flex-1 w-full lg:w-1/3 bg-white rounded-3xl p-3.5 border border-slate-200/60 flex flex-col h-full overflow-hidden shrink-0 relative">
-              
-              <div className="flex items-center justify-between border-b border-slate-50 pb-2 mb-2 shrink-0">
-                <h3 className="font-display font-extrabold text-indigo-600 text-sm">Monitor Badan Manusia</h3>
-                <Activity className="h-4 w-4 text-indigo-600 animate-pulse" />
-              </div>
-
-              {/* 3D FULL BODY RENDER DENGAN TITIK INFEKSI MENGAMBANG */}
-              <div className="flex-1 bg-slate-50/50 rounded-2xl border border-slate-100 relative flex justify-center items-center p-1 min-h-0 overflow-hidden">
-                
-                {/* Gambar 3D Full Body (Gunakan human-body-organs.png di public/images) */}
-                <img 
-                   src="/images/human-body-organs.png" 
-                   onError={(e) => e.currentTarget.src = "https://cdn.pixabay.com/photo/2013/07/13/11/44/human-158542_1280.png"} // Fallback Silhouette
-                   alt="Anatomi Full Body" 
-                   className="h-full w-auto object-contain drop-shadow-xl z-10" 
-                />
-                
-                {/* Pendaran Infeksi Mulut/Gigi (Merespons Asam Kuat) */}
-                <div className={`absolute top-[12%] left-[50%] -translate-x-1/2 z-20 flex justify-center items-center ${gigiHealth < 80 ? 'animate-pulse' : ''}`}>
-                   {gigiHealth < 80 && <div className="absolute w-10 h-10 bg-rose-500/60 rounded-full blur-xl" />}
-                   <div className={`w-2.5 h-2.5 rounded-full border-2 border-white relative z-30 shadow-md ${gigiHealth < 80 ? 'bg-rose-500' : 'bg-emerald-400'}`} />
-                </div>
-
-                {/* Pendaran Infeksi Lambung (Merespons Asam Ekstrem) */}
-                <div className={`absolute top-[42%] left-[53%] -translate-x-1/2 z-20 flex justify-center items-center ${lambungHealth < 80 ? 'animate-pulse' : ''}`}>
-                   {lambungHealth < 80 && <div className="absolute w-14 h-14 bg-rose-500/60 rounded-full blur-xl" />}
-                   <div className={`w-3.5 h-3.5 rounded-full border-2 border-white relative z-30 shadow-md ${lambungHealth < 80 ? 'bg-rose-500' : 'bg-emerald-400'}`} />
-                </div>
-
-                {/* Pendaran Infeksi Ginjal (Merespons Basa/Boraks) */}
-                <div className={`absolute top-[55%] left-[47%] -translate-x-1/2 z-20 flex justify-center items-center ${ginjalHealth < 80 ? 'animate-pulse' : ''}`}>
-                   {ginjalHealth < 80 && <div className="absolute w-14 h-14 bg-rose-500/60 rounded-full blur-xl" />}
-                   <div className={`w-3.5 h-3.5 rounded-full border-2 border-white relative z-30 shadow-md ${ginjalHealth < 80 ? 'bg-rose-500' : 'bg-emerald-400'}`} />
-                </div>
-
-                <div className="absolute top-1 left-1 bg-white/90 px-1.5 py-0.5 rounded text-[7px] font-bold text-slate-500 shadow-sm z-30">Real-time Tracker</div>
-              </div>
-
-              {/* Organ Status Bars (Di Bawah Body Model) */}
-              <div className="flex flex-col gap-1.5 mt-2 shrink-0">
-                
-                <div className="flex gap-2 items-center text-left">
-                  <div className="w-5 h-5 bg-slate-100 rounded flex items-center justify-center shrink-0 text-[10px]">🦷</div>
-                  <div className="flex-grow">
-                    <div className="flex justify-between items-end mb-0.5">
-                      <span className="text-[8px] font-bold text-slate-800">Email Gigi</span>
-                      <span className={`text-[8px] font-bold ${gigiHealth < 80 ? "text-rose-600" : "text-emerald-600"}`}>{gigiHealth}%</span>
+                      
+                      <div className="absolute top-1/2 left-[110%] z-30 bg-indigo-600 text-white p-2 rounded-xl shadow-md flex flex-col items-center min-w-[45px] border border-indigo-500">
+                        <span className="text-[7px] font-bold uppercase opacity-80">pH</span>
+                        <span className="text-base font-extrabold leading-none mt-0.5">{pHCampuran.toFixed(1)}</span>
+                      </div>
                     </div>
-                    <div className="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
-                      <div className={`h-full rounded-full transition-all duration-500 ${gigiHealth < 80 ? "bg-rose-500" : "bg-emerald-500"}`} style={{ width: `${gigiHealth}%` }} />
+
+                    {bahanList.length > 0 && !isStirred && (
+                      <div className="mt-2 p-1.5 bg-amber-50 rounded-lg border border-amber-200 flex flex-col items-center text-center w-full max-w-[160px] animate-pulse shrink-0">
+                        <p className="text-[8px] font-bold text-amber-800 leading-tight mb-1">Kepalkan Tangan (✊) ke kamera untuk mengaduk!</p>
+                        <button onClick={adukLarutan} className="px-3 py-1 bg-amber-500 text-white font-bold text-[8px] rounded-md hover:bg-amber-600 w-full">Aduk Manual</button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="w-full pt-1.5 border-t border-slate-100 shrink-0 h-28 overflow-hidden flex flex-col">
+                    <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest block mb-1 shrink-0">Rak Reagen (Seret ke Tabung)</span>
+                    <div className="grid grid-cols-2 gap-1.5 overflow-y-auto pr-1 pb-1">
+                      {Object.entries(DAFTAR_BAHAN).map(([key, item]) => {
+                        const isSelected = bahanList.includes(key);
+                        return (
+                          <div
+                            key={key}
+                            draggable={!isSelected && bahanList.length < 3}
+                            onDragStart={(e) => handleDragStart(e, key)}
+                            onClick={() => {
+                              if (!isSelected && bahanList.length < 3) {
+                                setPromptZat({ nama: key, pH: item.pH, senyawa: item.senyawaDominan, dampak: item.dampakTubuh, icon: item.icon });
+                              }
+                            }}
+                            className={`p-1.5 rounded-md text-[9px] font-bold flex items-center gap-1.5 border transition-all ${
+                              isSelected ? "bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed" : "bg-white text-slate-700 border-slate-200 hover:border-indigo-400 cursor-grab"
+                            }`}
+                          >
+                            <span className="text-sm shrink-0">{item.icon}</span>
+                            <span className="truncate">{key}</span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex gap-2 items-center text-left">
-                  <div className="w-5 h-5 bg-slate-100 rounded flex items-center justify-center shrink-0 text-[10px]">🤢</div>
-                  <div className="flex-grow">
-                    <div className="flex justify-between items-end mb-0.5">
-                      <span className={`text-[8px] font-bold ${lambungHealth < 80 ? "text-rose-800" : "text-slate-800"}`}>Mukosa Lambung</span>
-                      <span className={`text-[8px] font-bold ${lambungHealth < 80 ? "text-rose-600" : "text-emerald-600"}`}>{lambungHealth}%</span>
+                {/* KOLOM 3: FULL BODY ORGAN MONITOR REALISTIS */}
+                <div className="flex-1 w-full lg:w-1/3 bg-white rounded-3xl p-3.5 border border-slate-200/60 flex flex-col h-full overflow-hidden shrink-0 relative">
+                  
+                  <div className="flex items-center justify-between border-b border-slate-50 pb-2 mb-2 shrink-0">
+                    <h3 className="font-display font-extrabold text-indigo-600 text-sm">Monitor Badan Manusia</h3>
+                    <Activity className="h-4 w-4 text-indigo-600 animate-pulse" />
+                  </div>
+
+                  <div className="flex-1 bg-slate-50/50 rounded-2xl border border-slate-100 relative flex justify-center items-center p-1 min-h-0 overflow-hidden">
+                    <img 
+                       src="/images/human-body-organs.png" 
+                       onError={(e) => e.currentTarget.src = "https://cdn.pixabay.com/photo/2013/07/13/11/44/human-158542_1280.png"} 
+                       alt="Anatomi Full Body" 
+                       className="h-full w-auto object-contain drop-shadow-xl z-10" 
+                    />
+                    
+                    {/* REVISI: Titik penunjuk email gigi dipindahkan ke top-[23%] (area mulut/gigi) */}
+                    <div className={`absolute top-[23%] left-[50%] -translate-x-1/2 z-20 flex justify-center items-center ${gigiHealth < 80 ? 'animate-pulse' : ''}`}>
+                       {gigiHealth < 80 && <div className="absolute w-10 h-10 bg-rose-500/60 rounded-full blur-xl" />}
+                       <div className={`w-2.5 h-2.5 rounded-full border-2 border-white relative z-30 shadow-md ${gigiHealth < 80 ? 'bg-rose-500' : 'bg-emerald-400'}`} />
                     </div>
-                    <div className="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
-                      <div className={`h-full rounded-full transition-all duration-500 ${lambungHealth < 80 ? "bg-rose-500" : "bg-emerald-500"}`} style={{ width: `${lambungHealth}%` }} />
+
+                    <div className={`absolute top-[42%] left-[53%] -translate-x-1/2 z-20 flex justify-center items-center ${lambungHealth < 80 ? 'animate-pulse' : ''}`}>
+                       {lambungHealth < 80 && <div className="absolute w-14 h-14 bg-rose-500/60 rounded-full blur-xl" />}
+                       <div className={`w-3.5 h-3.5 rounded-full border-2 border-white relative z-30 shadow-md ${lambungHealth < 80 ? 'bg-rose-500' : 'bg-emerald-400'}`} />
+                    </div>
+
+                    <div className={`absolute top-[55%] left-[47%] -translate-x-1/2 z-20 flex justify-center items-center ${ginjalHealth < 80 ? 'animate-pulse' : ''}`}>
+                       {ginjalHealth < 80 && <div className="absolute w-14 h-14 bg-rose-500/60 rounded-full blur-xl" />}
+                       <div className={`w-3.5 h-3.5 rounded-full border-2 border-white relative z-30 shadow-md ${ginjalHealth < 80 ? 'bg-rose-500' : 'bg-emerald-400'}`} />
+                    </div>
+
+                    <div className="absolute top-1 left-1 bg-white/90 px-1.5 py-0.5 rounded text-[7px] font-bold text-slate-500 shadow-sm z-30">Real-time Tracker</div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 mt-2 shrink-0">
+                    <div className="flex gap-2 items-center text-left">
+                      <div className="w-5 h-5 bg-slate-100 rounded flex items-center justify-center shrink-0 text-[10px]">🦷</div>
+                      <div className="flex-grow">
+                        <div className="flex justify-between items-end mb-0.5">
+                          <span className="text-[8px] font-bold text-slate-800">Email Gigi</span>
+                          <span className={`text-[8px] font-bold ${gigiHealth < 80 ? "text-rose-600" : "text-emerald-600"}`}>{gigiHealth}%</span>
+                        </div>
+                        <div className="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full transition-all duration-500 ${gigiHealth < 80 ? "bg-rose-500" : "bg-emerald-500"}`} style={{ width: `${gigiHealth}%` }} />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 items-center text-left">
+                      <div className="w-5 h-5 bg-slate-100 rounded flex items-center justify-center shrink-0 text-[10px]">🤢</div>
+                      <div className="flex-grow">
+                        <div className="flex justify-between items-end mb-0.5">
+                          <span className={`text-[8px] font-bold ${lambungHealth < 80 ? "text-rose-800" : "text-slate-800"}`}>Mukosa Lambung</span>
+                          <span className={`text-[8px] font-bold ${lambungHealth < 80 ? "text-rose-600" : "text-emerald-600"}`}>{lambungHealth}%</span>
+                        </div>
+                        <div className="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full transition-all duration-500 ${lambungHealth < 80 ? "bg-rose-500" : "bg-emerald-500"}`} style={{ width: `${lambungHealth}%` }} />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 items-center text-left">
+                      <div className="w-5 h-5 bg-slate-100 rounded flex items-center justify-center shrink-0 text-[10px]">🧬</div>
+                      <div className="flex-grow">
+                        <div className="flex justify-between items-end mb-0.5">
+                          <span className="text-[8px] font-bold text-slate-800">Filtrasi Ginjal</span>
+                          <span className={`text-[8px] font-bold ${ginjalHealth < 80 ? "text-rose-600" : "text-emerald-600"}`}>{ginjalHealth}%</span>
+                        </div>
+                        <div className="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full transition-all duration-500 ${ginjalHealth < 80 ? "bg-rose-500" : "bg-emerald-500"}`} style={{ width: `${ginjalHealth}%` }} />
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex gap-2 items-center text-left">
-                  <div className="w-5 h-5 bg-slate-100 rounded flex items-center justify-center shrink-0 text-[10px]">🧬</div>
-                  <div className="flex-grow">
-                    <div className="flex justify-between items-end mb-0.5">
-                      <span className="text-[8px] font-bold text-slate-800">Filtrasi Ginjal</span>
-                      <span className={`text-[8px] font-bold ${ginjalHealth < 80 ? "text-rose-600" : "text-emerald-600"}`}>{ginjalHealth}%</span>
-                    </div>
-                    <div className="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
-                      <div className={`h-full rounded-full transition-all duration-500 ${ginjalHealth < 80 ? "bg-rose-500" : "bg-emerald-500"}`} style={{ width: `${ginjalHealth}%` }} />
-                    </div>
-                  </div>
-                </div>
+                  <button 
+                    onClick={handleSelesaiPraktikum}
+                    disabled={bahanList.length === 0 || !isStirred}
+                    className="w-full mt-2.5 py-2.5 bg-emerald-600 text-white font-bold rounded-xl text-[10px] tracking-wider shadow-lg shadow-emerald-600/10 hover:bg-emerald-700 transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                  >
+                    <span>Selesai Praktikum & Lanjut ke Post-Test</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
 
+                </div>
               </div>
-
-              {/* CTA Selesai Praktikum */}
-              <button 
-                onClick={handleSelesaiPraktikum}
-                disabled={bahanList.length === 0 || !isStirred}
-                className="w-full mt-2.5 py-2.5 bg-emerald-600 text-white font-bold rounded-xl text-[10px] tracking-wider shadow-lg shadow-emerald-600/10 hover:bg-emerald-700 transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-              >
-                <span>Selesai &amp; Isi LKPD</span>
-                <ArrowRight className="h-3 w-3" />
-              </button>
-
-            </div>
-
-          </div>
+            </>
+          )}
 
         </main>
       </div>
@@ -885,7 +1123,6 @@ export default function VirtualLabPage() {
           </div>
         )}
 
-        {/* Floating Chat Button */}
         <button 
           onClick={() => setChatOpen(!chatOpen)}
           className="w-12 h-12 rounded-full bg-white shadow-2xl border-4 border-indigo-100 flex items-center justify-center p-1 hover:scale-105 transition-all relative"
