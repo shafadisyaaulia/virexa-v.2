@@ -16,25 +16,25 @@
       "static/chunks/main-app.js",
       "static/chunks/app/student/identity/page.js"
     ],
-    "/student/pre-test/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/student/pre-test/page.js"
-    ],
-    "/student/materials/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/student/materials/page.js"
-    ],
     "/student/virtual-lab/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
       "static/chunks/app/student/virtual-lab/page.js"
     ],
+    "/student/pre-test/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/student/pre-test/page.js"
+    ],
     "/student/post-test/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
       "static/chunks/app/student/post-test/page.js"
+    ],
+    "/student/materials/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/student/materials/page.js"
     ]
   }
 }

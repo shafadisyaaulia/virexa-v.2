@@ -6,17 +6,18 @@ import {
   User, 
   School, 
   GraduationCap, 
-  ArrowRight, 
-  Sparkles, 
+  Users,
+  FileText,
   Lock, 
   HelpCircle, 
   BookOpen, 
   FlaskConical, 
   Award,
-  ChevronRight
+  ChevronRight,
+  Sparkles
 } from "lucide-react";
 
-// Custom inline SVG Icon to prevent any Lucide version mismatch issues for ID Card
+// Custom inline SVG Icon untuk ID Card (menghindari error versi Lucide)
 const IdCardIcon = ({ className }: { className?: string }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -39,7 +40,8 @@ export default function IdentityPage() {
   const router = useRouter();
   
   const [formData, setFormData] = useState({
-    nama: "",
+    namaKelompok: "",
+    namaAnggota: "",
     nis: "",
     sekolah: "",
     kelas: "",
@@ -55,7 +57,8 @@ export default function IdentityPage() {
       setHasSession(true);
       const parsed = JSON.parse(session);
       setFormData({
-        nama: parsed.nama || "",
+        namaKelompok: parsed.namaKelompok || "",
+        namaAnggota: parsed.namaAnggota || "",
         nis: parsed.nis || "",
         sekolah: parsed.sekolah || "",
         kelas: parsed.kelas || "",
@@ -63,25 +66,31 @@ export default function IdentityPage() {
     }
   }, []);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.nama || !formData.nis || !formData.sekolah || !formData.kelas) return;
+    if (
+      !formData.namaKelompok || 
+      !formData.namaAnggota || 
+      !formData.nis || 
+      !formData.sekolah || 
+      !formData.kelas
+    ) return;
 
     setLoading(true);
 
     try {
-      // 1. Simpan sesi ke LocalStorage secara rapi
+      // 1. Simpan sesi kelompok ke LocalStorage secara rapi
       localStorage.setItem("virexa_student_session", JSON.stringify({
         ...formData,
         timestamp: new Date().toISOString()
       }));
 
-      // 2. Alirkan langsung ke Langkah 2 (Pre-Test) tanpa memanggil API dummy yang tidak perlu
+      // 2. Alirkan langsung ke Langkah 2 (Pre-Test)
       router.push("/student/pre-test");
     } catch (error) {
       console.error("Gagal menyimpan identitas:", error);
@@ -135,7 +144,7 @@ export default function IdentityPage() {
               <span className="text-xs tracking-wider">1. Identitas</span>
             </div>
 
-            {/* 2. Pre-Test (Terkunci jika belum isi data diri) */}
+            {/* 2. Pre-Test */}
             {hasSession ? (
               <button 
                 onClick={() => router.push("/student/pre-test")}
@@ -154,7 +163,7 @@ export default function IdentityPage() {
               </div>
             )}
 
-            {/* 3. Materials (Terkunci jika belum isi data diri) */}
+            {/* 3. Materials */}
             {hasSession ? (
               <button 
                 onClick={() => router.push("/student/materials")}
@@ -173,7 +182,7 @@ export default function IdentityPage() {
               </div>
             )}
 
-            {/* 4. Virtual Lab (Terkunci jika belum isi data diri) */}
+            {/* 4. Virtual Lab */}
             {hasSession ? (
               <button 
                 onClick={() => router.push("/student/virtual-lab")}
@@ -192,7 +201,7 @@ export default function IdentityPage() {
               </div>
             )}
 
-            {/* 5. Post-Test (Terkunci jika belum isi data diri) */}
+            {/* 5. Post-Test */}
             {hasSession ? (
               <button 
                 onClick={() => router.push("/student/post-test")}
@@ -224,27 +233,24 @@ export default function IdentityPage() {
         {/* Main Work Bench Canvas */}
         <main className="flex-1 md:ml-64 p-6 md:p-12 flex items-center justify-center relative overflow-hidden">
           
-          {/* Estetik Pastel Background Decoration Blobs */}
+          {/* Estetik Pastel Background Decoration */}
           <div className="absolute -top-32 -right-32 w-[500px] h-[500px] bg-indigo-50 rounded-full blur-[100px] opacity-40 pointer-events-none" />
           <div className="absolute -bottom-32 -left-32 w-[500px] h-[500px] bg-emerald-50 rounded-full blur-[100px] opacity-30 pointer-events-none" />
           
-          {/* Grid Layout inside Canvas */}
           <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10">
             
             {/* Left Column: Welcome Typography */}
             <div className="space-y-6 text-center lg:text-left flex flex-col items-center lg:items-start">
-              
               <div className="flex flex-col gap-3">
                 <h1 className="font-display text-4xl sm:text-5xl font-extrabold text-indigo-600 leading-tight">
                   Halo, <br />
                   <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Saintis Muda!</span>
                 </h1>
                 <p className="text-base text-slate-600 max-w-sm leading-relaxed">
-                  Selamat datang di platform lab virtual VIREXA. Lengkapi identitas dirimu di sisi kanan untuk memulai eksperimen yang mengesankan.
+                  Selamat datang di platform lab virtual VIREXA. Lengkapi identitas kelompokmu di sisi kanan untuk memulai eksperimen kolaboratif yang mengesankan.
                 </p>
               </div>
 
-              {/* Decorative Tech Badges */}
               <div className="flex flex-wrap items-center gap-3 justify-center lg:justify-start pt-4">
                 <div className="flex items-center gap-1.5 px-4 py-2 bg-emerald-50 rounded-full border border-emerald-100/50">
                   <Sparkles className="h-4 w-4 text-emerald-500 fill-emerald-100" />
@@ -259,33 +265,53 @@ export default function IdentityPage() {
             {/* Right Column: Form Container */}
             <div className="bg-white/80 backdrop-blur-md p-8 sm:p-10 rounded-3xl border border-white/60 shadow-xl shadow-indigo-100/10 relative overflow-hidden w-full">
               
-              {/* Card Decoration Header */}
               <div className="flex items-center gap-3 mb-8">
                 <div className="w-1.5 h-8 bg-indigo-600 rounded-full shadow-sm" />
                 <h2 className="font-display text-lg font-extrabold text-slate-900 tracking-tight">
-                  Formulir Data Diri
+                  Formulir Identitas Kelompok
                 </h2>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} className="space-y-5">
                 
-                {/* Input Nama Lengkap */}
+                {/* Input Nama Kelompok */}
                 <div className="space-y-1.5 text-left">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">
-                    Nama Lengkap
+                    Nama / Nomor Kelompok
                   </label>
                   <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-                      <User className="h-5 w-5" />
+                      <Users className="h-5 w-5" />
                     </span>
                     <input
                       type="text"
-                      name="nama"
+                      name="namaKelompok"
                       required
-                      value={formData.nama}
+                      value={formData.namaKelompok}
                       onChange={handleChange}
-                      placeholder="Contoh: Ahmad Dani"
+                      placeholder="Contoh: Kelompok 1 / Newton"
                       className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border-2 border-transparent rounded-2xl text-slate-800 placeholder-slate-400/70 focus:border-indigo-500/20 focus:bg-white focus:ring-2 focus:ring-indigo-500/10 transition-all outline-none shadow-sm text-sm font-medium"
+                    />
+                  </div>
+                </div>
+
+                {/* Input Nama Anggota Kelompok */}
+                <div className="space-y-1.5 text-left">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">
+                    Nama Anggota Kelompok
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-4 top-4 text-slate-400">
+                      <FileText className="h-5 w-5" />
+                    </span>
+                    <textarea
+                      name="namaAnggota"
+                      required
+                      rows={2}
+                      value={formData.namaAnggota}
+                      onChange={handleChange}
+                      placeholder="Masukkan nama semua anggota kelompok (pisahkan dengan koma)"
+                      className="w-full pl-12 pr-4 py-3 bg-slate-50 border-2 border-transparent rounded-2xl text-slate-800 placeholder-slate-400/70 focus:border-indigo-500/20 focus:bg-white focus:ring-2 focus:ring-indigo-500/10 transition-all outline-none shadow-sm text-sm font-medium resize-none"
                     />
                   </div>
                 </div>
@@ -293,7 +319,7 @@ export default function IdentityPage() {
                 {/* Input NIS */}
                 <div className="space-y-1.5 text-left">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">
-                    Nomor Induk Siswa (NIS)
+                    Nomor Induk Siswa (Perwakilan)
                   </label>
                   <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
@@ -332,7 +358,7 @@ export default function IdentityPage() {
                   </div>
                 </div>
 
-                {/* Class Dropdown */}
+                {/* Input Kelas (Ketik Manual / Tanpa Dropdown) */}
                 <div className="space-y-1.5 text-left">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">
                     Kelas
@@ -341,24 +367,15 @@ export default function IdentityPage() {
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
                       <GraduationCap className="h-5 w-5" />
                     </span>
-                    <select
+                    <input
+                      type="text"
                       name="kelas"
                       required
                       value={formData.kelas}
                       onChange={handleChange}
-                      className="w-full pl-12 pr-10 py-3.5 bg-slate-50 border-2 border-transparent rounded-2xl text-slate-800 focus:border-indigo-500/20 focus:bg-white focus:ring-2 focus:ring-indigo-500/10 transition-all outline-none appearance-none cursor-pointer shadow-sm text-sm font-medium"
-                    >
-                      <option disabled value="">Pilih Kelas Kamu</option>
-                      <option value="IX-A">Kelas IX-A</option>
-                      <option value="IX-B">Kelas IX-B</option>
-                      <option value="IX-C">Kelas IX-C</option>
-                      <option value="IX-D">Kelas IX-D</option>
-                      <option value="IX-E">Kelas IX-E</option>
-                      <option value="IX-F">Kelas IX-F</option>
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-400 text-xs">
-                      ▼
-                    </div>
+                      placeholder="Contoh: IX-A"
+                      className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border-2 border-transparent rounded-2xl text-slate-800 placeholder-slate-400/70 focus:border-indigo-500/20 focus:bg-white focus:ring-2 focus:ring-indigo-500/10 transition-all outline-none shadow-sm text-sm font-medium"
+                    />
                   </div>
                 </div>
 
@@ -366,14 +383,21 @@ export default function IdentityPage() {
                 <div className="flex items-start gap-3 p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100/50 text-left">
                   <span className="text-sm">💡</span>
                   <p className="text-[11px] font-medium text-slate-500 leading-tight">
-                    Gunakan nama sesuai daftar hadir kelas untuk memudahkan proses rekapan nilai latihan oleh Guru.
+                    Tuliskan nama seluruh anggota dengan jelas agar terekam ke dashboard guru untuk penilaian kelompok yang transparan.
                   </p>
                 </div>
 
                 {/* Submit Action Button */}
                 <button
                   type="submit"
-                  disabled={loading || !formData.nama || !formData.nis || !formData.sekolah || !formData.kelas}
+                  disabled={
+                    loading || 
+                    !formData.namaKelompok || 
+                    !formData.namaAnggota || 
+                    !formData.nis || 
+                    !formData.sekolah || 
+                    !formData.kelas
+                  }
                   className="w-full mt-2 group flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 py-4 font-semibold text-white shadow-lg shadow-indigo-600/10 transition-all hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? "Menyiapkan Lab..." : "Mulai Petualangan"}
@@ -387,7 +411,7 @@ export default function IdentityPage() {
         </main>
       </div>
 
-      {/* Floating Atmosphere Elements in Background */}
+      {/* Floating Atmosphere Elements */}
       <div className="fixed top-1/4 left-10 opacity-[0.06] hidden xl:block animate-bounce" style={{ animationDuration: "6s" }}>
         <FlaskConical className="text-indigo-600 w-16 h-16" />
       </div>
