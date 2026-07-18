@@ -15,72 +15,75 @@ import {
   ClipboardCheck,
   TrendingUp,
   RotateCcw,
-  Home
+  Home,
+  Heart
 } from "lucide-react";
 
-// Import client Supabase yang sudah kita buat sebelumnya
+// Import client Supabase yang sudah terintegrasi
 import { supabase } from "@/lib/supabase"; 
 
-// Struktur Soal Post-Test Evaluasi Berdasarkan Pengalaman Lab
-const DAFTAR_SOAL = [
+// Struktur Tipe Data Soal (Sinkron dengan Pre-Test)
+type Soal = {
+  id: number;
+  pertanyaan: string;
+  opsi: string[];
+  jawabanBenar: number;
+  penjelasan: string;
+  fallbackEmoji: string;
+  imageSrc?: string; 
+};
+
+// ================= DAFTAR SOAL SINKRON 100% DENGAN PRE-TEST =================
+const DAFTAR_SOAL: Soal[] = [
   {
     id: 1,
-    pertanyaan: "Saat mencampurkan Cuka Apel dan Minuman Cola di laboratorium virtual, apa yang terjadi pada indikator organ lambung?",
-    opsi: [
-      "Lapisan lambung semakin menebal dan kuat",
-      "Mengalami erosi dan radang (gastritis) akibat paparan asam ekstrem",
-      "Tidak ada dampak sama sekali pada mukosa lambung",
-      "Lambung menjadi kebal terhadap zat korosif"
-    ],
-    jawabanBenar: 1, 
+    pertanyaan: "Suatu larutan memiliki rasa masam dan dapat mengubah warna kertas lakmus biru menjadi merah. Larutan tersebut bersifat...",
+    opsi: ["Asam", "Basa", "Netral", "Garam"],
+    jawabanBenar: 0, 
+    penjelasan: "Ciri khas asam adalah memiliki rasa masam dan memerahkan kertas lakmus biru.",
+    fallbackEmoji: "🧪",
+    imageSrc: "/images/soal1.png"
   },
   {
     id: 2,
-    pertanyaan: "Berdasarkan simulasi, rentang derajat keasaman (pH) berapakah yang paling berisiko mengikis lapisan email kalsium pada gigi kita?",
+    pertanyaan: "Berikut ini yang merupakan ciri khas larutan basa adalah...",
     opsi: [
-      "pH di atas 7.0",
-      "pH netral persis di angka 7.0",
-      "pH di bawah 4.5",
-      "pH di atas 9.0"
+      "Terasa masam dan licin", 
+      "Terasa pahit dan licin", 
+      "Tidak berasa dan berbau tajam", 
+      "Terasa asin dan bening"
     ],
-    jawabanBenar: 2, 
+    jawabanBenar: 1, 
+    penjelasan: "Larutan basa secara umum memiliki rasa pahit dan terasa licin ketika terkena kulit.",
+    fallbackEmoji: "🧼"
   },
   {
     id: 3,
-    pertanyaan: "Bahan kimia apakah yang sering disalahgunakan sebagai pengawet namun sangat beracun dan merusak saringan nefron ginjal karena nilai pH-nya mencapai 9.5?",
-    opsi: [
-      "Susu Sapi",
-      "Boraks",
-      "Baking Soda",
-      "Air Kelapa"
-    ],
-    jawabanBenar: 1, 
+    pertanyaan: "Skala pH digunakan untuk menyatakan derajat keasaman suatu larutan, dengan rentang...",
+    opsi: ["0 sampai 7", "0 sampai 10", "0 sampai 14", "1 sampai 100"],
+    jawabanBenar: 2, 
+    penjelasan: "Skala pH standar yang digunakan secara ilmiah berkisar antara angka 0 hingga 14.",
+    fallbackEmoji: "📊"
   },
   {
     id: 4,
-    pertanyaan: "Jika lambung memproduksi asam berlebih, di antara bahan harian berikut, manakah yang paling aman digunakan untuk membantu menetralkan asam lambung?",
-    opsi: [
-      "Baking Soda (Natrium Bikarbonat)",
-      "Minuman Cola (Asam Fosfat)",
-      "Cuka Apel (Asam Asetat)",
-      "Saos Sambal (Asam Sitrat)"
-    ],
-    jawabanBenar: 0, 
+    pertanyaan: "Alat atau bahan berikut yang biasa digunakan untuk mengetahui apakah suatu larutan bersifat asam atau basa adalah...",
+    opsi: ["Termometer", "Kertas lakmus", "Gelas ukur", "Neraca"],
+    jawabanBenar: 1, 
+    penjelasan: "Kertas lakmus merupakan indikator asam-basa praktis yang akan berubah warna sesuai sifat derajat keasaman zat.",
+    fallbackEmoji: "🧫"
   },
   {
     id: 5,
-    pertanyaan: "Apa perbedaan klinis utama antara Air Murni (pH 7.0) dan Air Kelapa segar (pH 6.2) bagi organ ekskresi kita?",
-    opsi: [
-      "Keduanya sama-sama sangat korosif bagi ginjal",
-      "Air kelapa mengandung mineral alkali (K⁺, Na⁺) yang menghidrasi dan sangat ramah bagi ginjal",
-      "Air murni jauh lebih berbahaya daripada air kelapa",
-      "Air kelapa memiliki pH di atas 10 yang merusak hati"
-    ],
-    jawabanBenar: 1, 
+    pertanyaan: "Contoh bahan berikut yang bersifat asam dalam kehidupan sehari-hari adalah...",
+    opsi: ["Sabun mandi", "Air kapur", "Air jeruk nipis", "Deterjen"],
+    jawabanBenar: 2, 
+    penjelasan: "Air jeruk nipis mengandung asam sitrat alami, sementara sabun, air kapur, dan deterjen bersifat basa.",
+    fallbackEmoji: "🍋"
   }
 ];
 
-const PostTestPage = () => {
+export default function PostTestPage() {
   const router = useRouter();
   const [studentInfo, setStudentInfo] = useState<{ nama: string; nis: string; kelas: string; skorPretest?: number } | null>(null);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -88,19 +91,19 @@ const PostTestPage = () => {
   const [loading, setLoading] = useState(false);
   const [testSelesai, setTestSelesai] = useState(false);
   
-  // States untuk Hasil Evaluasi
+  // States Hasil Evaluasi Akhir
   const [skorPostTest, setSkorPostTest] = useState(0);
   const [skorPreTest, setSkorPreTest] = useState(0);
   const [learningGain, setLearningGain] = useState(0);
   const [gainKategori, setGainKategori] = useState("Rendah");
 
-  // Load sesi dari LocalStorage
+  // Load session lokal siswa
   useEffect(() => {
     const session = localStorage.getItem("virexa_student_session");
     if (session) {
       const parsed = JSON.parse(session);
       setStudentInfo(parsed);
-      setSkorPreTest(parsed.skorPretest || 0); // Ambil skor pre-test jika ada, default 0
+      setSkorPreTest(parsed.skorPretest || 0);
     } else {
       router.push("/student/identity");
     }
@@ -124,7 +127,7 @@ const PostTestPage = () => {
 
     setLoading(true);
 
-    // 1. Kalkulasi Skor Post-Test
+    // 1. Hitung Skor Akhir Post-Test
     let jumlahBenar = 0;
     DAFTAR_SOAL.forEach((soal) => {
       if (jawabanSiswa[soal.id] === soal.jawabanBenar) {
@@ -136,13 +139,12 @@ const PostTestPage = () => {
     setSkorPostTest(skorAkhir);
 
     // 2. Kalkulasi Hake's Normalized Learning Gain
-    // Rumus: (Post - Pre) / (100 - Pre)
     let gain = 0;
     let kategori = "Tetap/Menurun";
 
     if (skorAkhir > skorPreTest) {
       if (skorPreTest === 100) {
-        gain = 0; // Prevent division by zero
+        gain = 0;
         kategori = "Sempurna";
       } else {
         gain = (skorAkhir - skorPreTest) / (100 - skorPreTest);
@@ -158,14 +160,12 @@ const PostTestPage = () => {
     setGainKategori(kategori);
 
     try {
-      // 3. Ambil data sesi lama dari localStorage
       const session = localStorage.getItem("virexa_student_session");
       let parsedData = {} as any;
       
       if (session) {
         parsedData = JSON.parse(session);
         
-        // Simpan skor post-test & learning gain ke localStorage
         localStorage.setItem("virexa_student_session", JSON.stringify({
           ...parsedData,
           skorPosttest: skorAkhir,
@@ -175,27 +175,23 @@ const PostTestPage = () => {
         }));
       }
 
-      // 4. Siapkan data yang dikirim ke tabel Supabase "virexa_sessions"
+      // 3. Payload Kirim ke PostgreSQL Supabase
       const payload = {
-        nama: studentInfo?.nama || parsedData.nama || "Siswa Tanpa Nama",
+        nama: studentInfo?.nama || parsedData.namaKelompok || "Siswa Tanpa Nama",
         kelas: studentInfo?.kelas || parsedData.kelas || "Tanpa Kelas",
         nilai_pre_test: skorPreTest,
-        // Mengambil data bahan laboratorium dari langkah-langkah sebelumnya
         bahan_dicampur: parsedData.bahanDicampur || parsedData.bahan_dicampur || [], 
         ph_campuran_akhir: parsedData.pHCampuranAkhir || parsedData.ph_campuran_akhir || 7.0,
         nilai_post_test: skorAkhir
       };
 
-      // 5. Kirim data ke database Supabase PostgreSQL
       const { error } = await supabase
         .from('virexa_sessions')
         .insert([payload]);
 
-      if (error) {
-        throw error;
-      }
+      if (error) throw error;
 
-      console.log("Berhasil menyimpan data ke PostgreSQL Supabase!");
+      console.log("Berhasil menyimpan data evaluasi ke PostgreSQL Supabase!");
 
     } catch (error: any) {
       console.error("Gagal menyimpan hasil akhir ke Supabase:", error);
@@ -220,241 +216,248 @@ const PostTestPage = () => {
   const isOptionSelected = jawabanSiswa[currentSoal.id] !== undefined;
 
   return (
-    <div className="min-h-screen bg-[#f3f0ff] text-[#0b1c30] flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden">
+    <div className="h-screen w-screen bg-[#F5F7FB] text-[#1E2538] flex flex-col font-sans relative overflow-hidden selection:bg-[#E8E5FF] selection:text-[#3B368A]">
       
-    {/* Top Navigation Bar */}
-    <header className="flex justify-between items-center w-full px-6 py-4 z-50 sticky top-0 bg-white/80 backdrop-blur-md border-b border-slate-100 shadow-sm">
-      <div className="flex items-center gap-2">
-        <img 
-          src="/images/virexa-logo.png" 
-          alt="VIREXA Logo" 
-          className="h-12 w-auto object-contain" 
-        />
-      </div>
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
-          <User className="h-5 w-5" />
-        </div>
-      </div>
-    </header>
+      {/* Background Grid Pattern & Ornamen Blur */}
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:4rem_4rem] opacity-40 pointer-events-none z-0" />
+      <div className="absolute bottom-0 right-[10%] w-[500px] h-[500px] bg-[#E8E5FF]/40 rounded-full blur-[120px] pointer-events-none z-0" />
 
-      <div className="flex flex-1 relative">
+      {/* Top Header Navigation */}
+      <header className="flex justify-between items-center w-full px-6 h-16 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200/60 shadow-sm shrink-0">
+        <div className="flex items-center gap-2">
+          <img src="/images/virexa-logo.png" alt="VIREXA Logo" className="h-10 w-auto object-contain" />
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 border border-slate-200 shadow-sm">
+            <User className="h-4 w-4" />
+          </div>
+        </div>
+      </header>
+
+      {/* Layout Utama */}
+      <div className="flex flex-1 relative overflow-hidden">
         
-        {/* Left Side Navigation Bar */}
-        <nav className="h-[calc(100vh-60px)] hidden xl:flex xl:flex-col py-3 z-40 bg-white border-r border-slate-100 w-56 shrink-0 sticky top-[60px]">
-          <div className="px-3 mb-3">
-            <div className="flex items-center gap-3 p-2 rounded-xl bg-slate-50 border border-slate-100">
-              <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
-                SL
+        {/* ================= LEFT SIDEBAR (6-STEP STRUKTUR SINKRON PREMIUM) ================= */}
+        <nav className="h-full flex flex-col pt-6 pb-4 bg-white/70 backdrop-blur-md border-r border-slate-200/60 w-64 hidden md:flex shrink-0 z-20 justify-between">
+          <div className="space-y-6">
+            <div className="px-4">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/60 shadow-sm">
+                <div className="w-9 h-9 rounded-xl bg-[#E8E5FF] text-[#3B368A] flex items-center justify-center font-bold text-sm shadow-sm shrink-0">SL</div>
+                <div>
+                  <h3 className="font-display text-xs text-[#3B368A] leading-tight font-bold">Science Lab</h3>
+                  <p className="text-[10px] text-slate-400 font-medium">Junior High School</p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-display text-xs text-indigo-600 leading-tight font-bold">Science Lab</h3>
-                <p className="text-[10px] text-slate-500 font-medium">Junior High School</p>
+            </div>
+
+            {/* Navigasi List Menu - Diperbarui Menjadi 6 Item Terstruktur */}
+            <div className="space-y-1.5 px-3">
+              {/* 1. Identitas */}
+              <button onClick={() => router.push("/student/identity")} className="w-full text-slate-400 hover:bg-slate-50 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold cursor-not-allowed" disabled>
+                <User className="h-4 w-4 text-slate-300" />
+                <span className="text-xs tracking-wider">1. Identitas</span>
+              </button>
+
+              {/* 2. Pre-Test */}
+              <button onClick={() => router.push("/student/pre-test")} className="w-full text-slate-400 hover:bg-slate-50 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold cursor-not-allowed" disabled>
+                <HelpCircle className="h-4 w-4 text-slate-300" />
+                <span className="text-xs tracking-wider">2. Pre-Test</span>
+              </button>
+
+              {/* 3. Materials */}
+              <button onClick={() => router.push("/student/materials")} className="w-full text-slate-400 hover:bg-slate-50 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold cursor-not-allowed" disabled>
+                <BookOpen className="h-4 w-4 text-slate-300" />
+                <span className="text-xs tracking-wider">3. Materials</span>
+              </button>
+
+              {/* 4. Virtual Lab */}
+              <button onClick={() => router.push("/student/virtual-lab")} className="w-full text-slate-400 hover:bg-slate-50 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold cursor-not-allowed" disabled>
+                <FlaskConical className="h-4 w-4 text-slate-300" />
+                <span className="text-xs tracking-wider">4. Virtual Lab</span>
+              </button>
+
+              {/* 5. Jurnal Refleksi */}
+              <button onClick={() => router.push("/student/jurnal-refleksi")} className="w-full text-slate-400 hover:bg-slate-50 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold cursor-not-allowed" disabled>
+                <Heart className="h-4 w-4 text-slate-300" />
+                <span className="text-xs tracking-wider">5. Jurnal Refleksi</span>
+              </button>
+
+              {/* 6. Post-Test (HALAMAN AKTIF BERGRADASI PREMIUM) */}
+              <div className="relative overflow-hidden bg-gradient-to-r from-[#E8E5FF] to-[#DCD7FF] text-[#3B368A] font-extrabold rounded-xl px-4 py-3 flex items-center justify-between border border-[#C9BFFF] shadow-md shadow-[#3B368A]/5 transition-all cursor-default">
+                <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#3B368A]" />
+                <div className="flex items-center gap-3 pl-1">
+                  <Award className="h-4 w-4 text-[#3B368A] stroke-[2.5]" />
+                  <span className="text-xs tracking-wider">6. Post-Test</span>
+                </div>
+                <Sparkles className="h-3.5 w-3.5 text-[#3B368A] animate-[pulse_2s_infinite]" />
               </div>
             </div>
           </div>
 
-          <div className="flex-1 space-y-1 overflow-y-auto px-2">
-            <button className="w-full text-slate-400 rounded-lg px-3 py-2 flex items-center gap-3 text-left cursor-not-allowed">
-              <User className="h-4 w-4" />
-              <span className="text-[11px] tracking-wider font-semibold">1. Identitas</span>
-            </button>
-            <button className="w-full text-slate-400 rounded-lg px-3 py-2 flex items-center gap-3 text-left cursor-not-allowed">
-              <HelpCircle className="h-4 w-4" />
-              <span className="text-[11px] tracking-wider font-semibold">2. Pre-Test</span>
-            </button>
-            <button className="w-full text-slate-400 rounded-lg px-3 py-2 flex items-center gap-3 text-left cursor-not-allowed">
-              <BookOpen className="h-4 w-4" />
-              <span className="text-[11px] tracking-wider font-semibold">3. Materi & Kuis</span>
-            </button>
-            <button className="w-full text-slate-400 rounded-lg px-3 py-2 flex items-center gap-3 text-left cursor-not-allowed">
-              <FlaskConical className="h-4 w-4" />
-              <span className="text-[11px] tracking-wider font-semibold">4. Virtual Lab</span>
-            </button>
-            <div className="bg-indigo-50/50 text-indigo-600 font-bold rounded-lg px-3 py-2 flex items-center gap-3 border border-indigo-100/50 cursor-default">
-              <Award className="h-4 w-4 text-indigo-500" />
-              <span className="text-[11px] tracking-wider">5. Post-Test</span>
+          <div className="px-3 w-full">
+            <div className="w-full py-2.5 px-3 rounded-xl bg-[#E2F9F3] text-[#1D7A64] text-[10px] font-bold flex items-center gap-2 border border-[#a6edd8] shadow-sm">
+              <Sparkles className="h-3.5 w-3.5 text-[#1D7A64] shrink-0" />
+              <span className="truncate">LKPD Fisik di meja</span>
             </div>
           </div>
         </nav>
 
-        {/* Main Workspace */}
-        <main className="flex-1 p-4 md:p-8 flex flex-col items-center justify-center relative w-full overflow-y-auto min-h-[calc(100vh-60px)]">
+        {/* ================= AREA KONTEN UTAMA KANAN ================= */}
+        <main className="flex-1 h-full overflow-y-auto p-6 md:p-10 flex flex-col items-center justify-start z-10 custom-scrollbar">
           
-          {/* Background Decorations */}
-          <div className="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] bg-indigo-100/40 rounded-full blur-[100px] opacity-60 pointer-events-none" />
-          <div className="absolute bottom-[-10%] left-[-5%] w-[400px] h-[400px] bg-emerald-100/40 rounded-full blur-[100px] opacity-50 pointer-events-none" />
-
           {testSelesai ? (
-            
-            /* ======================================================== */
-            /* DASHBOARD KELULUSAN & HASIL AKHIR (SELESAI)              */
-            /* ======================================================== */
-            <div className="w-full max-w-3xl bg-white rounded-[2.5rem] shadow-2xl border border-slate-100 overflow-hidden relative z-10 animate-[scaleIn_0.4s_ease-out]">
-              
-              {/* Confetti Background Simulation (CSS) */}
-              <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxjaXJjbGUgY3g9IjEwJSIgY3k9IjIwJSIgcj0iNCIgZmlsbD0iI0E3RjNEMCIvPjxjaXJjbGUgY3g9IjMwJSIgY3k9IjgwJSIgcj0iNiIgZmlsbD0iI0ZFRDdBQSIvPjxjaXJjbGUgY3g9IjgwJSIgY3k9IjEwJSIgcj0iNCIgZmlsbD0iI0JBRTZGRCIvPjxjaXJjbGUgY3g9IjkwJSIgY3k9IjcwJSIgcj0iMyIgZmlsbD0iI0ZFRDdBQSIvPjxjaXJjbGUgY3g9IjUwJSIgY3k9IjUwJSIgcj0iNyIgZmlsbD0iI0E3RjNEMCIgb3BhY2l0eT0iMC41Ii8+PC9zdmc+')] opacity-40 pointer-events-none" />
-
-              <div className="bg-indigo-600 p-8 sm:p-10 text-center text-white relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
-                <Award className="h-20 w-20 mx-auto text-yellow-300 mb-4 drop-shadow-[0_0_15px_rgba(253,224,71,0.5)] animate-bounce" style={{ animationDuration: '3s' }} />
-                <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mb-2">Eksperimen Selesai!</h1>
-                <p className="text-indigo-100 text-sm sm:text-base font-medium max-w-lg mx-auto">
-                  Selamat <span className="font-bold text-white">{studentInfo?.nama}</span>! Kamu telah berhasil menyelesaikan seluruh rangkaian praktikum laboratorium virtual Asam & Basa.
+            /* DASHBOARD KELULUSAN & HASIL AKHIR */
+            <div className="w-full max-w-3xl bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-6 my-auto shadow-xl">
+              <div className="bg-[#3B368A] p-8 rounded-2xl text-white relative overflow-hidden text-center">
+                <Award className="h-16 w-16 mx-auto text-amber-300 mb-3 animate-bounce" />
+                <h1 className="text-2xl font-extrabold tracking-tight mb-1">Eksperimen Selesai!</h1>
+                <p className="text-xs text-slate-200 max-w-md mx-auto leading-relaxed">
+                  Selamat <span className="font-bold text-white">{studentInfo?.nama || "Siswa"}</span>! Rangkaian kognitif blended learning laboratorium virtual Asam &amp; Basa telah diselesaikan sepenuhnya.
                 </p>
               </div>
 
-              <div className="p-8 sm:p-10 text-center">
-                
-                {/* Score Grid Container */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10">
-                  
-                  {/* Pre-Test Score */}
-                  <div className="bg-slate-50 p-5 rounded-3xl border border-slate-100 flex flex-col items-center">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Skor Awal</span>
-                    <span className="text-3xl font-extrabold text-slate-800">{skorPreTest}</span>
-                    <span className="text-[10px] font-bold text-slate-400 mt-1">Pre-Test</span>
-                  </div>
-
-                  {/* Post-Test Score */}
-                  <div className="bg-indigo-50 p-5 rounded-3xl border border-indigo-100 flex flex-col items-center relative transform sm:-translate-y-4 shadow-lg shadow-indigo-500/10">
-                    <span className="text-xs font-bold text-indigo-500 uppercase tracking-widest mb-1">Skor Akhir</span>
-                    <span className="text-5xl font-extrabold text-indigo-600">{skorPostTest}</span>
-                    <span className="text-[10px] font-bold text-indigo-400 mt-1">Post-Test</span>
-                  </div>
-
-                  {/* Learning Gain */}
-                  <div className="bg-emerald-50 p-5 rounded-3xl border border-emerald-100 flex flex-col items-center">
-                    <span className="text-xs font-bold text-emerald-500 uppercase tracking-widest mb-1">Efektivitas (N-Gain)</span>
-                    <span className="text-3xl font-extrabold text-emerald-600">{learningGain.toFixed(2)}</span>
-                    <span className="text-[10px] font-bold text-emerald-500 mt-1 bg-emerald-100 px-2.5 py-0.5 rounded-full">{gainKategori}</span>
-                  </div>
-
+              {/* Score Grid Container */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col items-center">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Skor Awal</span>
+                  <span className="text-2xl font-extrabold text-slate-800">{skorPreTest}</span>
+                  <span className="text-[9px] font-semibold text-slate-400">Pre-Test</span>
                 </div>
-
-                {/* Important Reminder Card */}
-                <div className="bg-amber-50 border border-amber-200/60 p-6 rounded-3xl flex flex-col sm:flex-row items-center gap-5 text-left mb-10 shadow-sm">
-                  <div className="w-16 h-16 bg-amber-100 rounded-2xl flex items-center justify-center shrink-0">
-                    <ClipboardCheck className="h-8 w-8 text-amber-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-display font-extrabold text-amber-900 text-lg">Jangan Lupa LKPD Fisik!</h3>
-                    <p className="text-sm text-amber-800/80 font-medium mt-1">
-                      Sistem telah merekam nilai digitalmu. Pastikan kamu <strong className="text-amber-700">mengumpulkan lembar kertas Laporan Kerja (LKPD)</strong> kepada Guru di meja depan sebagai bukti analisis eksperimenmu.
-                    </p>
-                  </div>
+                <div className="bg-[#E8E5FF] p-4 rounded-2xl border border-[#C9BFFF] flex flex-col items-center shadow-inner">
+                  <span className="text-[10px] font-bold text-[#3B368A] uppercase tracking-wider mb-0.5">Skor Akhir</span>
+                  <span className="text-4xl font-extrabold text-[#3B368A]">{skorPostTest}</span>
+                  <span className="text-[9px] font-bold text-[#3B368A]/70">Post-Test</span>
                 </div>
-
-                {/* Actions */}
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                  <button 
-                    onClick={handleUlangiSesi}
-                    className="w-full sm:w-auto px-8 py-3.5 bg-white text-slate-600 border border-slate-200 font-bold rounded-2xl text-sm hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
-                  >
-                    <RotateCcw className="h-4 w-4" /> Ulangi Simulasi Kelas
-                  </button>
-                  <button 
-                    onClick={handleSelesaiTotal}
-                    className="w-full sm:w-auto px-8 py-3.5 bg-indigo-600 text-white font-bold rounded-2xl text-sm shadow-lg shadow-indigo-600/20 hover:bg-indigo-700 active:scale-95 transition-all flex items-center justify-center gap-2"
-                  >
-                    <Home className="h-4 w-4" /> Kembali ke Beranda
-                  </button>
+                <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 flex flex-col items-center">
+                  <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-0.5">Efektivitas (N-Gain)</span>
+                  <span className="text-2xl font-extrabold text-emerald-600">{learningGain.toFixed(2)}</span>
+                  <span className="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full mt-1">{gainKategori}</span>
                 </div>
+              </div>
 
+              {/* Pengingat Kertas LKPD Fisik */}
+              <div className="bg-amber-50 border border-amber-200 p-5 rounded-2xl flex items-center gap-4 text-left">
+                <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center shrink-0 border border-amber-200">
+                  <ClipboardCheck className="h-6 w-6 text-amber-700" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-extrabold text-amber-900 uppercase tracking-wide">Pemberitahuan Penting:</h4>
+                  <p className="text-[11px] text-amber-800 leading-relaxed mt-0.5">
+                    Data digital telah dikunci ke Supabase. Sesuai kesepakatan blended lab, mohon perwakilan kelompok segera <strong className="text-amber-950">mengumpulkan cetakan lembar LKPD Fisik</strong> kepada Guru pengampu di depan kelas.
+                  </p>
+                </div>
+              </div>
+
+              {/* Tombol Kontrol Aksi Akhir */}
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                <button onClick={handleUlangiSesi} className="w-full sm:w-auto px-6 py-3 bg-white text-slate-600 border border-slate-200 font-bold rounded-xl text-xs hover:bg-slate-50 transition-all flex items-center justify-center gap-2">
+                  <RotateCcw className="h-4 w-4" /> Ulangi Simulasi Kelas
+                </button>
+                <button onClick={handleSelesaiTotal} className="w-full sm:w-auto px-6 py-3 bg-[#3B368A] text-white font-bold rounded-xl text-xs shadow-md hover:bg-[#2A2663] transition-all flex items-center justify-center gap-2">
+                  <Home className="h-4 w-4" /> Kembali ke Beranda
+                </button>
               </div>
             </div>
-
           ) : (
-
-            /* ======================================================== */
-            /* WIZARD KUIS POST-TEST (BELUM SELESAI)                    */
-            /* ======================================================== */
-            <div className="w-full max-w-4xl flex flex-col gap-6 relative z-10">
+            /* KUIS WIZARD POST-TEST */
+            <div className="w-full max-w-4xl flex flex-col gap-6">
               
-              <div className="text-center md:text-left w-full mb-2">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold uppercase tracking-widest mb-3 border border-emerald-200">
-                  <TrendingUp className="h-3 w-3" /> Uji Pemahaman Akhir
+              <div className="text-left w-full">
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold uppercase tracking-widest mb-2 border border-emerald-200 shadow-sm">
+                  <TrendingUp className="h-3 w-3" /> Evaluasi Kompetensi Akhir
                 </div>
-                <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 font-display">Post-Test Evaluasi</h2>
-                <p className="text-sm text-slate-500 max-w-2xl mt-2 mx-auto md:mx-0">
-                  Mari kita lihat seberapa jauh pemahamanmu meningkat setelah bereksperimen di meja laboratorium. Kerjakan kuis ini dengan cermat!
+                <h2 className="text-2xl font-extrabold text-[#3B368A] font-display tracking-tight">Langkah 6: Post-Test Kognitif</h2>
+                <p className="text-xs font-semibold text-slate-500 mt-1">
+                  Ukur tingkat peningkatan pemahaman konsep teoretismu setelah melewati tahap pembelajaran materi dan simulasi laboratorium virtual.
                 </p>
               </div>
 
-              {/* Progress Tracking Card */}
-              <div className="bg-white/80 backdrop-blur-md p-5 sm:p-6 rounded-3xl shadow-sm border border-slate-100 text-left">
-                <div className="flex justify-between items-center mb-3">
-                  <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest">Penyelesaian</span>
-                  <span className="text-sm font-bold text-slate-600">Pertanyaan {currentIdx + 1} dari {DAFTAR_SOAL.length}</span>
+              {/* Progress Tracker Progress Bar */}
+              <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-200/60 text-left">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-[10px] font-bold text-[#3B368A] uppercase tracking-wider">Progress Kuis</span>
+                  <span className="text-xs font-bold text-slate-500">Soal {currentIdx + 1} dari {DAFTAR_SOAL.length}</span>
                 </div>
-                <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div 
-                    className="bg-gradient-to-r from-indigo-500 to-emerald-400 h-full rounded-full transition-all duration-500 ease-out" 
-                    style={{ width: `${progressPercent}%` }}
-                  />
+                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="bg-gradient-to-r from-[#3B368A] to-emerald-400 h-full rounded-full transition-all duration-300" style={{ width: `${progressPercent}%` }} />
                 </div>
               </div>
 
-              {/* Question Area */}
-              <div className="bg-white p-6 sm:p-10 rounded-[2.5rem] shadow-sm border border-slate-100 relative overflow-hidden flex flex-col text-left">
-                <div className="absolute top-0 left-0 w-2 h-full bg-indigo-500" />
+              {/* Area Pertanyaan & Media Gambar Kondisional */}
+              <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-md border border-slate-200/60 relative overflow-hidden flex flex-col text-left gap-4">
+                <div className="absolute top-0 left-0 w-1.5 h-full bg-[#3B368A]" />
                 
-                <h3 className="font-display text-lg sm:text-xl font-bold text-slate-800 leading-relaxed mb-8">
-                  {currentSoal.pertanyaan}
-                </h3>
-
-                {/* Options Selection Grid (A, B, C, D) */}
-                <div className="grid grid-cols-1 gap-4">
-                  {currentSoal.opsi.map((opsi, oIdx) => {
-                    const isSelected = jawabanSiswa[currentSoal.id] === oIdx;
-                    const labelLetter = String.fromCharCode(65 + oIdx); 
-                    
-                    return (
-                      <button
-                        key={oIdx}
-                        onClick={() => handlePilihOpsi(currentSoal.id, oIdx)}
-                        className={`flex items-center justify-between p-4 sm:p-5 bg-white border-2 rounded-2xl transition-all duration-200 text-left group ${
-                          isSelected 
-                            ? "border-emerald-500 bg-emerald-50/50 shadow-sm"
-                            : "border-slate-100 hover:border-slate-300 hover:-translate-y-0.5 shadow-sm"
-                        }`}
-                      >
-                        <div className="flex items-center gap-4">
-                          <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center font-bold text-sm transition-colors shrink-0 ${
-                            isSelected 
-                              ? "bg-emerald-500 text-white" 
-                              : "bg-slate-50 text-slate-500 group-hover:bg-slate-200"
-                          }`}>
-                            {labelLetter}
-                          </div>
-                          <span className={`text-sm sm:text-base font-bold leading-tight ${isSelected ? "text-emerald-900" : "text-slate-700"}`}>
-                            {opsi}
-                          </span>
-                        </div>
-                        
-                        <CheckCircle2 className={`h-6 w-6 text-emerald-500 transition-opacity shrink-0 ${
-                          isSelected ? "opacity-100" : "opacity-0"
-                        }`} />
-                      </button>
-                    );
-                  })}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5 text-[#3B368A]">
+                    <span className="text-sm">{currentSoal.fallbackEmoji}</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pertanyaan Teoretis</span>
+                  </div>
+                  <h3 className="font-display text-sm md:text-base font-bold text-slate-800 leading-relaxed">
+                    {currentSoal.pertanyaan}
+                  </h3>
                 </div>
+
+                {/* ELEMENT AREA GAMBAR KONDISIONAL SINKRON */}
+                {currentSoal.imageSrc && (
+                  <div className="w-full aspect-[21/9] rounded-2xl bg-slate-50 flex items-center justify-center relative overflow-hidden border border-slate-200 mt-1 group/img">
+                    <img 
+                      src={currentSoal.imageSrc} 
+                      alt="Visualisasi Evaluasi" 
+                      className="w-full h-full object-cover opacity-95 transition-transform duration-700 ease-out group-hover/img:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/10 to-transparent pointer-events-none" />
+                    <span className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm border border-slate-200 text-[#3B368A] px-2.5 py-1 rounded-md text-[9px] font-extrabold uppercase tracking-wide shadow-sm">
+                      Media Visual {currentSoal.fallbackEmoji}
+                    </span>
+                  </div>
+                )}
               </div>
 
-              {/* Navigation Footer Controls */}
-              <div className="w-full flex items-center justify-end py-2 mt-2">
+              {/* Grid Opsi Pilihan Jawaban */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {currentSoal.opsi.map((opsi, oIdx) => {
+                  const isSelected = jawabanSiswa[currentSoal.id] === oIdx;
+                  const labelLetter = String.fromCharCode(65 + oIdx); 
+                  
+                  return (
+                    <button
+                      key={oIdx}
+                      onClick={() => handlePilihOpsi(currentSoal.id, oIdx)}
+                      className={`flex items-center justify-between p-4 bg-white border-2 rounded-xl transition-all text-left group ${
+                        isSelected 
+                          ? "border-[#3B368A] bg-[#E8E5FF]/30 shadow-sm"
+                          : "border-slate-200 hover:border-slate-300 hover:-translate-y-0.5 shadow-sm"
+                      }`}
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center font-bold text-xs transition-colors shrink-0 ${
+                          isSelected ? "bg-[#3B368A] text-white" : "bg-slate-50 text-[#3B368A] group-hover:bg-[#3B368A] group-hover:text-white"
+                        }`}>
+                          {labelLetter}
+                        </div>
+                        <span className="text-xs font-bold text-slate-700">{opsi}</span>
+                      </div>
+                      
+                      <CheckCircle2 className={`h-4 w-4 text-[#3B368A] shrink-0 transition-opacity ${isSelected ? "opacity-100" : "opacity-0"}`} />
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Kontrol Navigasi Lanjut */}
+              <div className="w-full flex items-center justify-end py-2">
                 <button 
                   type="button"
                   onClick={handleNext}
                   disabled={!isOptionSelected || loading}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-bold flex items-center justify-center gap-2 shadow-xl shadow-indigo-600/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all group w-full sm:w-auto"
+                  className="bg-[#3B368A] hover:bg-[#2A2663] text-white px-6 py-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all uppercase tracking-wider w-full sm:w-auto"
                 >
                   {loading ? (
-                    <span className="animate-pulse">Memproses...</span>
+                    <span>Memproses Analisis...</span>
                   ) : (
                     <>
-                      <span>{currentIdx === DAFTAR_SOAL.length - 1 ? "Selesaikan & Hitung Skor" : "Simpan & Lanjut"}</span>
-                      <ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+                      <span>{currentIdx === DAFTAR_SOAL.length - 1 ? "Kunci & Hitung Hasil Akhir" : "Simpan & Lanjut Soal"}</span>
+                      <ChevronRight className="h-4 w-4" />
                     </>
                   )}
                 </button>
@@ -462,11 +465,14 @@ const PostTestPage = () => {
 
             </div>
           )}
-
         </main>
       </div>
+
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+      `}</style>
     </div>
   );
-};
-
-export default PostTestPage;
+}

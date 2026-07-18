@@ -7,112 +7,81 @@ import {
   Brain, 
   ArrowRight, 
   Sparkles, 
-  CheckCircle2, 
   User, 
   BookOpen, 
   FlaskConical, 
-  Award,
-  ArrowLeft,
+  ArrowLeft, 
   ChevronRight,
-  BookOpenCheck,
-  FlameKindling,
-  Activity,
-  Timer,
   Lock,
-  AlertTriangle
+  AlertTriangle,
+  Info,
+  Eye,
+  Layers,
+  Award,
+  Heart
 } from "lucide-react";
 
 // ==========================================
-// DATA MATERI LENGKAP (SESUAI DOKUMEN AJAR)
+// DATA MATERI LENGKAP DENGAN VISUALISASI ICON
 // ==========================================
 
 const DATA_MATERI = {
   asam: {
     judul: "🧪 Petualangan Dunia Asam (Si Korosif Lincah)",
-    deskripsi: "Asam adalah zat kimia yang menghasilkan ion hidrogen (H⁺) saat larut di dalam air. Rasanya cenderung masam dan punya sifat 'korosif' alias bisa merusak jaringan kulit, mata, bahkan bikin baju sobek kalau kena yang pekat! Tapi tenang, ada juga asam lemah yang aman dan sering kita konsumsi sehari-hari.",
+    deskripsi: "Asam adalah zat kimia yang menghasilkan ion hidrogen (H⁺) saat larut di dalam air. Rasanya cenderung masam dan punya sifat 'korosif' alias bisa merusak jaringan kulit atau logam jika pekat! Tapi tenang, banyak asam lemah yang aman dan segar untuk kita konsumsi.",
     ciriCiri: [
-      "Cenderung memiliki rasa asam.",
-      "Derajat keasaman (pH) kurang dari 7.",
-      "Mengubah warna kertas lakmus biru menjadi merah.",
-      "Bersifat elektrolit (bisa menghantarkan listrik).",
-      "Menghasilkan gas hidrogen saat bereaksi dengan unsur atau senyawa logam.",
-      "Melepaskan ion H⁺ saat dilarutkan ke dalam air."
+      { poin: "Rasa Masam Segar", detail: "Memiliki rasa masam yang khas pada buah-buahan." },
+      { poin: "pH Rendah (< 7)", detail: "Semakin kecil angka pH-nya, maka sifat asamnya akan semakin kuat." },
+      { poin: "Tes Lakmus Merah", detail: "Mengubah kertas lakmus biru menjadi warna merah." },
+      { poin: "Lepas Ion H⁺", detail: "Melepaskan ion Hidrogen (H⁺) secara aktif saat bertemu air." }
     ],
     kategori: [
       {
-        grup: "Asam Kuat Laboratorium (⚠️ Berbahaya & Korosif Pekat)",
+        grup: "Asam Lemah Konsumsi (Segar & Aman 🍏)",
         items: [
-          { nama: "Asam Sulfat (H₂SO₄)", detail: "Diproduksi luas untuk cairan aki mobil, pabrik tekstil, cat, kertas, plastik, hingga pembuatan microchip gadgetmu!" },
-          { nama: "Asam Klorida (HCl)", detail: "Dalam kondisi encer sering dipakai buat ngebersihin kerak-kerak keras pada logam." },
-          { nama: "Asam Nitrat (HNO₃)", detail: "Asam kuat laboratorium yang sangat reaktif dan harus digunakan dengan super hati-hati." }
+          { nama: "Asam Asetat (Cuka Dapur)", detail: "Memberikan rasa asam sedap pada bakso atau acar.", visual: "🥗", color: "from-amber-50 to-orange-50 border-amber-200 text-amber-800" },
+          { nama: "Asam Sitrat (Lemon/Jeruk)", detail: "Zat antioksidan alami yang bikin mata merem-melek segar.", visual: "🍋", color: "from-yellow-50 to-amber-50 border-yellow-200 text-yellow-800" },
+          { nama: "Asam Karbonat (Minuman Cola)", detail: "Gas terlarut yang memberikan sensasi 'nyelekit' di lidah.", visual: "🥤", color: "from-red-50 to-rose-50 border-rose-200 text-rose-800" },
+          { nama: "Asam Askorbat (Vitamin C)", detail: "Nutrisi penting pada buah untuk menjaga daya tahan tubuh.", visual: "🍊", color: "from-orange-50 to-yellow-50 border-orange-200 text-orange-800" }
         ]
       },
       {
-        grup: "Asam Lemah (Aman & Sering Kamu Temui sehari-hari 🍏)",
+        grup: "Asam Kuat Industri (⚠️ Bahaya & Korosif)",
         items: [
-          { nama: "Asam Sitrat (C₆H₈O₇)", detail: "Zat segar yang ada di buah lemon atau jus buah." },
-          { nama: "Asam Karbonat (H₂CO₃) & Asam Fosfat", detail: "Memberikan sensasi tajam 'nyelekit' yang ada di minuman bersoda." },
-          { nama: "Asam Asetat", detail: "Nama ilmiah dari cuka masak di dapur rumahmu." },
-          { nama: "Asam Askorbat (C₆H₈O₆) & Asam Salisilat (C₇H₆O₃)", detail: "Asam askorbat adalah Vitamin C buah, sedangkan asam salisilat adalah bahan obat aspirin." },
-          { nama: "Asam Laktat & Asam Benzoat", detail: "Asam laktat ada di yogurt, sedangkan asam benzoat sering dipakai buat pengawet makanan." }
-        ]
-      },
-      {
-        grup: "Asam di Dalam Tubuh Manusia 🧬",
-        items: [
-          { nama: "Asam Lambung (HCl)", detail: "pH sekitar 1,5–3,5. Tugasnya keren banget: membantu mencerna makanan dan membunuh bakteri jahat yang ikut tertelan." },
-          { nama: "Mantel Asam Kulit (Acid Mantle)", detail: "pH kulit sehat itu 4,5–5,75, fungsinya buat pelindung alami dari serangan bakteri dan jamur." },
-          { nama: "Cairan Vagina", detail: "pH 3,8–4,5 yang dijaga ketat oleh bakteri baik Lactobacillus agar area sensitif terhindar dari infeksi." }
+          { nama: "Asam Sulfat (H₂SO₄ / Aki)", detail: "Cairan penghantar listrik super kuat untuk aki kendaraan bermotor.", visual: "🔋", color: "from-red-50 to-purple-50 border-red-200 text-red-800" },
+          { nama: "Asam Klorida (HCl / Pembersih Kerak)", detail: "Zat kimia kuat pembersih karat logam industri berat.", visual: "🪣", color: "from-rose-50 to-slate-50 border-rose-200 text-rose-800" }
         ]
       }
     ]
   },
   basa: {
     judul: "🧼 Penjelajahan Dunia Basa (Si Kaustik Licin)",
-    deskripsi: "Basa adalah senyawa kimia yang menghasilkan ion hidroksida (OH⁻) ketika masuk ke air. Kalau basa yang bisa larut dalam air, kita sebut sebagai 'Alkali'. Basa cenderung terasa pahit dan licin seperti sabun. Basa kuat punya sifat 'kaustik' yang bisa bikin kulitmu melepuh layaknya luka bakar kalau tersentuh tanpa sarung tangan!",
+    deskripsi: "Basa adalah senyawa kimia yang menghasilkan ion hidroksida (OH⁻) ketika masuk ke air. Karakter utamanya adalah terasa pahit, bertekstur licin layaknya sabun, dan bersifat 'kaustik' (dapat membakar jaringan kulit jika jenis basa kuat).",
     ciriCiri: [
-      "Cenderung memiliki rasa pahit.",
-      "Derajat keasaman (pH) lebih dari 7 sampai 14.",
-      "Memiliki sifat kaustik yang bisa merusak jaringan kulit.",
-      "Mengubah warna kertas lakmus merah menjadi biru.",
-      "Bersifat elektrolit (bisa menghantarkan listrik).",
-      "Memiliki tekstur licin dan terasa bersabun saat disentuh.",
-      "Melepaskan ion OH⁻ saat dilarutkan ke dalam air."
+      { poin: "Rasa Pahit & Licin", detail: "Terasa pahit di lidah dan terasa bersabun/licin jika menyentuh kulit." },
+      { poin: "pH Tinggi (> 7)", detail: "Memiliki rentang pH dari 7 hingga yang paling kuat bernilai 14." },
+      { poin: "Tes Lakmus Biru", detail: "Mengubah kertas lakmus merah menjadi warna biru tua." },
+      { poin: "Lepas Ion OH⁻", detail: "Melepaskan ion Hidroksida (OH⁻) saat dilarutkan ke air." }
     ],
     kategori: [
       {
-        grup: "Basa Kuat (⚠️ Perlu Alat Pelindung)",
+        grup: "Basa Rumah Tangga & Pembersih 🧽",
         items: [
-          { nama: "Natrium Hidroksida (NaOH)", detail: "Bahan utama pembuat sabun, deterjen, produk tekstil, plastik, hingga pengolahan bahan bakar." },
-          { nama: "Kalsium Hidroksida (Ca(OH)₂)", detail: "Pahlawan para petani! Dipakai buat menetralkan tanah pertanian yang terlalu asam supaya zat hara naik dan tanaman tumbuh subur." },
-          { nama: "Magnesium Hidroksida (Mg(OH)₂)", detail: "Senyawa andalan yang terkandung di dalam obat maag untuk meredakan nyeri lambung." }
+          { nama: "Natrium Hidroksida (Sabun)", detail: "Bahan utama pembuat busa sabun mandi dan deterjen baju.", visual: "🧼", color: "from-blue-50 to-cyan-50 border-blue-200 text-blue-800" },
+          { nama: "Amonia (Pembersih Kaca)", detail: "Cairan tajam pengikis noda membandel di kaca dan keramik.", visual: "🪟", color: "from-cyan-50 to-sky-50 border-cyan-200 text-cyan-800" },
+          { nama: "Natrium Bikarbonat (Soda Kue)", detail: "Bahan pengembang yang bikin adonan kue melebar lembut.", visual: "🍞", color: "from-amber-50 to-stone-50 border-amber-200 text-amber-800" }
         ]
       },
       {
-        grup: "Basa Lemah & Bahan Rumah Tangga 🧽",
+        grup: "Basa Medis & Pertanian (Penyelamat Alam 🌾)",
         items: [
-          { nama: "Amonia (HN₃ / NH₄OH)", detail: "Bahan serbaguna untuk membuat pupuk tanaman, deterjen, dan cairan pembersih noda membandel." },
-          { nama: "Natrium Karbonat (Na₂CO₃)", detail: "Bahan baku pembuatan kaca rumah serta deterjen bubuk cuci pakaian." },
-          { nama: "Natrium Hidrogen Karbonat (NaHCO₃)", detail: "Ini dia soda kue! Gasnya bikin adonan kue buatanmu mengembang cantik saat dipanggang." }
-        ]
-      },
-      {
-        grup: "Basa di Dalam Tubuh & Alam 🌊",
-        items: [
-          { nama: "Darah Manusia", detail: "pH darah kita dijaga super ketat di angka 7,35–7,45 (agak basa) oleh sistem paru-paru, ginjal, dan larutan penyangga (buffer)." },
-          { nama: "Air Liur (Saliva)", detail: "pH 6,5–7,5. Mengandung buffer fosfat yang bertugas menetralkan asam sisa-sisa makanan di sela gigi." },
-          { nama: "Air Laut & Putih Telur", detail: "Air laut rata-rata punya pH 8 karena kaya mineral alkali. Putih telur juga bersifat sedikit basa." }
+          { nama: "Magnesium Hidroksida (Obat Maag)", detail: "Basa lemah penetral kelebihan asam lambung yang perih.", visual: "🥛", color: "from-emerald-50 to-green-50 border-emerald-200 text-emerald-800" },
+          { nama: "Kalsium Hidroksida (Kapur Tani)", detail: "Ditaburkan ke sawah asam agar tanah kembali subur dan kaya hara.", visual: "🌾", color: "from-green-50 to-lime-50 border-green-200 text-green-800" }
         ]
       }
     ]
   }
 };
-
-const DATA_INDIKATOR = [
-  { tipe: "Kertas Lakmus", detail: "Indikator praktis penentu sifat. Lakmus MERAH jadi BIRU di larutan basa. Lakmus BIRU jadi MERAH di larutan asam. Kalau tetap, berarti larutan itu NETRAL (pH = 7) seperti air murni atau garam dapur (NaCl)." },
-  { tipe: "Indikator Cair Lab", detail: "Cairan kimia khusus laboratorium seperti Metil Oranye, Metil Merah, Fenolftalein (PP), dan Bromtimol Biru (BTB)." },
-  { tipe: "Indikator Alami 🌸", detail: "Bahan alam di sekitar kita yang punya pigmen warna sensitif asam-basa, contohnya: cairan kunyit, bunga kembang sepatu, buah bit, bunga mawar, bayam merah, dan kol ungu." }
-];
 
 const DATA_NETRALISASI = {
   judul: "⚔️ Reaksi Netralisasi (Saat Asam & Basa Saling Bertemu)",
@@ -126,103 +95,89 @@ const DATA_NETRALISASI = {
     {
       nama: "Mekanisme Kerja Obat Maag di Lambung",
       rumus: "2HCl (aq) + Mg(OH)₂ (aq) → MgCl₂ (aq) + 2H₂O (l)",
-      arti: "Asam lambung (HCl) yang terlalu tinggi dinetralkan seketika oleh zat basa lemah magnesium hidroksida pada obat maag, menghasilkan garam lambung yang aman dan air."
+      arti: "Asam lambung (HCl) tinggi dinetralkan seketika oleh zat basa Mg(OH)₂ pada obat maag, menghasilkan garam lambung aman dan air."
     }
   ]
 };
 
-const SKALA_PH_LENGKAP = [
-  { ph: "0", bahan: "Air Aki (Asam sulfat pekat - super asam)" },
-  { ph: "1", bahan: "Asam Lambung" },
-  { ph: "2", bahan: "Jus Lemon, Cuka Dapur" },
-  { ph: "3", bahan: "Jus Jeruk, Minuman Bersoda" },
-  { ph: "4", bahan: "Jus Tomat, Hujan Asam (Polusi gas SO₂ & NOₓ)" },
-  { ph: "5", bahan: "Kopi Hitam, Buah Pisang" },
-  { ph: "6", bahan: "Suku Segar, Urin" },
-  { ph: "7", bahan: "🌟 Air Murni / Akuades (NETRAL)" },
-  { ph: "7.35 - 7.45", bahan: "Darah Manusia" },
-  { ph: "8", bahan: "Air Laut, Putih Telur" },
-  { ph: "9", bahan: "Pengembang Kue, Sabun Tangan" },
-  { ph: "10", bahan: "Deterjen Bubuk" },
-  { ph: "11", bahan: "Cairan Pembersih Rumah Tangga" },
-  { ph: "12", bahan: "Cairan Amoniak Pekat" },
-  { ph: "13", bahan: "Pemutih Pakaian" },
-  { ph: "14", bahan: "Pembersih Saluran Air (Super basa / kaustik)" }
-];
-
-// ==========================================
-// DATA SOAL KUIS SEMAKIN LENGKAP & SERU
-// ==========================================
-
 const KUIS_ASAM = [
   {
     id: "asam_1",
-    tanya: "Kamu lagi ngebantu Ibu di dapur dan gak sengaja ngeliat cuka masak. Secara kimiawi, kenapa cuka dapur atau lemon dikelompokkan sebagai zat asam?",
+    tanya: "Saat kamu meminum segelas Cola 🥤 atau memeras Jeruk Lemon 🍋, lidahmu merasakan sensasi asam yang segar. Mengapa bahan konsumsi tersebut dikelompokkan sebagai asam?",
     opsi: [
-      "Because rasanya manis-manis gurih",
-      "Karena menghasilkan ion hidroksida (OH⁻) saat masuk ke air",
-      "Karena menghasilkan ion hidrogen (H⁺) saat dilarutkan ke air",
-      "Karena bisa mengubah kertas lakmus merah menjadi warna biru"
+      "Because they produce Hydroxide ions (OH⁻) when entering the water",
+      "Because they release Hydrogen ions (H⁺) when dissolved in water and have a pH < 7",
+      "Because kitchen vinegar and lemon have a stable pH at exactly 14",
+      "Because the liquid turns red litmus paper to deep blue"
     ],
-    benar: 2,
-    alasan: "Betul banget! Karakteristik utama zat asam adalah melepaskan ion hidrogen (H⁺) saat dia menyatu dengan air."
+    benar: 1,
+    bgColor: "from-rose-50 to-orange-50 border-rose-200"
   },
   {
     id: "asam_2",
-    tanya: "Waduh! Perut kamu perih akibat telat makan atau kebanyakan minum soda pas perut kosong, kata dokter kamu kena asam lambung (Gastritis/GERD). Zat apa sih yang bikin perih di lambung itu?",
+    tanya: "Kamu melihat label peringatan pada kemasan Asam Sulfat 🔋 (Air Aki) dan Pembersih Kerak 🪣. Mengapa cairan ini tidak boleh dikonsumsi seperti asam sitrat pada lemon?",
     opsi: [
-      "Asam Klorida (HCl) yang merestart pH lambung jadi sangat asam (1.5 - 3.5)",
-      "Asam Sitrat yang berasal dari perasan jeruk nipis alami",
-      "Natrium Hidroksida yang bikin lambung terasa licin dan bersabun",
-      "Air murni netral yang menumpuk di area nefron ginjal"
+      "This condition is because it belongs to strong industrial acids which are corrosive and damage skin/metal tissues",
+      "Because battery water has a neutral pH that tastes too bland",
+      "Because strong acids release OH⁻ ions that make the stomach soapy",
+      "Because the industrial fluid changes blue litmus remains pure blue color"
     ],
     benar: 0,
-    alasan: "Tepat sekali! Lambung kita secara alami memproduksi Asam Klorida (HCl) berkadar pH rendah untuk mencerna makanan. Kalau berlebih, rasanya bakal perih membakar!"
+    bgColor: "from-amber-50 to-rose-50 border-amber-200"
   }
 ];
 
 const KUIS_BASA = [
   {
     id: "basa_1",
-    tanya: "Petani sering banget menebar kapur pertanian (Kalsium Hidroksida) ke lahan sawah mereka sebelum mulai menanam. Buat apa sih tindakan itu dilakukan?",
+    tanya: "Ketika mencuci tangan menggunakan Sabun 🧼 atau membersihkan jendela dengan Amonia 🪟, kulit kita akan merasakan sensasi licin. Sifat kimia apa yang mendasari hal ini?",
     opsi: [
-      "Biar tanah pertaniannya berubah warna jadi kebiru-biruan",
-      "Menetralkan kondisi tanah yang terlalu asam agar zat hara bisa diserap tanaman",
-      "Membunuh cacing tanah secara masal dengan sifat korosif asam",
-      "Biar pH tanahnya turun drastis menyentuh angka skala 0"
+      "The substance is acidic because it releases free H⁺ ions",
+      "The substance has a pH below the scale of 7 so it is corrosive",
+      "The substance is a base that produces hydroxide ions (OH⁻) and is caustic/slippery",
+      "The substance reacts to produce exploding carbonate gases"
     ],
-    benar: 1,
-    alasan: "Keren! Tanah yang terlalu asam itu miskin hara. Makanya dinetralkan pakai zat basa kalsium hidroksida supaya tanamannya tumbuh subur!"
+    benar: 2,
+    bgColor: "from-blue-50 to-cyan-50 border-blue-200"
   },
   {
     id: "basa_2",
-    tanya: "Obat maag cair di UKS sekolah biasanya mengandung zat basa Magnesium Hidroksida (Mg(OH)₂). Pas masuk ke lambung kita yang asam, terjadi reaksi seru apa di sana?",
+    tanya: "Seseorang yang menderita sakit maag akibat asam lambung tinggi dianjurkan meminum Cairan Obat Maag 🥛 (Magnesium Hidroksida). Mengapa obat tersebut mampu meredakan perih lambung?",
     opsi: [
-      "Reaksi pembekuan darah menjadi padat",
-      "Reaksi oksidasi yang melahirkan gas hidrogen murni",
-      "Reaksi netralisasi yang mengubah asam dan basa menjadi garam dan air",
-      "Reaksi pembentukan lapisan kaustik yang mengikis dinding usus"
+      "Because the base in stomach medicine oxidizes the stomach to become increasingly corrosive",
+      "Because a neutralization reaction occurs between stomach acid and basic medicine producing salt and water",
+      "Because stomach medicine drops stomach pH drastically down to 0",
+      "Because stomach medicine turns stomach acid into a scale remover solution"
     ],
-    benar: 2,
-    alasan: "Yash! Asam ketemu basa bakal memicu reaksi netralisasi yang memproduksi garam dan air, sehingga lambung kita gak perih lagi."
+    benar: 1,
+    bgColor: "from-teal-50 to-emerald-50 border-teal-200"
   }
+];
+
+const DATA_SIMULATOR = [
+  { id: "cuka", nama: "Asam Cuka 🍏", pH: 3, lakmusMerah: "merah", lakmusBiru: "merah", warnaCairan: "bg-amber-100/60", textSifat: "ASAM" },
+  { id: "air", nama: "Air Murni 💧", pH: 7, lakmusMerah: "merah", lakmusBiru: "biru", warnaCairan: "bg-cyan-100/60", textSifat: "NETRAL" },
+  { id: "sabun", nama: "Air Sabun 🧼", pH: 10, lakmusMerah: "biru", lakmusBiru: "biru", warnaCairan: "bg-indigo-100/60", textSifat: "BASA" }
 ];
 
 export default function MaterialsPage() {
   const router = useRouter();
-  const [studentInfo, setStudentInfo] = useState<{ nama: string; kelas: string } | null>(null);
+  const [studentInfo, setStudentInfo] = useState<{ namaKelompok: string; nis: string; kelas: string } | null>(null);
   const [activeTab, setActiveTab] = useState<"asam" | "basa" | null>(null);
   const [faseBelajar, setFaseBelajar] = useState<"materi" | "kuis">("materi");
+  const [subTabMateri, setSubTabMateri] = useState<"teori" | "visual">("teori");
+
   const [jawabanAsam, setJawabanAsam] = useState<Record<string, number>>({});
   const [jawabanBasa, setJawabanBasa] = useState<Record<string, number>>({});
   const [materiSelesai, setMateriSelesai] = useState({ asam: false, basa: false });
   const [errorPesan, setErrorPesan] = useState<{ tipe: "asam" | "basa"; teks: string } | null>(null);
+  const [simulasiTerpilih, setSimulasiTerpilih] = useState(DATA_SIMULATOR[0]);
 
   useEffect(() => {
     const session = localStorage.getItem("virexa_student_session");
     if (session) {
-      setStudentInfo(JSON.parse(session));
       const parsed = JSON.parse(session);
+      setStudentInfo(parsed);
       if (parsed.materiSelesai) {
         setMateriSelesai(parsed.materiSelesai);
       }
@@ -282,7 +237,6 @@ export default function MaterialsPage() {
     }
   };
 
-  // 🛠️ FUNGSI YANG TADI KETINGGALAN SUDAH HADIR DI SINI:
   const handleLanjutKeLab = () => {
     if (materiSelesai.asam && materiSelesai.basa) {
       router.push("/student/virtual-lab");
@@ -290,190 +244,201 @@ export default function MaterialsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f3f0ff] text-[#0b1c30] flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="h-screen w-screen bg-[#F5F7FB] text-[#1E2538] flex flex-col font-sans relative overflow-hidden selection:bg-[#E8E5FF] selection:text-[#3B368A]">
       
-      {/* Top Navigation Bar */}
-      <header className="flex justify-between items-center w-full px-6 py-4 z-50 sticky top-0 bg-white/80 backdrop-blur-md border-b border-slate-100 shadow-sm">
+      {/* Background Grid Pattern & Ornamen Blur */}
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:4rem_4rem] opacity-40 pointer-events-none z-0" />
+      <div className="absolute top-0 left-[20%] w-[600px] h-[600px] bg-[#E8E5FF]/40 rounded-full blur-[120px] pointer-events-none z-0" />
+
+      {/* Top Header Navigation */}
+      <header className="flex justify-between items-center w-full px-6 h-16 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200/60 shadow-sm shrink-0">
         <div className="flex items-center gap-2">
-          <img src="/images/virexa-logo.png" alt="VIREXA Logo" className="h-12 w-auto object-contain" />
+          <img src="/images/virexa-logo.png" alt="VIREXA Logo" className="h-10 w-auto object-contain" />
         </div>
         <div className="flex items-center gap-3">
-          <div className="bg-indigo-50 px-4 py-1.5 rounded-full border border-indigo-100">
-            <span className="text-xs font-bold text-indigo-700">Kelas: {studentInfo?.kelas || "IX"}</span>
-          </div>
-          <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
-            <User className="h-5 w-5" />
+          <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 border border-slate-200 shadow-sm">
+            <User className="h-4 w-4" />
           </div>
         </div>
       </header>
 
-      <div className="flex flex-1 relative">
+      {/* Layout Utama */}
+      <div className="flex flex-1 relative overflow-hidden">
         
-        {/* Left Side Navigation Bar */}
-        <nav className="fixed left-0 top-16 h-[calc(100vh-64px)] flex flex-col pt-6 pb-6 z-40 bg-white border-r border-slate-100 w-64 hidden md:flex">
-          <div className="px-4 mb-6">
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-              <div className="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
-                🔬
+        {/* ================= LEFT SIDEBAR (STRUKTUR 6 LANGKAH SINKRON BERGRADASI) ================= */}
+        <nav className="h-full flex flex-col pt-6 pb-4 bg-white/70 backdrop-blur-md border-r border-slate-200/60 w-64 hidden md:flex shrink-0 z-20 justify-between">
+          <div className="space-y-6">
+            <div className="px-4">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/60 shadow-sm">
+                <div className="w-9 h-9 rounded-xl bg-[#E8E5FF] text-[#3B368A] flex items-center justify-center font-bold text-sm shadow-sm shrink-0">SL</div>
+                <div>
+                  <h3 className="font-display text-xs text-[#3B368A] leading-tight font-bold">Science Lab</h3>
+                  <p className="text-[10px] text-slate-400 font-medium">Junior High School</p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-display text-sm text-indigo-600 leading-tight font-bold">Lab Asam Basa</h3>
-                <p className="text-[11px] text-slate-500 font-medium">IPA SMP Kelas IX</p>
+            </div>
+
+            {/* Navigasi List Menu Langkah 1 - 6 */}
+            <div className="space-y-1.5 px-3">
+              {/* 1. Identitas */}
+              <button onClick={() => router.push("/student/identity")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
+                <User className="h-4 w-4 text-slate-400" />
+                <span className="text-xs tracking-wider">1. Identitas</span>
+              </button>
+
+              {/* 2. Pre-Test */}
+              <button onClick={() => router.push("/student/pre-test")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
+                <HelpCircle className="h-4 w-4 text-slate-400" />
+                <span className="text-xs tracking-wider">2. Pre-Test</span>
+              </button>
+
+              {/* 3. Materials (SEKARANG MENJADI SEKTOR AKTIF BERGRADASI DAN BERAKSEN) */}
+              <div className="relative overflow-hidden bg-gradient-to-r from-[#E8E5FF] to-[#DCD7FF] text-[#3B368A] font-extrabold rounded-xl px-4 py-3 flex items-center justify-between border border-[#C9BFFF] shadow-md shadow-[#3B368A]/5 transition-all cursor-default">
+                <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#3B368A]" />
+                <div className="flex items-center gap-3 pl-1">
+                  <BookOpen className="h-4 w-4 text-[#3B368A] stroke-[2.5]" />
+                  <span className="text-xs tracking-wider">3. Materials</span>
+                </div>
+                <Sparkles className="h-3.5 w-3.5 text-[#3B368A] animate-[pulse_2s_infinite]" />
               </div>
+
+              {/* 4. Virtual Lab */}
+              <button onClick={() => router.push("/student/virtual-lab")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
+                <FlaskConical className="h-4 w-4 text-slate-400" />
+                <span className="text-xs tracking-wider">4. Virtual Lab</span>
+              </button>
+
+              {/* 5. Jurnal Refleksi */}
+              <button onClick={() => router.push("/student/jurnal-refleksi")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
+                <Heart className="h-4 w-4 text-slate-400" />
+                <span className="text-xs tracking-wider">5. Jurnal Refleksi</span>
+              </button>
+
+              {/* 6. Post-Test */}
+              <button onClick={() => router.push("/student/post-test")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
+                <Award className="h-4 w-4 text-slate-400" />
+                <span className="text-xs tracking-wider">6. Post-Test</span>
+              </button>
             </div>
           </div>
 
-          <div className="flex-1 space-y-1 overflow-y-auto px-2">
-            <button onClick={() => router.push("/student/identity")} className="w-full text-slate-600 hover:bg-slate-50 rounded-lg px-4 py-3 flex items-center gap-3 transition-all text-left">
-              <User className="h-5 w-5 text-slate-400" />
-              <span className="text-xs tracking-wider font-semibold">1. Identitas Diri</span>
-            </button>
-            <button onClick={() => router.push("/student/pre-test")} className="w-full text-slate-600 hover:bg-slate-50 rounded-lg px-4 py-3 flex items-center gap-3 transition-all text-left">
-              <HelpCircle className="h-5 w-5 text-slate-400" />
-              <span className="text-xs tracking-wider font-semibold">2. Tantangan Pre-Test</span>
-            </button>
-            <div className="bg-indigo-50 text-indigo-600 font-bold rounded-lg px-4 py-3 flex items-center gap-3 border border-indigo-100 transition-all cursor-default">
-              <BookOpen className="h-5 w-5 text-indigo-500" />
-              <span className="text-xs tracking-wider">3. Eksplorasi Materi</span>
-            </div>
-
-            {materiSelesai.asam && materiSelesai.basa ? (
-              <button onClick={() => router.push("/student/virtual-lab")} className="w-full text-slate-600 hover:bg-slate-50 rounded-lg px-4 py-3 flex items-center gap-3 transition-all text-left">
-                <FlaskConical className="h-5 w-5 text-indigo-500" />
-                <span className="text-xs tracking-wider font-bold text-slate-700">4. Laboratorium Virtual</span>
-              </button>
-            ) : (
-              <div className="text-slate-300 rounded-lg px-4 py-3 flex items-center justify-between gap-3 select-none cursor-not-allowed">
-                <div className="flex items-center gap-3">
-                  <FlaskConical className="h-5 w-5 text-slate-200" />
-                  <span className="text-xs tracking-wider font-medium">4. Laboratorium Virtual</span>
-                </div>
-                <Lock className="h-3.5 w-3.5 text-slate-300" />
-              </div>
-            )}
-
-            {materiSelesai.asam && materiSelesai.basa ? (
-              <button onClick={() => router.push("/student/post-test")} className="w-full text-slate-600 hover:bg-slate-50 rounded-lg px-4 py-3 flex items-center gap-3 transition-all text-left">
-                <Award className="h-5 w-5 text-indigo-500" />
-                <span className="text-xs tracking-wider font-bold text-slate-700">5. Evaluasi Post-Test</span>
-              </button>
-            ) : (
-              <div className="text-slate-300 rounded-lg px-4 py-3 flex items-center justify-between gap-3 select-none cursor-not-allowed">
-                <div className="flex items-center gap-3">
-                  <Award className="h-5 w-5 text-slate-200" />
-                  <span className="text-xs tracking-wider font-medium">5. Evaluasi Post-Test</span>
-                </div>
-                <Lock className="h-3.5 w-3.5 text-slate-300" />
-              </div>
-            )}
-          </div>
-
-          <div className="px-4 pt-4 mt-auto">
-            <div className="w-full py-2.5 px-4 rounded-xl bg-emerald-50 text-emerald-800 text-[11px] font-semibold flex items-center gap-2 border border-emerald-100">
-              <Sparkles className="h-4 w-4 text-emerald-500" />
-              <span>LKPD Cetak Siap di Meja!</span>
+          <div className="px-3 w-full">
+            <div className="w-full py-2.5 px-3 rounded-xl bg-[#E2F9F3] text-[#1D7A64] text-[10px] font-bold flex items-center gap-2 border border-[#a6edd8] shadow-sm">
+              <Sparkles className="h-3.5 w-3.5 text-[#1D7A64] shrink-0" />
+              <span className="truncate">LKPD Fisik di meja</span>
             </div>
           </div>
         </nav>
 
-        {/* Main Workspace Canvas */}
-        <main className="flex-1 md:ml-64 p-6 md:p-12 flex flex-col items-center relative overflow-hidden">
-          
-          <div className="absolute -top-32 -right-32 w-[500px] h-[500px] bg-[#E8E5FF]/40 rounded-full blur-[100px] opacity-40 pointer-events-none" />
-          <div className="absolute -bottom-32 -left-32 w-[500px] h-[500px] bg-[#E2F9F3]/30 rounded-full blur-[100px] opacity-30 pointer-events-none" />
-
-          <div className="w-full max-w-5xl flex flex-col gap-8 relative z-10">
+        {/* ================= AREA KONTEN UTAMA KANAN ================= */}
+        <main className="flex-1 h-full overflow-y-auto p-6 md:p-10 flex flex-col items-center justify-start z-10 custom-scrollbar">
+          <div className="w-full max-w-4xl flex flex-col gap-6">
             
             {/* Header Deskripsi */}
-            <div className="text-left">
-              <span className="bg-indigo-100 text-indigo-800 text-xs px-3 py-1 rounded-full font-bold">Materi Bab 5 - Kurikulum Merdeka</span>
-              <h2 className="text-3xl font-extrabold text-indigo-600 font-display mt-2">Langkah 3: Misi Eksplorasi Asam &amp; Basa</h2>
-              <p className="text-base text-slate-600 mt-2 max-w-3xl leading-relaxed font-medium">
-                Hai, **{studentInfo?.nama || "Kadet Sains"}**! Yuk kita kepoin sifat-sifat larutan kimia yang sering kita jumpai sehari-hari. Pelajari dua modul utama di bawah ini, taklukkan kuis serunya, dan buka gerbang Lab Virtual! 🚀
+            <div className="text-left w-full">
+              <span className="bg-[#E2F9F3] text-[#1D7A64] px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest border border-[#a6edd8] shadow-sm">Materi Bab 5 - Kurikulum Merdeka</span>
+              <h2 className="text-2xl font-extrabold text-[#3B368A] font-display tracking-tight mt-3">Langkah 3: Misi Eksplorasi Asam &amp; Basa</h2>
+              <p className="text-xs font-semibold text-slate-500 mt-1">
+                Hai, Kelompok <strong className="text-[#3B368A]">{studentInfo?.namaKelompok || "Sains"}</strong>! Yuk pelajari sifat larutan dengan menekan modul interaktif dan mencoba mini lab di bawah ini sebelum maju ke Lab Virtual! 🚀
               </p>
             </div>
 
-            {/* SEKTOR MENU UTAMA */}
+            {/* SECTION MENU UTAMA MATERI */}
             {!activeTab ? (
-              <div className="space-y-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                   
                   {/* Card Asam */}
-                  <div className={`p-8 rounded-[2.5rem] border transition-all duration-300 flex flex-col text-left ${
-                    materiSelesai.asam ? "bg-emerald-50/40 border-emerald-100 shadow-sm" : "bg-[#FFEFE8]/70 border-rose-100 hover:shadow-xl"
+                  <div className={`group p-6 rounded-3xl border transition-all duration-300 flex flex-col text-left ${
+                    materiSelesai.asam ? "bg-emerald-50/50 border-emerald-200 shadow-sm" : "bg-white border-slate-200 shadow-md hover:shadow-xl hover:border-slate-300"
                   }`}>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2 text-rose-600">
-                        <FlameKindling className="h-5 w-5" />
-                        <span className="text-xs font-bold uppercase tracking-wider">Modul 01: Senyawa Asam</span>
-                      </div>
-                      {materiSelesai.asam && <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-1 rounded-full border border-emerald-200">✓ Misi Sukses</span>}
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-rose-500">Modul 01: Senyawa Asam</span>
+                      {materiSelesai.asam && <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-1 rounded-full border border-emerald-200">✓ Sukses</span>}
                     </div>
-                    <h3 className="font-display text-xl font-bold text-slate-800 mb-2">{DATA_MATERI.asam.judul}</h3>
-                    <p className="text-xs text-slate-500 leading-relaxed mb-6">Membahas ion H⁺, zat korosif lab, asam lambung alami, hingga buah segar ber-pH rendah.</p>
-                    <button onClick={() => { setActiveTab("asam"); setFaseBelajar("materi"); setErrorPesan(null); }} className="w-full py-4 bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 font-bold rounded-2xl text-xs transition-all">
-                      {materiSelesai.asam ? "Baca Ulang Modul Asam" : "Buka Modul & Tantangan Kuis"}
+                    <h3 className="font-display text-lg font-bold text-slate-800 mb-2 group-hover:text-[#3B368A] transition-colors">{DATA_MATERI.asam.judul}</h3>
+                    <p className="text-xs text-slate-500 leading-relaxed mb-6 font-medium">Pelajari ion H⁺, cuka dapur 🥗, lemon segar 🍋, hingga minuman cola 🥤.</p>
+                    <button onClick={() => { setActiveTab("asam"); setFaseBelajar("materi"); setSubTabMateri("teori"); setErrorPesan(null); }} className="w-full py-3 bg-[#3B368A] hover:bg-[#2A2663] text-white font-bold rounded-xl text-xs transition-all shadow-sm">
+                      {materiSelesai.asam ? "Buka Ulang Modul Asam ⚡" : "Mulai Petualangan Asam 🚀"}
                     </button>
                   </div>
 
                   {/* Card Basa */}
-                  <div className={`p-8 rounded-[2.5rem] border transition-all duration-300 flex flex-col text-left ${
-                    materiSelesai.basa ? "bg-emerald-50/40 border-emerald-100 shadow-sm" : "bg-[#E3F2FD]/70 border-blue-100 hover:shadow-xl"
+                  <div className={`group p-6 rounded-3xl border transition-all duration-300 flex flex-col text-left ${
+                    materiSelesai.basa ? "bg-emerald-50/50 border-emerald-200 shadow-sm" : "bg-white border-slate-200 shadow-md hover:shadow-xl hover:border-slate-300"
                   }`}>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2 text-blue-600">
-                        <BookOpenCheck className="h-5 w-5" />
-                        <span className="text-xs font-bold uppercase tracking-wider">Modul 02: Senyawa Basa</span>
-                      </div>
-                      {materiSelesai.basa && <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-1 rounded-full border border-emerald-200">✓ Misi Sukses</span>}
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Modul 02: Senyawa Basa</span>
+                      {materiSelesai.basa && <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-1 rounded-full border border-emerald-200">✓ Sukses</span>}
                     </div>
-                    <h3 className="font-display text-xl font-bold text-slate-800 mb-2">{DATA_MATERI.basa.judul}</h3>
-                    <p className="text-xs text-slate-500 leading-relaxed mb-6">Mempelajari ion OH⁻, sifat kaustik sabun dan deterjen, kapur tani, hingga kestabilan pH darah.</p>
-                    <button onClick={() => { setActiveTab("basa"); setFaseBelajar("materi"); setErrorPesan(null); }} className="w-full py-4 bg-white hover:bg-blue-50 border border-blue-200 text-blue-700 font-bold rounded-2xl text-xs transition-all">
-                      {materiSelesai.basa ? "Baca Ulang Modul Basa" : "Buka Modul & Tantangan Kuis"}
+                    <h3 className="font-display text-lg font-bold text-slate-800 mb-2 group-hover:text-[#3B368A] transition-colors">{DATA_MATERI.basa.judul}</h3>
+                    <p className="text-xs text-slate-500 leading-relaxed mb-6 font-medium">Pelajari ion OH⁻, tekstur licin sabun 🧼, amonia pembersih 🪟, hingga obat maag 🥛.</p>
+                    <button onClick={() => { setActiveTab("basa"); setFaseBelajar("materi"); setSubTabMateri("teori"); setErrorPesan(null); }} className="w-full py-3 bg-[#3B368A] hover:bg-[#2A2663] text-white font-bold rounded-xl text-xs transition-all shadow-sm">
+                      {materiSelesai.basa ? "Buka Ulang Modul Basa ⚡" : "Mulai Penjelajahan Basa 🚀"}
                     </button>
                   </div>
                 </div>
 
-                {/* INFO PENDUKUNG: INDIKATOR DAN NETRALISASI */}
-                <div className="bg-white rounded-[2.5rem] border border-slate-100 p-8 text-left shadow-sm">
-                  <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2 mb-6">🎨 Alat Ukur &amp; Indikator Asam-Basa</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {DATA_INDIKATOR.map((ind, i) => (
-                      <div key={i} className="bg-slate-50 p-5 rounded-2xl border border-slate-100">
-                        <h4 className="font-bold text-indigo-600 text-sm mb-2">{ind.tipe}</h4>
-                        <p className="text-xs text-slate-600 leading-relaxed">{ind.detail}</p>
+                {/* MINI LAB LAKMUS */}
+                <div className="bg-white rounded-3xl border border-slate-200 p-6 text-left shadow-md">
+                  <div className="mb-4">
+                    <span className="bg-amber-100 text-amber-800 text-[10px] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider">Mini Lab Zone</span>
+                    <h3 className="text-lg font-bold text-slate-800 mt-1">🧪 Uji Coba Interaktif: Kertas Lakmus &amp; Skala pH</h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div className="lg:col-span-4 flex flex-col gap-2">
+                      {DATA_SIMULATOR.map((sim) => (
+                        <button key={sim.id} onClick={() => setSimulasiTerpilih(sim)} className={`w-full p-3 rounded-xl border-2 text-left flex items-center justify-between transition-all ${simulasiTerpilih.id === sim.id ? "border-[#3B368A] bg-[#E8E5FF]/30 shadow-sm" : "border-slate-100 bg-slate-50 hover:bg-slate-100"}`}>
+                          <span className="text-xs font-bold text-slate-800">{sim.nama}</span>
+                          <span className={`text-[10px] px-2 py-0.5 rounded-md font-extrabold ${sim.textSifat === "ASAM" ? "bg-rose-100 text-rose-700" : sim.textSifat === "BASA" ? "bg-blue-100 text-blue-700" : "bg-slate-200 text-slate-700"}`}>
+                            {sim.textSifat}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="lg:col-span-8 bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col sm:flex-row items-center justify-around gap-4">
+                      <div className="flex flex-col items-center gap-1">
+                        <div className={`w-14 h-28 rounded-b-full border-4 border-slate-300 relative overflow-hidden ${simulasiTerpilih.warnaCairan} transition-all duration-500`}>
+                          <div className={`absolute top-0 left-3 w-1.5 h-20 transition-colors duration-500 ${simulasiTerpilih.lakmusMerah === "merah" ? "bg-rose-500" : "bg-blue-600"}`} />
+                          <div className={`absolute top-0 right-3 w-1.5 h-20 transition-colors duration-500 ${simulasiTerpilih.lakmusBiru === "merah" ? "bg-rose-500" : "bg-blue-600"}`} />
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-400">Tabung Uji</span>
                       </div>
-                    ))}
+
+                      <div className="flex-1 space-y-2 text-xs w-full">
+                        <div className="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between">
+                          <span className="text-slate-500 font-semibold">Hasil Lakmus Merah:</span>
+                          <span className={`font-bold px-2.5 py-0.5 rounded-sm uppercase text-[10px] ${simulasiTerpilih.lakmusMerah === "merah" ? "bg-rose-100 text-rose-700" : "bg-blue-100 text-blue-700"}`}>{simulasiTerpilih.lakmusMerah}</span>
+                        </div>
+                        <div className="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between">
+                          <span className="text-slate-500 font-semibold">Hasil Lakmus Biru:</span>
+                          <span className={`font-bold px-2.5 py-0.5 rounded-sm uppercase text-[10px] ${simulasiTerpilih.lakmusBiru === "merah" ? "bg-rose-100 text-rose-700" : "bg-blue-100 text-blue-700"}`}>{simulasiTerpilih.lakmusBiru}</span>
+                        </div>
+                        <div className="bg-[#3B368A] text-white p-3 rounded-xl flex items-center justify-between shadow-sm">
+                          <div>
+                            <p className="text-[9px] text-[#DCD7FF] font-bold uppercase">Skala Hidrogen</p>
+                            <p className="text-base font-black text-amber-300">pH Level: {simulasiTerpilih.pH}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                {/* BOX NETRALISASI */}
-                <div className="bg-indigo-900 text-white rounded-[2.5rem] p-8 text-left shadow-lg">
-                  <h3 className="text-xl font-bold flex items-center gap-2 text-amber-300">{DATA_NETRALISASI.judul}</h3>
-                  <p className="text-sm text-indigo-200 mt-2 mb-6">{DATA_NETRALISASI.deskripsi}</p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* BOX REAKSI NETRALISASI */}
+                <div className="bg-slate-900 text-white rounded-3xl p-6 text-left shadow-md">
+                  <h3 className="text-base font-bold flex items-center gap-2 text-amber-300">{DATA_NETRALISASI.judul}</h3>
+                  <p className="text-xs text-slate-400 mt-1 mb-4">{DATA_NETRALISASI.deskripsi}</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {DATA_NETRALISASI.contoh.map((c, ci) => (
-                      <div key={ci} className="bg-indigo-950/60 p-5 rounded-2xl border border-indigo-700/50">
-                        <h4 className="text-xs text-amber-400 font-bold uppercase tracking-wider mb-2">{c.nama}</h4>
-                        <div className="bg-indigo-900 px-3 py-2 rounded-lg font-mono text-xs text-emerald-300 mb-2 border border-indigo-800">
+                      <div key={ci} className="bg-slate-950 p-4 rounded-xl border border-slate-800">
+                        <h4 className="text-[10px] text-amber-400 font-bold uppercase tracking-wider mb-1.5">⚡ {c.nama}</h4>
+                        <div className="bg-slate-900 px-3 py-1.5 rounded-lg font-mono text-xs text-emerald-400 mb-2 border border-slate-800">
                           {c.rumus}
                         </div>
-                        <p className="text-xs text-indigo-200 font-sans">{c.arti}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* BOX SKALA PH */}
-                <div className="bg-white rounded-[2.5rem] border border-slate-100 p-8 text-left shadow-sm">
-                  <h3 className="text-xl font-bold text-slate-800 mb-2">📊 Peta Skala pH Bahan Kimia Sehari-hari</h3>
-                  <p className="text-xs text-slate-500 mb-6">Makin kecil angkanya makin asam ekstrem, makin besar angkanya makin basa kuat!</p>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    {SKALA_PH_LENGKAP.map((s, si) => (
-                      <div key={si} className="p-3 rounded-xl bg-slate-50 border border-slate-100 hover:bg-indigo-50/50 transition-colors">
-                        <span className="text-xs font-extrabold text-indigo-600 bg-indigo-100 px-2 py-0.5 rounded-md">pH {s.ph}</span>
-                        <p className="text-[11px] font-semibold text-slate-700 mt-2 leading-tight">{s.bahan}</p>
+                        <p className="text-[11px] text-slate-400 leading-relaxed">{c.arti}</p>
                       </div>
                     ))}
                   </div>
@@ -481,129 +446,125 @@ export default function MaterialsPage() {
               </div>
             ) : (
               /* MODUL INTERAKTIF AKTIF */
-              <div className="w-full bg-white rounded-[2.5rem] shadow-xl border border-slate-100 p-8 text-left animate-[fadeIn_0.3s_ease-out]">
+              <div className="w-full bg-white rounded-3xl shadow-md border border-slate-200 p-6 text-left">
                 
-                {/* Header Sub-Menu */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-6 mb-8 gap-4">
-                  <div className="flex items-center gap-3">
-                    <button onClick={() => { setActiveTab(null); setFaseBelajar("materi"); }} className="p-2.5 rounded-full hover:bg-slate-50 text-slate-500 transition-colors">
-                      <ArrowLeft className="h-5 w-5" />
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between border-b border-slate-100 pb-4 mb-6 gap-3">
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => { setActiveTab(null); setFaseBelajar("materi"); }} className="p-2 rounded-full hover:bg-slate-100 text-slate-600 transition-colors">
+                      <ArrowLeft className="h-4 w-4" />
                     </button>
                     <div>
-                      <span className="text-xs font-bold text-indigo-600 uppercase tracking-widest">
-                        Misi Aktif Kamu
-                      </span>
-                      <h3 className="font-display text-xl font-bold text-slate-900 mt-0.5">
-                        {DATA_MATERI[activeTab].judul}
-                      </h3>
+                      <span className="text-[10px] font-bold text-[#3B368A] uppercase tracking-widest">Eksplorasi Aktif</span>
+                      <h3 className="font-display text-lg font-bold text-slate-800">{DATA_MATERI[activeTab].judul}</h3>
                     </div>
                   </div>
 
-                  <div className="flex bg-slate-50 p-1 rounded-xl border border-slate-100 self-start sm:self-auto">
-                    <button onClick={() => setFaseBelajar("materi")} className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${faseBelajar === "materi" ? "bg-indigo-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
+                  <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button onClick={() => setFaseBelajar("materi")} className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${faseBelajar === "materi" ? "bg-[#3B368A] text-white shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
                       📖 Lembar Materi
                     </button>
-                    <button onClick={() => setFaseBelajar("kuis")} className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${faseBelajar === "kuis" ? "bg-indigo-600 text-white shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
-                      ✍️ Kuis Penguji Sektor
+                    <button onClick={() => setFaseBelajar("kuis")} className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${faseBelajar === "kuis" ? "bg-[#3B368A] text-white shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
+                      💥 Kuis Evaluasi
                     </button>
                   </div>
                 </div>
 
-                {/* TAMPILAN MATERI */}
                 {faseBelajar === "materi" ? (
-                  <div className="space-y-8 animate-[fadeIn_0.3s_ease-out]">
-                    
-                    <div className="p-5 bg-indigo-50/50 rounded-2xl border border-indigo-100/40">
-                      <h4 className="text-xs font-bold text-indigo-800 uppercase tracking-wider mb-2">Ringkasan Konsep Dasar</h4>
-                      <p className="text-sm text-slate-700 leading-relaxed font-medium">
-                        {DATA_MATERI[activeTab].deskripsi}
-                      </p>
+                  <div className="space-y-4">
+                    <div className="flex gap-2 border-b border-slate-100 pb-2">
+                      <button onClick={() => setSubTabMateri("teori")} className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${subTabMateri === "teori" ? "bg-[#E8E5FF] text-[#3B368A]" : "text-slate-500 hover:bg-slate-50"}`}>
+                        <Layers className="w-3.5 h-3.5" /> Teori Dasar
+                      </button>
+                      <button onClick={() => setSubTabMateri("visual")} className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${subTabMateri === "visual" ? "bg-[#E8E5FF] text-[#3B368A]" : "text-slate-500 hover:bg-slate-50"}`}>
+                        <Eye className="w-3.5 h-3.5" /> Contoh Nyata
+                      </button>
                     </div>
 
-                    {/* Ciri-ciri */}
-                    <div className="bg-slate-50 p-6 rounded-3xl border border-slate-100">
-                      <h4 className="font-display text-sm font-extrabold text-slate-800 mb-3 uppercase tracking-wider">🎯 Ciri-ciri Karakteristik Utama:</h4>
-                      <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-slate-700 font-medium">
-                        {DATA_MATERI[activeTab].ciriCiri.map((c, ci) => (
-                          <li key={ci} className="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200/60">
-                            <span className="text-emerald-500">✔</span> {c}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                    {subTabMateri === "teori" && (
+                      <div className="space-y-4">
+                        <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-start gap-3">
+                          <Info className="w-4 h-4 text-[#3B368A] shrink-0 mt-0.5" />
+                          <div>
+                            <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Definisi Singkat</h4>
+                            <p className="text-xs text-slate-600 leading-relaxed font-semibold">{DATA_MATERI[activeTab].deskripsi}</p>
+                          </div>
+                        </div>
 
-                    {/* Pembagian Kategori Detail */}
-                    <div className="space-y-6">
-                      <h4 className="font-display text-sm font-extrabold text-slate-800 uppercase tracking-wider">🔎 Contoh Bahan &amp; Perannya Menurut Kurikulum Merdeka:</h4>
-                      {DATA_MATERI[activeTab].kategori.map((kat, ki) => (
-                        <div key={ki} className="border border-slate-100 rounded-2xl p-5 bg-slate-50/30">
-                          <h5 className="text-xs font-bold text-indigo-600 mb-3 border-b pb-1.5">{kat.grup}</h5>
-                          <div className="grid grid-cols-1 gap-3">
-                            {kat.items.map((it, itIdx) => (
-                              <div key={itIdx} className="bg-white p-4 rounded-xl shadow-xs border border-slate-200/50 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                                <span className="text-xs font-extrabold text-slate-800 bg-slate-100 px-2 py-1 rounded-md shrink-0 sm:self-start">{it.nama}</span>
-                                <p className="text-xs text-slate-600 font-medium sm:text-left flex-1 sm:pl-4">{it.detail}</p>
+                        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                          <h4 className="font-display text-[10px] font-bold text-slate-400 mb-3 uppercase tracking-widest flex items-center gap-1">
+                            <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Sifat Utama Senyawa:
+                          </h4>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-700">
+                            {DATA_MATERI[activeTab].ciriCiri.map((c, ci) => (
+                              <div key={ci} className="flex flex-col bg-white p-3 rounded-xl border border-slate-200">
+                                <span className="font-bold text-[#3B368A] text-xs mb-0.5">{c.poin}</span>
+                                <span className="text-slate-500 font-semibold leading-normal text-[11px]">{c.detail}</span>
                               </div>
                             ))}
                           </div>
                         </div>
-                      ))}
-                    </div>
-
-                    {/* Bottom CTA */}
-                    <div className="bg-indigo-50/50 p-6 rounded-3xl border border-indigo-100/40 flex flex-col sm:flex-row items-center justify-between gap-4">
-                      <div className="flex items-center gap-3 text-indigo-700">
-                        <Brain className="h-5 w-5 text-indigo-500" />
-                        <span className="text-xs font-bold">Materi sudah dibaca semua? Yuk langsung uji pemahamanmu di menu kuis!</span>
                       </div>
-                      <button onClick={() => setFaseBelajar("kuis")} className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl text-xs flex items-center justify-center gap-2 shadow-sm">
-                        Lanjut ke Kuis Sektor
-                        <ChevronRight className="h-4 w-4" />
+                    )}
+
+                    {subTabMateri === "visual" && (
+                      <div className="space-y-4">
+                        {DATA_MATERI[activeTab].kategori.map((kat, ki) => (
+                          <div key={ki} className="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-3">
+                            <h5 className="text-xs font-bold text-[#3B368A] border-l-2 border-[#3B368A] pl-2 uppercase tracking-wider">{kat.grup}</h5>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {kat.items.map((it, itIdx) => (
+                                <div key={itIdx} className={`bg-gradient-to-br ${it.color} p-4 rounded-xl border flex items-start gap-3`}>
+                                  <div className="text-3xl p-1 bg-white rounded-lg shadow-xs shrink-0 select-none">{it.visual}</div>
+                                  <div>
+                                    <h6 className="text-xs font-bold mb-0.5 tracking-wide">{it.nama}</h6>
+                                    <p className="text-[11px] text-slate-500 font-semibold leading-relaxed">{it.detail}</p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 mt-4">
+                      <div className="flex items-center gap-2 text-slate-600 text-left">
+                        <Brain className="h-4 w-4 text-[#3B368A] shrink-0" />
+                        <span className="text-xs font-semibold">Materi selesai dibaca! Yuk selesaikan kuisnya.</span>
+                      </div>
+                      <button onClick={() => setFaseBelajar("kuis")} className="w-full sm:w-auto px-4 py-2 bg-[#3B368A] hover:bg-[#2A2663] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1 shadow-xs transition-all">
+                        Uji Pemahaman <ChevronRight className="h-3.5 w-3.5" />
                       </button>
                     </div>
-
                   </div>
                 ) : (
-                  /* TAMPILAN KUIS PARSIAL */
-                  <div className="space-y-8 animate-[fadeIn_0.3s_ease-out]">
-                    
-                    <div className="flex items-start gap-4 p-5 bg-amber-50 rounded-2xl border border-amber-200/60 text-left">
-                      <Timer className="h-6 w-6 text-amber-600 shrink-0 mt-0.5" />
-                      <div>
-                        <h4 className="text-xs font-bold text-amber-800 uppercase tracking-widest mb-1">Misi Uji Sektor Belajar</h4>
-                        <p className="text-[11px] font-medium text-amber-700 leading-relaxed">
-                          Jawablah semua pertanyaan di bawah ini dengan tepat untuk membuktikan pemahaman analisismu.
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Form Soal */}
-                    <div className="space-y-8">
+                  /* KUIS EVALUASI MODUL */
+                  <div className="space-y-6">
+                    <div className="space-y-6">
                       {(activeTab === "asam" ? KUIS_ASAM : KUIS_BASA).map((soal, sIdx) => (
-                        <div key={soal.id} className="p-6 rounded-[2rem] border border-slate-100 bg-slate-50/40 space-y-4">
-                          <div className="flex items-start gap-3">
-                            <span className="inline-flex items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 font-bold px-2.5 py-1 text-xs shrink-0">
+                        <div key={soal.id} className={`p-5 rounded-2xl bg-gradient-to-br ${soal.bgColor} border shadow-xs space-y-4 text-left`}>
+                          <div className="flex items-start gap-2">
+                            <span className="bg-slate-800 text-white font-bold px-2 py-0.5 rounded text-[10px] shrink-0">
                               Soal {sIdx + 1}
                             </span>
-                            <h4 className="font-semibold text-slate-800 text-sm leading-relaxed text-left">
+                            <h4 className="font-bold text-slate-800 text-xs md:text-sm leading-relaxed">
                               {soal.tanya}
                             </h4>
                           </div>
 
-                          <div className="grid grid-cols-1 gap-3 sm:pl-12">
+                          <div className="grid grid-cols-1 gap-2">
                             {soal.opsi.map((opsi, oIdx) => {
                               const isSel = (activeTab === "asam" ? jawabanAsam[soal.id] : jawabanBasa[soal.id]) === oIdx;
                               const labelLetter = String.fromCharCode(65 + oIdx);
 
                               return (
-                                <button key={oIdx} type="button" onClick={() => handlePilihOpsi(activeTab!, soal.id, oIdx)} className={`flex items-center justify-between p-4 bg-white border-2 rounded-xl transition-all duration-200 text-left group ${isSel ? "border-indigo-600 bg-indigo-50/50" : "border-transparent border-slate-200/60 hover:border-slate-300"}`}>
-                                  <div className="flex items-center gap-4">
-                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${isSel ? "bg-indigo-600 text-white" : "bg-slate-50 text-indigo-600"}`}>
+                                <button key={oIdx} type="button" onClick={() => handlePilihOpsi(activeTab!, soal.id, oIdx)} className={`flex items-center justify-between p-3 bg-white border rounded-xl transition-all text-left text-xs ${isSel ? "border-[#3B368A] ring-1 ring-[#3B368A] shadow-xs" : "border-slate-200 hover:border-slate-300"}`}>
+                                  <div className="flex items-center gap-3">
+                                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${isSel ? "bg-[#3B368A] text-white" : "bg-slate-50 text-slate-600"}`}>
                                       {labelLetter}
                                     </div>
-                                    <span className="text-xs font-semibold text-slate-700 leading-tight">{opsi}</span>
+                                    <span className="font-semibold text-slate-600">{opsi}</span>
                                   </div>
-                                  <CheckCircle2 className={`h-5 w-5 text-indigo-600 ${isSel ? "opacity-100" : "opacity-0"}`} />
                                 </button>
                               );
                             })}
@@ -612,21 +573,19 @@ export default function MaterialsPage() {
                       ))}
                     </div>
 
-                    {/* Tampilan Pesan Salah */}
                     {errorPesan?.tipe === activeTab && (
-                      <div className="p-4 bg-rose-50 text-rose-800 text-xs font-semibold rounded-2xl border border-rose-100 flex items-center gap-2">
-                        <AlertTriangle className="h-5 w-5 shrink-0" />
+                      <div className="p-3 bg-rose-50 text-rose-800 text-xs font-semibold rounded-xl border border-rose-100 flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
                         <span>{errorPesan.teks}</span>
                       </div>
                     )}
 
-                    {/* Tombol Aksi Kuis */}
-                    <div className="flex flex-col sm:flex-row gap-4 pt-4 border-t border-slate-100">
-                      <button onClick={() => setFaseBelajar("materi")} className="w-full sm:flex-1 py-4 bg-slate-100 text-slate-600 font-bold rounded-2xl text-xs hover:bg-slate-200 transition-colors">
-                        Intip Kembali Materi
+                    <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-slate-100">
+                      <button onClick={() => setFaseBelajar("materi")} className="w-full sm:flex-1 py-3 bg-slate-100 text-slate-600 font-bold rounded-xl text-xs hover:bg-slate-200">
+                        Baca Ulang Materi
                       </button>
-                      <button onClick={() => handleKunciJawaban(activeTab!)} className="w-full sm:flex-2 px-8 py-4 bg-indigo-600 text-white font-bold rounded-2xl text-xs tracking-wider shadow-md hover:bg-indigo-700 transition-colors">
-                        Kunci &amp; Selesaikan Sektor Kuis
+                      <button onClick={() => handleKunciJawaban(activeTab!)} className="w-full sm:flex-1 py-3 bg-[#3B368A] text-white font-bold rounded-xl text-xs hover:bg-[#2A2663]">
+                        Kunci Jawaban 🔒
                       </button>
                     </div>
 
@@ -635,22 +594,28 @@ export default function MaterialsPage() {
               </div>
             )}
 
-            {/* Action Footer Navigation Bar */}
-            <footer className="w-full flex flex-col sm:flex-row items-center justify-between py-6 border-t border-slate-200/50 mt-6 gap-4">
-              <button type="button" onClick={() => { if (activeTab) { setActiveTab(null); setFaseBelajar("materi"); } else { router.push("/student/pre-test"); } }} className="flex items-center gap-2 text-slate-600 font-bold hover:text-indigo-600 transition-colors">
-                <ArrowLeft className="h-5 w-5" />
-                <span>{activeTab ? "Kembali ke Menu Utama Modul" : "Kembali ke Sesi Pre-Test"}</span>
+            {/* Action Footer */}
+            <footer className="w-full flex items-center justify-between py-4 border-t border-slate-200/60 mt-4">
+              <button type="button" onClick={() => { if (activeTab) { setActiveTab(null); setFaseBelajar("materi"); } else { router.push("/student/pre-test"); } }} className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-[#3B368A] transition-colors">
+                <ArrowLeft className="h-4 w-4" />
+                <span>{activeTab ? "KEMBALI KE MENU MODUL" : "KEMBALI KE PRE-TEST"}</span>
               </button>
 
-              <button type="button" onClick={handleLanjutKeLab} disabled={!materiSelesai.asam || !materiSelesai.basa} className="w-full sm:w-auto group flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-8 py-4 font-bold text-white shadow-xl disabled:opacity-50 disabled:cursor-not-allowed hover:bg-indigo-700 transition-all">
-                <span>Lanjut ke Meja Lab Virtual</span>
-                <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+              <button type="button" onClick={handleLanjutKeLab} disabled={!materiSelesai.asam || !materiSelesai.basa} className="bg-[#3B368A] hover:bg-[#2A2663] text-white px-6 py-3 rounded-xl text-xs font-bold flex items-center gap-2 shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all group uppercase tracking-wider">
+                <span>LANJUT KE VIRTUAL LAB</span>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </button>
             </footer>
 
           </div>
         </main>
       </div>
+
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+      `}</style>
     </div>
   );
 }
