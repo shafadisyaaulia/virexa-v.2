@@ -8,7 +8,8 @@ import {
   GraduationCap,
   Sparkles,
   FlaskConical,
-  HeartPulse
+  FileText,
+  Download
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 
@@ -40,7 +41,7 @@ const steps = [
   {
     no: "Langkah 5",
     title: "Post-Test & Evaluasi",
-    desc: "Tuntaskan uji sumatif akhir untuk melihat grafik peningkatan indeks belajarmu.",
+    desc: "Tuntansen uji sumatif akhir untuk melihat grafik peningkatan indeks belajarmu.",
     imgSrc: "/images/step5.png",
   },
   {
@@ -106,10 +107,10 @@ export default function Home() {
             <div className="mt-8 flex items-center gap-4 p-4 bg-white/40 backdrop-blur-md border border-white/50 shadow-sm rounded-3xl w-fit">
               <div className="flex -space-x-4">
                 <div className="w-10 h-10 rounded-full border-4 border-white bg-indigo-100 overflow-hidden shadow-sm flex items-center justify-center text-xs font-bold text-indigo-600">
-                  👦
+                  🔬
                 </div>
                 <div className="w-10 h-10 rounded-full border-4 border-white bg-emerald-100 overflow-hidden shadow-sm flex items-center justify-center text-xs font-bold text-emerald-600">
-                  👧
+                  🧪
                 </div>
               </div>
               <p className="text-sm text-slate-600">
@@ -118,28 +119,23 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Right Column: Beautiful Interactive Science Scene with Custom Mascot Image */}
+          {/* Right Column: Beautiful Interactive Science Scene */}
           <div className="relative flex justify-center items-center h-[450px] lg:h-[600px] w-full">
-            
-            {/* Parallax Background Science Shapes */}
             <div className="absolute top-10 left-10 w-24 h-24 bg-[#E8E5FF] rounded-full filter blur-xl opacity-70 animate-bounce" style={{ animationDuration: "8s" }} />
             <div className="absolute bottom-12 right-12 w-32 h-32 bg-[#E2F9F3] rounded-full filter blur-xl opacity-70 animate-bounce" style={{ animationDuration: "6s" }} />
 
-            {/* DI-UPDATE: Memanggil Gambar Maskot Kustom */}
             <div className="relative z-20 w-full max-w-[480px] p-4 flex flex-col items-center justify-center">
               <img 
                 src="/images/mascot.png" 
                 alt="Virexa Mascot" 
                 className="w-full max-w-[420px] object-contain drop-shadow-[0_25px_50px_rgba(0,0,0,0.15)] animate-[float_6s_ease-in-out_infinite]"
                 onError={(e) => {
-                  // Fallback jika gambar mascot.png belum dimasukkan di public/images
                   e.currentTarget.style.display = 'none';
                   const fb = document.getElementById('mascot-fallback');
                   if (fb) fb.classList.remove('hidden');
                 }}
               />
               
-              {/* Fallback Beaker SVG jika gambar mascot belum dimasukkan oleh pengguna */}
               <div id="mascot-fallback" className="hidden relative z-20 w-full max-w-[380px] p-8 bg-white/40 backdrop-blur-xl border border-white/60 rounded-[3rem] shadow-2xl flex flex-col items-center justify-center gap-6">
                 <div className="relative">
                   <div className="w-24 h-24 bg-indigo-50 rounded-full flex items-center justify-center">
@@ -172,7 +168,6 @@ export default function Home() {
       {/* ALUR PERJALANAN MISI SECTION */}
       <section id="alur-belajar" className="py-24 px-6 sm:px-16 relative overflow-hidden">
         <div className="max-w-7xl mx-auto">
-          
           <div className="text-center mb-16 relative z-10">
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 mb-4">
               Alur Perjalanan Misi
@@ -183,15 +178,12 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 relative z-10">
-            
-            {/* DI-UPDATE: Menggunakan render dinamis gambar untuk langkah 1 - 6 */}
             {steps.map((step, idx) => (
               <div 
                 key={idx} 
                 className="bg-white/40 backdrop-blur-md border border-white/50 p-8 rounded-[2.5rem] hover:-translate-y-2 transition-all duration-500 group shadow-sm flex flex-col text-left"
               >
                 <div className="w-full aspect-square mb-6 overflow-hidden rounded-[1.5rem] bg-slate-50 flex items-center justify-center p-4 relative">
-                  {/* Tampilkan gambar dari public/images/stepX.png */}
                   <img 
                     src={step.imgSrc} 
                     alt={step.title} 
@@ -202,19 +194,18 @@ export default function Home() {
                       if (fallback) fallback.classList.remove('hidden');
                     }}
                   />
-                  {/* Fallback layout jika gambar fisik PNG belum ditaruh di folder public */}
                   <div id={`step-fallback-${idx}`} className="hidden flex flex-col items-center justify-center text-center">
                     <span className="text-4xl mb-2">🧪</span>
                     <span className="text-xs font-bold text-slate-400">Gambar Belum Siap</span>
                   </div>
                 </div>
-                <span className="font-label-md text-label-md text-indigo-600 font-bold uppercase mb-xs block">
+                <span className="text-indigo-600 font-bold uppercase mb-2 block text-sm tracking-wider">
                   {step.no}
                 </span>
-                <h3 className="font-headline-sm text-headline-sm mb-sm text-slate-900">
+                <h3 className="text-xl font-bold mb-2 text-slate-900">
                   {step.title}
                 </h3>
-                <p className="font-body-md text-body-md text-slate-500">
+                <p className="text-sm text-slate-500 leading-relaxed">
                   {step.desc}
                 </p>
               </div>
@@ -283,6 +274,65 @@ export default function Home() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* SEKSI BARU: PUSAT UNDUHAN E-LKPD (KHUSUS GURU) */}
+      <section className="py-20 px-6 sm:px-16 bg-[#F4F3FF]/60 backdrop-blur-sm border-y border-indigo-100 relative overflow-hidden">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          
+          {/* Kolom Kiri: Keterangan E-LKPD */}
+          <div className="lg:col-span-5 flex flex-col gap-6 text-left">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-white text-indigo-600 rounded-full w-fit border border-indigo-100 shadow-sm">
+              <FileText className="h-4 w-4 text-indigo-500" />
+              <span className="text-xs uppercase tracking-wider font-bold">Perangkat Pembelajaran</span>
+            </div>
+            
+            <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              Lembar Kerja Peserta Didik <br />
+              <span className="text-indigo-600">(E-LKPD) Elektronik</span>
+            </h2>
+            
+            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+              Bapak/Ibu Guru dapat mengunduh berkas panduan cetak E-LKPD Fisik di bawah ini sebagai instrumen pendamping simulasi laboratorium virtual VIREXA untuk siswa.
+            </p>
+
+            <div className="p-4 bg-white/80 border border-indigo-100/80 rounded-2xl shadow-sm flex items-start gap-3">
+              <Sparkles className="h-5 w-5 text-indigo-500 shrink-0 mt-0.5" />
+              <p className="text-xs text-slate-500 leading-normal">
+                Format dokumen telah disesuaikan dengan Kurikulum Merdeka untuk capaian pembelajaran zat asam, basa, dan netral tingkat SMP.
+              </p>
+            </div>
+
+            <a 
+              href="/docs/ELKPD_VIREXA.pdf" 
+              download
+              className="mt-2 w-fit bg-indigo-600 text-white font-semibold px-6 py-3.5 rounded-xl shadow-lg shadow-indigo-600/10 hover:bg-indigo-700 hover:-translate-y-0.5 transition-all flex items-center gap-2.5 text-sm"
+            >
+              <Download className="h-4 w-4" />
+              Unduh File E-LKPD (PDF)
+            </a>
+          </div>
+
+          {/* Kolom Kanan: PDF Live Preview Embed Component */}
+          <div className="lg:col-span-7 w-full h-[450px] sm:h-[550px] bg-white rounded-3xl border border-slate-200 shadow-xl shadow-indigo-900/5 p-3 flex flex-col group">
+            <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 text-xs text-slate-400 font-medium">
+              <span className="flex items-center gap-2 text-slate-600 font-bold">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> Preview Dokumen.pdf
+              </span>
+              <span>Halaman 1 dari 4</span>
+            </div>
+            
+            <div className="w-full h-full rounded-2xl overflow-hidden bg-slate-50 border border-slate-100 mt-2 relative">
+              {/* Catatan: Pastikan file PDF ditaruh di dalam folder: public/docs/E-LKPD_Virexa_Asam_Basa.pdf */}
+              <iframe 
+                src="/docs/ELKPD_VIREXA.pdf#toolbar=0" 
+                className="w-full h-full border-none"
+                title="E-LKPD Virexa Preview"
+              />
+            </div>
+          </div>
+
         </div>
       </section>
 
