@@ -87,7 +87,7 @@ export default function VirtualLabPage() {
   const [currentSubtitle, setCurrentSubtitle] = useState("Klik tombol PLAY untuk memulai bioskop cerita pengantar!");
 
   // --- STATE CORE EXPERIMENT LAB ---
-  const [mode, setMode] = useState<'camera' | 'dragdrop'>('camera');
+  const [mode] = useState<'camera' | 'dragdrop'>('camera');
   const [cameraActive, setCameraActive] = useState(false);
   const [aiPrediction, setAiPrediction] = useState('Menunggu Reagen...');
   const [gesturePrediction, setGesturePrediction] = useState('Tidak ada gestur');
@@ -189,6 +189,192 @@ export default function VirtualLabPage() {
     }, 1200);
   };
 
+  const tuangkanBahan = useCallback((nama: string) => {
+    if (bahanListRef.current.includes(nama)) {
+      speakText(`${nama} sudah ada di dalam tabung.`);
+      setPromptZat(null);
+      return;
+    }
+
+    if (bahanListRef.current.length >= 3) {
+      speakText("Tabung sudah penuh! Maksimal 3 reagen.");
+      setPromptZat(null);
+      return;
+    }
+
+    const listBaru = [...bahanListRef.current, nama];
+    setBahanList(listBaru);
+    setPromptZat(null);
+    
+    setTahapEksperimen('scan'); 
+    setWarnaLakmusMerah('#EF4444');
+    setWarnaLakmusBiru('#3B82F6');
+    setKertasDiturunkan(false);
+    
+    speakText(`${nama} berhasil dituang. Kamu bisa memasukkan reagen lain atau klik tombol celup lakmus.`);
+  }, []);
+
+  const tolakBahan = useCallback(() => {
+    setPromptZat(null);
+    lastScannedRef.current = null;
+    speakText("Penuangan dibatalkan.");
+  }, []);
+
+  const turunkanKertasLakmus = useCallback(() => {
+    setTahapEksperimen('dicelup');
+    setKertasDiturunkan(true);
+    speakText("Kertas lakmus dicelupkan ke dalam larutan.");
+    
+    setTimeout(() => {
+      setShowModalPrediksi(true);
+      speakText("Menurutmu, apa yang akan terjadi pada kertas lakmus merah dan biru ini?");
+    }, 1200);
+  }, []);
+
+  const bukaPengukuranPresisi = useCallback(() => {
+    setTahapEksperimen('presisi');
+    speakText(`Larutan tercampur sempurna. Hasil pengukuran presisi AI menunjukkan nilai pH gabungan berada pada ${pHCampuran.toFixed(1)}.`);
+  }, [pHCampuran]);
+
+  // LOGIKA DETEKSI GESTUR BARU (👍, ✌️, ✊, 🖐️ untuk Batal)
+  const onMediaPipeResults = useCallback((results: any) => {
+    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+      const landmarks = results.multiHandLandmarks[0];
+      const isFingerCurled = (tip: number, pip: number) => landmarks[tip].y > landmarks[pip].y;
+      const isFingerExtended = (tip: number, pip: number) => landmarks[tip].y < landmarks[pip].y;
+
+      const indexExtended = isFingerExtended(8, 6);
+      const middleExtended = isFingerExtended(12, 10);
+      const ringCurled = isFingerCurled(16, 14);
+      const pinkyCurled = isFingerCurled(20, 18);
+      const indexCurled = isFingerCurled(8, 6);
+      const middleCurled = isFingerCurled(12, 10);
+
+      const thumbExtendedUp = landmarks[4].y < landmarks[3].y && landmarks[4].y < landmarks[5].y;
+
+      let detectedGesture = "Tidak ada gestur";
+      
+      if (indexCurled && middleCurled && ringCurled && pinkyCurled && !thumbExtendedUp) {
+        detectedGesture = "Mengepal";
+      } else if (indexCurled && middleCurled && ringCurled && pinkyCurled && thumbExtendedUp) {
+        detectedGesture = "Jempol";
+      } else if (indexExtended && middleExtended && ringCurled && pinkyCurled) {
+        detectedGesture = "Dua Jari";
+      } else if (indexExtended && middleExtended && isFingerExtended(16, 14) && isFingerExtended(20, 18)) {
+        detectedGesture = "Buka Tangan";
+      }
+
+      setGesturePrediction(detectedGesture);
+
+      const now = Date.now();
+      if (now - lastGestureTimeRef.current < 2500) return;
+
+      if (detectedGesture === "Jempol") {
+        if (tahapEksperimenRef.current === 'scan' && promptZatRef.current) {
+          if (bahanListRef.current.length >= 3) {
+            speakText("Tabung sudah penuh, tidak bisa menambah reagen lagi.");
+            return;
+          }
+          tuangkanBahan(promptZatRef.current.nama);
+          lastGestureTimeRef.current = now;
+        }
+      } else if (detectedGesture === "Buka Tangan" && tahapEksperimenRef.current === 'scan' && promptZatRef.current) {
+        tolakBahan();
+        lastGestureTimeRef.current = now;
+      } else if (detectedGesture === "Dua Jari" && tahapEksperimenRef.current === 'scan' && bahanListRef.current.length > 0) {
+        turunkanKertasLakmus();
+        lastGestureTimeRef.current = now;
+      } else if (detectedGesture === "Mengepal" && tahapEksperimenRef.current === 'prediksi_selesai') {
+        speakText("Larutan diaduk hingga homogen!");
+        bukaPengukuranPresisi();
+        lastGestureTimeRef.current = now;
+      }
+    } else {
+      setGesturePrediction("Tidak ada tangan");
+    }
+  }, [tuangkanBahan, tolakBahan, turunkanKertasLakmus, bukaPengukuranPresisi]);
+
+  const loopAI = useCallback(async () => {
+    if (!videoRef.current || !streamRef.current) return;
+    try {
+      if (videoRef.current.readyState === 4) {
+        if (modelRef.current && tahapEksperimenRef.current === 'scan' && !promptZatRef.current) {
+          const preds = await modelRef.current.predict(videoRef.current);
+          if (preds && preds.length > 0) {
+            let bestProb = 0;
+            let bestLabel = 'Kosong';
+            preds.forEach((p: any) => {
+              if (p.probability > bestProb) {
+                bestProb = p.probability;
+                bestLabel = p.className;
+              }
+            });
+
+            if (bestProb > 0.80 && bestLabel !== 'Kosong' && bestLabel.toLowerCase() !== 'background') {
+              const labelLower = bestLabel.toLowerCase();
+              setAiPrediction(`Kartu: ${bestLabel} (${Math.round(bestProb * 100)}%)`);
+
+              let mappedKey: string | null = null;
+              if (labelLower.includes('cola') || labelLower.includes('soda')) mappedKey = 'Minuman Cola';
+              else if (labelLower.includes('cuka')) mappedKey = 'Cuka Apel';
+              else if (labelLower.includes('susu')) mappedKey = 'Susu Sapi';
+              else if (labelLower.includes('kelapa')) mappedKey = 'Air Kelapa';
+              else if (labelLower.includes('baking')) mappedKey = 'Baking Soda';
+              else if (labelLower.includes('boraks')) mappedKey = 'Boraks Pengawet';
+              else if (labelLower.includes('saos')) mappedKey = 'Saos Sambal';
+              else if (labelLower.includes('tomat')) mappedKey = 'Tomat Segar';
+              else if (labelLower.includes('daging')) mappedKey = 'Ekstrak Daging';
+              else if (labelLower.includes('tahu')) mappedKey = 'Air Tahu';
+              else if (labelLower.includes('tea')) mappedKey = 'Green Tea';
+              else if (labelLower.includes('aspartam')) mappedKey = 'Aspartame';
+              else if (labelLower.includes('murni')) mappedKey = 'Air Murni';
+              else if (labelLower.includes('yogurt')) mappedKey = 'Yogurt';
+
+              if (mappedKey && !bahanListRef.current.includes(mappedKey)) {
+                const d = DAFTAR_BAHAN[mappedKey];
+                if (d) {
+                  lastScannedRef.current = mappedKey;
+                  setPromptZat({ nama: mappedKey, pH: d.pH, senyawa: d.senyawaDominan, dampak: d.dampakTubuh, icon: d.icon });
+                  speakText(`Kartu ${mappedKey} terdeteksi. Angkat jempol untuk menuangkan reagen ke tabung reaksi.`);
+                }
+              }
+            }
+          }
+        }
+        if (handsModelRef.current) {
+          await handsModelRef.current.send({ image: videoRef.current });
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    if (streamRef.current && mode === 'camera') {
+      animRef.current = requestAnimationFrame(loopAI);
+    }
+  }, [mode]);
+
+  const matikanKamera = useCallback(() => {
+    if (animRef.current) cancelAnimationFrame(animRef.current);
+    if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop());
+    setCameraActive(false);
+  }, []);
+
+  const aktifkanKamera = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+      streamRef.current = stream;
+      setCameraActive(true);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().then(() => loopAI()).catch(console.error);
+        }
+      }, 200);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   // INITIAL LOAD LAB LIBRARIES
   useEffect(() => {
     const loadLibrariesAndModel = async () => {
@@ -259,7 +445,7 @@ export default function VirtualLabPage() {
     return () => {
       matikanKamera();
     };
-  }, []);
+  }, [loopAI, onMediaPipeResults, router, matikanKamera]);
 
   // HITUNGAN UPDATE ORGAN DAN WARNA CAMPURAN HINGGA 3 REAGEN
   useEffect(() => {
@@ -294,187 +480,6 @@ export default function VirtualLabPage() {
 
   }, [bahanList]);
 
-  // LOGIKA DETEKSI GESTUR BARU (👍, ✌️, ✊, 🖐️ untuk Batal)
-  const onMediaPipeResults = (results: any) => {
-    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-      const landmarks = results.multiHandLandmarks[0];
-      const isFingerCurled = (tip: number, pip: number) => landmarks[tip].y > landmarks[pip].y;
-      const isFingerExtended = (tip: number, pip: number) => landmarks[tip].y < landmarks[pip].y;
-
-      const indexExtended = isFingerExtended(8, 6);
-      const middleExtended = isFingerExtended(12, 10);
-      const ringCurled = isFingerCurled(16, 14);
-      const pinkyCurled = isFingerCurled(20, 18);
-      const indexCurled = isFingerCurled(8, 6);
-      const middleCurled = isFingerCurled(12, 10);
-
-      const thumbExtendedUp = landmarks[4].y < landmarks[3].y && landmarks[4].y < landmarks[5].y;
-
-      let detectedGesture = "Tidak ada gestur";
-      
-      if (indexCurled && middleCurled && ringCurled && pinkyCurled && !thumbExtendedUp) {
-        detectedGesture = "Mengepal";
-      } else if (indexCurled && middleCurled && ringCurled && pinkyCurled && thumbExtendedUp) {
-        detectedGesture = "Jempol";
-      } else if (indexExtended && middleExtended && ringCurled && pinkyCurled) {
-        detectedGesture = "Dua Jari";
-      } else if (indexExtended && middleExtended && isFingerExtended(16, 14) && isFingerExtended(20, 18)) {
-        detectedGesture = "Buka Tangan";
-      }
-
-      setGesturePrediction(detectedGesture);
-
-      const now = Date.now();
-      if (now - lastGestureTimeRef.current < 2500) return;
-
-      if (detectedGesture === "Jempol") {
-        if (tahapEksperimenRef.current === 'scan' && promptZatRef.current) {
-          if (bahanListRef.current.length >= 3) {
-            speakText("Tabung sudah penuh, tidak bisa menambah reagen lagi.");
-            return;
-          }
-          tuangkanBahan(promptZatRef.current.nama);
-          lastGestureTimeRef.current = now;
-        }
-      } else if (detectedGesture === "Buka Tangan" && tahapEksperimenRef.current === 'scan' && promptZatRef.current) {
-        tolakBahan();
-        lastGestureTimeRef.current = now;
-      } else if (detectedGesture === "Dua Jari" && tahapEksperimenRef.current === 'scan' && bahanListRef.current.length > 0) {
-        turunkanKertasLakmus();
-        lastGestureTimeRef.current = now;
-      } else if (detectedGesture === "Mengepal" && tahapEksperimenRef.current === 'prediksi_selesai') {
-        speakText("Larutan diaduk hingga homogen!");
-        bukaPengukuranPresisi();
-        lastGestureTimeRef.current = now;
-      }
-    } else {
-      setGesturePrediction("Tidak ada tangan");
-    }
-  };
-
-  const loopAI = useCallback(async () => {
-    if (!videoRef.current || !streamRef.current) return;
-    try {
-      if (videoRef.current.readyState === 4) {
-        if (modelRef.current && tahapEksperimenRef.current === 'scan' && !promptZatRef.current) {
-          const preds = await modelRef.current.predict(videoRef.current);
-          if (preds && preds.length > 0) {
-            let bestProb = 0;
-            let bestLabel = 'Kosong';
-            preds.forEach((p: any) => {
-              if (p.probability > bestProb) {
-                bestProb = p.probability;
-                bestLabel = p.className;
-              }
-            });
-
-            if (bestProb > 0.80 && bestLabel !== 'Kosong' && bestLabel.toLowerCase() !== 'background') {
-              const labelLower = bestLabel.toLowerCase();
-              setAiPrediction(`Kartu: ${bestLabel} (${Math.round(bestProb * 100)}%)`);
-
-              let mappedKey: string | null = null;
-              if (labelLower.includes('cola') || labelLower.includes('soda')) mappedKey = 'Minuman Cola';
-              else if (labelLower.includes('cuka')) mappedKey = 'Cuka Apel';
-              else if (labelLower.includes('susu')) mappedKey = 'Susu Sapi';
-              else if (labelLower.includes('kelapa')) mappedKey = 'Air Kelapa';
-              else if (labelLower.includes('baking')) mappedKey = 'Baking Soda';
-              else if (labelLower.includes('boraks')) mappedKey = 'Boraks Pengawet';
-              else if (labelLower.includes('saos')) mappedKey = 'Saos Sambal';
-              else if (labelLower.includes('tomat')) mappedKey = 'Tomat Segar';
-              else if (labelLower.includes('daging')) mappedKey = 'Ekstrak Daging';
-              else if (labelLower.includes('tahu')) mappedKey = 'Air Tahu';
-              else if (labelLower.includes('tea')) mappedKey = 'Green Tea';
-              else if (labelLower.includes('aspartam')) mappedKey = 'Aspartame';
-              else if (labelLower.includes('murni')) mappedKey = 'Air Murni';
-              else if (labelLower.includes('yogurt')) mappedKey = 'Yogurt';
-
-              if (mappedKey && !bahanListRef.current.includes(mappedKey)) {
-                const d = DAFTAR_BAHAN[mappedKey];
-                if (d) {
-                  lastScannedRef.current = mappedKey;
-                  setPromptZat({ nama: mappedKey, pH: d.pH, senyawa: d.senyawaDominan, dampak: d.dampakTubuh, icon: d.icon });
-                  speakText(`Kartu ${mappedKey} terdeteksi. Angkat jempol untuk menuangkan reagen ke tabung reaksi.`);
-                }
-              }
-            }
-          }
-        }
-        if (handsModelRef.current) {
-          await handsModelRef.current.send({ image: videoRef.current });
-        }
-      }
-    } catch (e) {
-      console.error(e);
-    }
-    if (streamRef.current && mode === 'camera') {
-      animRef.current = requestAnimationFrame(loopAI);
-    }
-  }, [mode]);
-
-  const aktifkanKamera = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
-      streamRef.current = stream;
-      setCameraActive(true);
-      setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().then(() => loopAI()).catch(console.error);
-        }
-      }, 200);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const matikanKamera = () => {
-    if (animRef.current) cancelAnimationFrame(animRef.current);
-    if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop());
-    setCameraActive(false);
-  };
-
-  const tuangkanBahan = (nama: string) => {
-    if (bahanList.includes(nama)) {
-      speakText(`${nama} sudah ada di dalam tabung.`);
-      setPromptZat(null);
-      return;
-    }
-
-    if (bahanList.length >= 3) {
-      speakText("Tabung sudah penuh! Maksimal 3 reagen.");
-      setPromptZat(null);
-      return;
-    }
-
-    const listBaru = [...bahanList, nama];
-    setBahanList(listBaru);
-    setPromptZat(null);
-    
-    setTahapEksperimen('scan'); 
-    setWarnaLakmusMerah('#EF4444');
-    setWarnaLakmusBiru('#3B82F6');
-    setKertasDiturunkan(false);
-    
-    speakText(`${nama} berhasil dituang. Kamu bisa memasukkan reagen lain atau klik tombol celup lakmus.`);
-  };
-
-  const tolakBahan = () => {
-    setPromptZat(null);
-    lastScannedRef.current = null;
-    speakText("Penuangan dibatalkan.");
-  };
-
-  const turunkanKertasLakmus = () => {
-    setTahapEksperimen('dicelup');
-    setKertasDiturunkan(true);
-    speakText("Kertas lakmus dicelupkan ke dalam larutan.");
-    
-    setTimeout(() => {
-      setShowModalPrediksi(true);
-      speakText("Menurutmu, apa yang akan terjadi pada kertas lakmus merah dan biru ini?");
-    }, 1200);
-  };
-
   const submitPrediksiSiswa = () => {
     if (!prediksiMerah || !prediksiBiru) return;
     setShowModalPrediksi(false);
@@ -508,11 +513,6 @@ export default function VirtualLabPage() {
     setWarnaLakmusBiru(warnaBaruBiru);
     
     speakText(evaluasiTeks + " Sekarang, kepalkan tanganmu ke kamera atau klik tombol untuk mengaduk.");
-  };
-
-  const bukaPengukuranPresisi = () => {
-    setTahapEksperimen('presisi');
-    speakText(`Larutan tercampur sempurna. Hasil pengukuran presisi AI menunjukkan nilai pH gabungan berada pada ${pHCampuran.toFixed(1)}.`);
   };
 
   const resetTabungReaksi = () => {
@@ -603,6 +603,8 @@ export default function VirtualLabPage() {
 
   return (
     <div className="h-screen bg-gradient-to-br from-indigo-50 via-slate-50 to-emerald-50 text-[#0b1c30] flex flex-col font-sans selection:bg-indigo-200 selection:text-indigo-900 overflow-hidden">
+      {/* Fallback rendering agar variabel digunakan */}
+      {studentInfo && <div className="hidden">{studentInfo.nama}</div>}
       
       <style>{`
         @keyframes scan {
@@ -640,75 +642,69 @@ export default function VirtualLabPage() {
 
       <div className="flex flex-1 relative h-[calc(100vh-68px)] overflow-hidden">
         
-        {/* Left Side Navigation Bar - SYNCED & IMMERSIVE SIDEBAR FOR VIRTUAL LAB ACTIVE */}
-<nav className="h-full flex flex-col pt-6 pb-4 bg-white/70 backdrop-blur-md border-r border-slate-200/60 w-64 hidden md:flex shrink-0 z-20 justify-between">
-  <div className="space-y-6">
-    <div className="px-4">
-      <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/60 shadow-sm">
-        <div className="w-9 h-9 rounded-xl bg-[#E8E5FF] text-[#3B368A] flex items-center justify-center font-bold text-sm shadow-sm shrink-0">SL</div>
-        <div>
-          <h3 className="font-display text-xs text-[#3B368A] leading-tight font-bold">Science Lab</h3>
-          <p className="text-[10px] text-slate-400 font-medium">Junior High School</p>
-        </div>
-      </div>
-    </div>
+        {/* Left Side Navigation Bar */}
+        <nav className="h-full flex flex-col pt-6 pb-4 bg-white/70 backdrop-blur-md border-r border-slate-200/60 w-64 hidden md:flex shrink-0 z-20 justify-between">
+          <div className="space-y-6">
+            <div className="px-4">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/60 shadow-sm">
+                <div className="w-9 h-9 rounded-xl bg-[#E8E5FF] text-[#3B368A] flex items-center justify-center font-bold text-sm shadow-sm shrink-0">SL</div>
+                <div>
+                  <h3 className="font-display text-xs text-[#3B368A] leading-tight font-bold">Science Lab</h3>
+                  <p className="text-[10px] text-slate-400 font-medium">Junior High School</p>
+                </div>
+              </div>
+            </div>
 
-    {/* Navigasi List Menu */}
-    <div className="space-y-1.5 px-3">
-      {/* 1. Identitas */}
-      <button onClick={() => router.push("/student/identity")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
-        <User className="h-4 w-4 text-slate-400" />
-        <span className="text-xs tracking-wider">1. Identitas</span>
-      </button>
+            {/* Navigasi List Menu */}
+            <div className="space-y-1.5 px-3">
+              <button onClick={() => router.push("/student/identity")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
+                <User className="h-4 w-4 text-slate-400" />
+                <span className="text-xs tracking-wider">1. Identitas</span>
+              </button>
 
-      {/* 2. Pre-Test */}
-      <button onClick={() => router.push("/student/pre-test")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
-        <HelpCircle className="h-4 w-4 text-slate-400" />
-        <span className="text-xs tracking-wider">2. Pre-Test</span>
-      </button>
+              <button onClick={() => router.push("/student/pre-test")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
+                <HelpCircle className="h-4 w-4 text-slate-400" />
+                <span className="text-xs tracking-wider">2. Pre-Test</span>
+              </button>
 
-      {/* 3. Materials */}
-      <button onClick={() => router.push("/student/materials")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
-        <BookOpen className="h-4 w-4 text-slate-400" />
-        <span className="text-xs tracking-wider">3. Materials</span>
-      </button>
+              <button onClick={() => router.push("/student/materials")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
+                <BookOpen className="h-4 w-4 text-slate-400" />
+                <span className="text-xs tracking-wider">3. Materials</span>
+              </button>
 
-      {/* 4. Virtual Lab (SEKTOR AKTIF PREMIUM) */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-[#E8E5FF] to-[#DCD7FF] text-[#3B368A] font-extrabold rounded-xl px-4 py-3 flex items-center justify-between border border-[#C9BFFF] shadow-md shadow-[#3B368A]/5 transition-all cursor-default">
-        <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#3B368A]" />
-        <div className="flex items-center gap-3 pl-1">
-          <FlaskConical className="h-4 w-4 text-[#3B368A] stroke-[2.5]" />
-          <span className="text-xs tracking-wider">4. Virtual Lab</span>
-        </div>
-        <Sparkles className="h-3.5 w-3.5 text-[#3B368A] animate-[pulse_2s_infinite]" />
-      </div>
+              <div className="relative overflow-hidden bg-gradient-to-r from-[#E8E5FF] to-[#DCD7FF] text-[#3B368A] font-extrabold rounded-xl px-4 py-3 flex items-center justify-between border border-[#C9BFFF] shadow-md shadow-[#3B368A]/5 transition-all cursor-default">
+                <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#3B368A]" />
+                <div className="flex items-center gap-3 pl-1">
+                  <FlaskConical className="h-4 w-4 text-[#3B368A] stroke-[2.5]" />
+                  <span className="text-xs tracking-wider">4. Virtual Lab</span>
+                </div>
+                <Sparkles className="h-3.5 w-3.5 text-[#3B368A] animate-[pulse_2s_infinite]" />
+              </div>
 
-      {/* 5. Jurnal Refleksi */}
-      <button onClick={() => router.push("/student/jurnal-refleksi")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
-        <Heart className="h-4 w-4 text-slate-400" />
-        <span className="text-xs tracking-wider">5. Jurnal Refleksi</span>
-      </button>
+              <button onClick={() => router.push("/student/jurnal-refleksi")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
+                <Heart className="h-4 w-4 text-slate-400" />
+                <span className="text-xs tracking-wider">5. Jurnal Refleksi</span>
+              </button>
 
-      {/* 6. Post-Test */}
-      <button onClick={() => router.push("/student/post-test")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
-        <Award className="h-4 w-4 text-slate-400" />
-        <span className="text-xs tracking-wider">6. Post-Test</span>
-      </button>
-    </div>
-  </div>
+              <button onClick={() => router.push("/student/post-test")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
+                <Award className="h-4 w-4 text-slate-400" />
+                <span className="text-xs tracking-wider">6. Post-Test</span>
+              </button>
+            </div>
+          </div>
 
-  <div className="px-3 w-full">
-    <div className="w-full py-2.5 px-3 rounded-xl bg-[#E2F9F3] text-[#1D7A64] text-[10px] font-bold flex items-center gap-2 border border-[#a6edd8] shadow-sm">
-      <Sparkles className="h-3.5 w-3.5 text-[#1D7A64] shrink-0" />
-      <span className="truncate">LKPD Fisik di meja</span>
-    </div>
-  </div>
-</nav>
+          <div className="px-3 w-full">
+            <div className="w-full py-2.5 px-3 rounded-xl bg-[#E2F9F3] text-[#1D7A64] text-[10px] font-bold flex items-center gap-2 border border-[#a6edd8] shadow-sm">
+              <Sparkles className="h-3.5 w-3.5 text-[#1D7A64] shrink-0" />
+              <span className="truncate">LKPD Fisik di meja</span>
+            </div>
+          </div>
+        </nav>
 
         {/* Main Work Bench Canvas */}
         <main className="flex-1 p-4 flex flex-col relative h-full w-full overflow-hidden">
           
-          {/* PRA-LAB MULTIMEDIA STORYBOARD (AUDIO & VISUAL CINEMA BOX) */}
+          {/* PRA-LAB MULTIMEDIA STORYBOARD */}
           {!labTerbuka ? (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 rounded-[32px] p-4 sm:p-6 shadow-2xl relative overflow-hidden border-4 border-slate-800">
               <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-20" />
@@ -733,13 +729,13 @@ export default function VirtualLabPage() {
                   <video 
                     ref={videoCeritaRef}
                     src="/video/cerita-andi.mp4"
+                    poster="/images/thumbnail-pesta-ulang-tahun.png"
                     className="w-full h-full object-contain"
                     onTimeUpdate={() => {
                       if (videoCeritaRef.current) {
                         const current = videoCeritaRef.current.currentTime;
                         setCurrentTime(current);
                         
-                        // Sistem Subtitle Dinamis Berdasarkan Waktu Jalannya Video
                         if (current < 4) {
                           setCurrentSubtitle("Suatu hari, Andi tiba-tiba mengeluhkan sakit perut yang sangat hebat setelah jajan di kantin sekolah...");
                         } else if (current >= 4 && current < 9) {
@@ -1073,7 +1069,7 @@ export default function VirtualLabPage() {
                     )}
                   </div>
 
-                  {/* RAK REAGEN DENGAN TAMPILAN BERWARNA BERKARAKTER */}
+                  {/* RAK REAGEN */}
                   <div className="w-full pt-2 border-t border-slate-100 flex-1 overflow-hidden flex flex-col">
                     <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest block mb-2 shrink-0">Rak Reagen Organik</span>
                     <div className="grid grid-cols-2 gap-2 overflow-y-auto pr-1 pb-1">
@@ -1115,7 +1111,7 @@ export default function VirtualLabPage() {
                     <Activity className="h-4 w-4 text-rose-500 animate-[pulse_1s_infinite]" />
                   </div>
 
-                  {/* Canvas Visual Tubuh Manusia - Gelap Berkarakter */}
+                  {/* Canvas Visual Tubuh Manusia */}
                   <div className="flex-1 bg-slate-950 rounded-2xl border border-slate-900 relative flex justify-center items-center p-2 min-h-0 overflow-hidden shadow-inner">
                     <div className="absolute inset-0 bg-[linear-gradient(to_right,#0f172a_1px,transparent_1px),linear-gradient(to_bottom,#0f172a_1px,transparent_1px)] bg-[size:1.5rem_1.5rem] opacity-40" />
                     

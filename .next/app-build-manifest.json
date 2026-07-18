@@ -16,11 +16,6 @@
       "static/chunks/main-app.js",
       "static/chunks/app/student/identity/page.js"
     ],
-    "/student/materials/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/student/materials/page.js"
-    ],
     "/student/pre-test/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
@@ -30,21 +25,6 @@
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
       "static/chunks/app/student/virtual-lab/page.js"
-    ],
-    "/student/post-test/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/student/post-test/page.js"
-    ],
-    "/student/jurnal-refleksi/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/student/jurnal-refleksi/page.js"
-    ],
-    "/login/page": [
-      "static/chunks/webpack.js",
-      "static/chunks/main-app.js",
-      "static/chunks/app/login/page.js"
     ],
     "/_not-found/page": [
       "static/chunks/webpack.js",
