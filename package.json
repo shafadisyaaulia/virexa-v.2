@@ -3,22 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node --max-old-space-size=4096 ./node_modules/next/dist/bin/next dev",
+    "build": "node --max-old-space-size=4096 ./node_modules/next/dist/bin/next build",
     "start": "next start",
     "lint": "next lint",
     "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.110.6",
+    "@types/three": "^0.187.0",
     "bcryptjs": "^2.4.3",
-    "groq-sdk": "^0.5.0",
     "lucide-react": "^0.424.0",
     "mongoose": "^8.5.1",
     "next": "14.2.5",
     "next-auth": "^4.24.7",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "three": "^0.187.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {

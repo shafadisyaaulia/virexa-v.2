@@ -19,8 +19,8 @@ import {
   Heart
 } from "lucide-react";
 
-// Import client Supabase yang sudah terintegrasi
-import { supabase } from "@/lib/supabase"; 
+// Import client
+// Penyimpanan utama menggunakan MongoDB Single Source of Truth 
 
 // Struktur Tipe Data Soal (Sinkron dengan Pre-Test)
 type Soal = {
@@ -85,32 +85,90 @@ const DAFTAR_SOAL: Soal[] = [
 
 export default function PostTestPage() {
   const router = useRouter();
-  const [studentInfo, setStudentInfo] = useState<{ nama: string; nis: string; kelas: string; skorPretest?: number } | null>(null);
+  const [studentInfo, setStudentInfo] = useState<{ nama?: string; namaKelompok?: string; nis: string; kelas?: string; skorPretest?: number; preTestScore?: number } | null>(null);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [jawabanSiswa, setJawabanSiswa] = useState<Record<number, number>>({});
   const [loading, setLoading] = useState(false);
   const [testSelesai, setTestSelesai] = useState(false);
+  const [sudahPernahTes, setSudahPernahTes] = useState(false);
   
   // States Hasil Evaluasi Akhir
   const [skorPostTest, setSkorPostTest] = useState(0);
   const [skorPreTest, setSkorPreTest] = useState(0);
   const [learningGain, setLearningGain] = useState(0);
   const [gainKategori, setGainKategori] = useState("Rendah");
+  const [stepStatus, setStepStatus] = useState({
+    identity: false,
+    preTest: false,
+    virtualLab: false,
+    jurnalRefleksi: false,
+    postTest: false,
+  });
 
-  // Load session lokal siswa
+  // Load session lokal siswa & sinkronisasi ground-truth dari database
   useEffect(() => {
     const session = localStorage.getItem("virexa_student_session");
     if (session) {
       const parsed = JSON.parse(session);
       setStudentInfo(parsed);
-      setSkorPreTest(parsed.skorPretest || 0);
+      const pre = parsed.skorPretest ?? parsed.preTestScore ?? 0;
+      setSkorPreTest(pre);
+
+      const hasPost = parsed.skorPosttest !== undefined || parsed.skorPostTest !== undefined || parsed.postTestScore !== undefined;
+      if (hasPost) {
+        const finalPost = parsed.skorPosttest ?? parsed.skorPostTest ?? parsed.postTestScore;
+        setSkorPostTest(finalPost);
+        setTestSelesai(true);
+        setSudahPernahTes(true);
+        if (parsed.learningGain !== undefined) {
+          setLearningGain(Number(parsed.learningGain));
+          setGainKategori(parsed.gainKategori || "Tinggi 🚀");
+        }
+      }
+
+      setStepStatus({
+        identity: Boolean(parsed.nis && (parsed.nama || parsed.namaKelompok)),
+        preTest: parsed.skorPretest !== undefined || parsed.preTestScore !== undefined,
+        virtualLab: Boolean(parsed.labSelesai || parsed.virtualLabCompleted),
+        jurnalRefleksi: Boolean(parsed.jurnalRefleksiSelesai || parsed.lkpdSubmitted),
+        postTest: hasPost,
+      });
+
+      if (parsed.nis) {
+        fetch(`/api/student/session?nis=${parsed.nis}`)
+          .then((res) => res.json())
+          .then((data) => {
+            if (data?.progress) {
+              const p = data.progress;
+              if (p.preTestScore !== undefined) {
+                setSkorPreTest(p.preTestScore);
+              }
+              if (p.postTestScore !== undefined) {
+                setSkorPostTest(p.postTestScore);
+                setTestSelesai(true);
+                setSudahPernahTes(true);
+                if (p.learningGain !== undefined || p.nGain !== undefined) {
+                  setLearningGain(p.learningGain ?? p.nGain ?? 0);
+                }
+              }
+              setStepStatus({
+                identity: true,
+                preTest: p.preTestScore !== undefined,
+                virtualLab: Boolean(p.virtualLabCompleted),
+                jurnalRefleksi: Boolean(p.lkpdScore !== undefined),
+                postTest: p.postTestScore !== undefined,
+              });
+            }
+          })
+          .catch((err) => console.warn("Sync post-test session error:", err));
+      }
     } else {
       router.push("/student/identity");
     }
   }, [router]);
 
   const handlePilihOpsi = (soalId: number, opsiIdx: number) => {
-    if (testSelesai) return;
+    if (testSelesai || sudahPernahTes) return;
     setJawabanSiswa((prev) => ({ ...prev, [soalId]: opsiIdx }));
   };
 
@@ -123,7 +181,7 @@ export default function PostTestPage() {
   };
 
   const handleSubmit = async () => {
-    if (Object.keys(jawabanSiswa).length < DAFTAR_SOAL.length) return;
+    if (Object.keys(jawabanSiswa).length < DAFTAR_SOAL.length || sudahPernahTes || testSelesai) return;
 
     setLoading(true);
 
@@ -137,6 +195,8 @@ export default function PostTestPage() {
 
     const skorAkhir = Math.round((jumlahBenar / DAFTAR_SOAL.length) * 100);
     setSkorPostTest(skorAkhir);
+    setSudahPernahTes(true);
+    setStepStatus((prev) => ({ ...prev, postTest: true }));
 
     // 2. Kalkulasi Hake's Normalized Learning Gain
     let gain = 0;
@@ -169,33 +229,53 @@ export default function PostTestPage() {
         localStorage.setItem("virexa_student_session", JSON.stringify({
           ...parsedData,
           skorPosttest: skorAkhir,
+          postTestScore: skorAkhir,
           learningGain: gain.toFixed(2),
           gainKategori: kategori,
           status: "Lulus"
         }));
       }
 
-      // 3. Payload Kirim ke PostgreSQL Supabase
-      const payload = {
-        nama: studentInfo?.nama || parsedData.namaKelompok || "Siswa Tanpa Nama",
-        kelas: studentInfo?.kelas || parsedData.kelas || "Tanpa Kelas",
-        nilai_pre_test: skorPreTest,
-        bahan_dicampur: parsedData.bahanDicampur || parsedData.bahan_dicampur || [], 
-        ph_campuran_akhir: parsedData.pHCampuranAkhir || parsedData.ph_campuran_akhir || 7.0,
-        nilai_post_test: skorAkhir
-      };
+      // 3. Payload Kirim ke MongoDB Server VIREXA (Single Source of Truth)
+      const currentNis = studentInfo?.nis || parsedData.nis || `SISWA_${Date.now()}`;
+      const currentNama = studentInfo?.nama || parsedData.namaKelompok || "Siswa";
+      const currentKelas = studentInfo?.kelas || parsedData.kelas || "VII";
+      const currentSessionId = parsedData.sessionId || `SESS_${currentNis}_${Date.now()}`;
 
-      const { error } = await supabase
-        .from('virexa_sessions')
-        .insert([payload]);
+      // Susun rincian jawaban per soal
+      const detailedAnswers = DAFTAR_SOAL.map((soal) => {
+        const userAns = jawabanSiswa[soal.id] ?? -1;
+        return {
+          questionId: soal.id,
+          questionText: soal.pertanyaan,
+          selectedAnswer: userAns,
+          selectedText: userAns >= 0 ? soal.opsi[userAns] : "Tidak dijawab",
+          correctAnswer: soal.jawabanBenar,
+          isCorrect: userAns === soal.jawabanBenar,
+        };
+      });
 
-      if (error) throw error;
+      const response = await fetch("/api/tests/post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nis: currentNis,
+          nama: currentNama,
+          kelas: currentKelas,
+          sessionId: currentSessionId,
+          skorPosttest: skorAkhir,
+          totalQuestions: DAFTAR_SOAL.length,
+          correctAnswers: jumlahBenar,
+          answers: detailedAnswers,
+        }),
+      });
 
-      console.log("Berhasil menyimpan data evaluasi ke PostgreSQL Supabase!");
-
-    } catch (error: any) {
-      console.error("Gagal menyimpan hasil akhir ke Supabase:", error);
-      alert(`Gagal mengirim nilai ke server guru: ${error.message || error}`);
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || "Gagal menyimpan post-test ke server");
+      }
+    } catch (error) {
+      console.error("Gagal mengirim post-test:", error);
     } finally {
       setLoading(false);
       setTestSelesai(true);
@@ -250,46 +330,64 @@ export default function PostTestPage() {
               </div>
             </div>
 
-            {/* Navigasi List Menu - Diperbarui Menjadi 6 Item Terstruktur */}
+            {/* Navigasi List Menu - 5 Langkah dengan Indikator Centang Database */}
             <div className="space-y-1.5 px-3">
               {/* 1. Identitas */}
-              <button onClick={() => router.push("/student/identity")} className="w-full text-slate-400 hover:bg-slate-50 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold cursor-not-allowed" disabled>
-                <User className="h-4 w-4 text-slate-300" />
-                <span className="text-xs tracking-wider">1. Identitas</span>
+              <button onClick={() => router.push("/student/identity")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
+                <div className="flex items-center gap-3">
+                  <User className="h-4 w-4 text-slate-400" />
+                  <span className="text-xs tracking-wider">1. Identitas</span>
+                </div>
+                {stepStatus.identity && (
+                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
+                )}
               </button>
 
               {/* 2. Pre-Test */}
-              <button onClick={() => router.push("/student/pre-test")} className="w-full text-slate-400 hover:bg-slate-50 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold cursor-not-allowed" disabled>
-                <HelpCircle className="h-4 w-4 text-slate-300" />
-                <span className="text-xs tracking-wider">2. Pre-Test</span>
+              <button onClick={() => router.push("/student/pre-test")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
+                <div className="flex items-center gap-3">
+                  <HelpCircle className="h-4 w-4 text-slate-400" />
+                  <span className="text-xs tracking-wider">2. Pre-Test</span>
+                </div>
+                {stepStatus.preTest && (
+                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm" title="Pre-Test telah selesai (1x)">✓</span>
+                )}
               </button>
 
-              {/* 3. Materials */}
-              <button onClick={() => router.push("/student/materials")} className="w-full text-slate-400 hover:bg-slate-50 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold cursor-not-allowed" disabled>
-                <BookOpen className="h-4 w-4 text-slate-300" />
-                <span className="text-xs tracking-wider">3. Materials</span>
+              {/* 3. Virtual Lab */}
+              <button onClick={() => router.push("/student/virtual-lab")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
+                <div className="flex items-center gap-3">
+                  <FlaskConical className="h-4 w-4 text-slate-400" />
+                  <span className="text-xs tracking-wider">3. Virtual Lab</span>
+                </div>
+                {stepStatus.virtualLab && (
+                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
+                )}
               </button>
 
-              {/* 4. Virtual Lab */}
-              <button onClick={() => router.push("/student/virtual-lab")} className="w-full text-slate-400 hover:bg-slate-50 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold cursor-not-allowed" disabled>
-                <FlaskConical className="h-4 w-4 text-slate-300" />
-                <span className="text-xs tracking-wider">4. Virtual Lab</span>
+              {/* 4. Jurnal Refleksi */}
+              <button onClick={() => router.push("/student/jurnal-refleksi")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
+                <div className="flex items-center gap-3">
+                  <Heart className="h-4 w-4 text-slate-400" />
+                  <span className="text-xs tracking-wider">4. Jurnal Refleksi</span>
+                </div>
+                {stepStatus.jurnalRefleksi && (
+                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
+                )}
               </button>
 
-              {/* 5. Jurnal Refleksi */}
-              <button onClick={() => router.push("/student/jurnal-refleksi")} className="w-full text-slate-400 hover:bg-slate-50 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold cursor-not-allowed" disabled>
-                <Heart className="h-4 w-4 text-slate-300" />
-                <span className="text-xs tracking-wider">5. Jurnal Refleksi</span>
-              </button>
-
-              {/* 6. Post-Test (HALAMAN AKTIF BERGRADASI PREMIUM) */}
+              {/* 5. Post-Test (HALAMAN AKTIF BERGRADASI PREMIUM) */}
               <div className="relative overflow-hidden bg-gradient-to-r from-[#E8E5FF] to-[#DCD7FF] text-[#3B368A] font-extrabold rounded-xl px-4 py-3 flex items-center justify-between border border-[#C9BFFF] shadow-md shadow-[#3B368A]/5 transition-all cursor-default">
                 <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#3B368A]" />
                 <div className="flex items-center gap-3 pl-1">
                   <Award className="h-4 w-4 text-[#3B368A] stroke-[2.5]" />
-                  <span className="text-xs tracking-wider">6. Post-Test</span>
+                  <span className="text-xs tracking-wider">5. Post-Test</span>
                 </div>
-                <Sparkles className="h-3.5 w-3.5 text-[#3B368A] animate-[pulse_2s_infinite]" />
+                {stepStatus.postTest ? (
+                  <span className="w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[11px] flex items-center justify-center shadow-sm">✓</span>
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5 text-[#3B368A] animate-[pulse_2s_infinite]" />
+                )}
               </div>
             </div>
           </div>
@@ -306,27 +404,35 @@ export default function PostTestPage() {
         <main className="flex-1 h-full overflow-y-auto p-6 md:p-10 flex flex-col items-center justify-start z-10 custom-scrollbar">
           
           {testSelesai ? (
-            /* DASHBOARD KELULUSAN & HASIL AKHIR */
+            /* DASHBOARD KELULUSAN & HASIL AKHIR (TERKUNCI 1X PENGISIAN) */
             <div className="w-full max-w-3xl bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-6 my-auto shadow-xl">
-              <div className="bg-[#3B368A] p-8 rounded-2xl text-white relative overflow-hidden text-center">
+              <div className="bg-[#3B368A] p-8 rounded-2xl text-white relative overflow-hidden text-center shadow-lg">
                 <Award className="h-16 w-16 mx-auto text-amber-300 mb-3 animate-bounce" />
-                <h1 className="text-2xl font-extrabold tracking-tight mb-1">Eksperimen Selesai!</h1>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-500/20 text-emerald-300 rounded-full text-[10px] font-black uppercase tracking-wider mb-2 border border-emerald-400/30">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  Post-Test Selesai & Terkunci Permanen (1x)
+                </div>
+                <h1 className="text-2xl font-extrabold tracking-tight mb-1">Eksperimen VIREXA Tuntas!</h1>
                 <p className="text-xs text-slate-200 max-w-md mx-auto leading-relaxed">
-                  Selamat <span className="font-bold text-white">{studentInfo?.nama || "Siswa"}</span>! Rangkaian kognitif blended learning laboratorium virtual Asam &amp; Basa telah diselesaikan sepenuhnya.
+                  Selamat <span className="font-bold text-white">{studentInfo?.nama || studentInfo?.namaKelompok || "Siswa"}</span>! Seluruh rangkaian blended learning laboratorium virtual materi Asam &amp; Basa telah tersimpan di database penelitian.
                 </p>
               </div>
 
               {/* Score Grid Container */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col items-center">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Skor Awal</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Skor Pre-Test</span>
                   <span className="text-2xl font-extrabold text-slate-800">{skorPreTest}</span>
-                  <span className="text-[9px] font-semibold text-slate-400">Pre-Test</span>
+                  <span className="text-[9px] font-semibold text-emerald-600 flex items-center gap-0.5 mt-1">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-500" /> Terkunci 1x
+                  </span>
                 </div>
                 <div className="bg-[#E8E5FF] p-4 rounded-2xl border border-[#C9BFFF] flex flex-col items-center shadow-inner">
-                  <span className="text-[10px] font-bold text-[#3B368A] uppercase tracking-wider mb-0.5">Skor Akhir</span>
+                  <span className="text-[10px] font-bold text-[#3B368A] uppercase tracking-wider mb-0.5">Skor Post-Test</span>
                   <span className="text-4xl font-extrabold text-[#3B368A]">{skorPostTest}</span>
-                  <span className="text-[9px] font-bold text-[#3B368A]/70">Post-Test</span>
+                  <span className="text-[9px] font-bold text-[#3B368A]/70 flex items-center gap-0.5 mt-1">
+                    <CheckCircle2 className="w-3 h-3 text-[#3B368A]" /> Terkunci 1x
+                  </span>
                 </div>
                 <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 flex flex-col items-center">
                   <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-0.5">Efektivitas (N-Gain)</span>
@@ -343,15 +449,15 @@ export default function PostTestPage() {
                 <div>
                   <h4 className="text-xs font-extrabold text-amber-900 uppercase tracking-wide">Pemberitahuan Penting:</h4>
                   <p className="text-[11px] text-amber-800 leading-relaxed mt-0.5">
-                    Data digital telah dikunci ke Supabase. Sesuai kesepakatan blended lab, mohon perwakilan kelompok segera <strong className="text-amber-950">mengumpulkan cetakan lembar LKPD Fisik</strong> kepada Guru pengampu di depan kelas.
+                    Data digital telah dikunci ke Database Server MongoDB VIREXA. Sesuai kesepakatan blended lab, mohon perwakilan kelompok segera <strong className="text-amber-950">mengumpulkan cetakan lembar LKPD Fisik</strong> kepada Guru pengampu di depan kelas.
                   </p>
                 </div>
               </div>
 
               {/* Tombol Kontrol Aksi Akhir */}
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                <button onClick={handleUlangiSesi} className="w-full sm:w-auto px-6 py-3 bg-white text-slate-600 border border-slate-200 font-bold rounded-xl text-xs hover:bg-slate-50 transition-all flex items-center justify-center gap-2">
-                  <RotateCcw className="h-4 w-4" /> Ulangi Simulasi Kelas
+                <button onClick={() => router.push("/student/virtual-lab")} className="w-full sm:w-auto px-6 py-3 bg-white text-indigo-700 border border-indigo-200 font-bold rounded-xl text-xs hover:bg-indigo-50 transition-all flex items-center justify-center gap-2">
+                  <FlaskConical className="h-4 w-4" /> Eksplorasi Virtual Lab Lagi
                 </button>
                 <button onClick={handleSelesaiTotal} className="w-full sm:w-auto px-6 py-3 bg-[#3B368A] text-white font-bold rounded-xl text-xs shadow-md hover:bg-[#2A2663] transition-all flex items-center justify-center gap-2">
                   <Home className="h-4 w-4" /> Kembali ke Beranda
@@ -366,7 +472,7 @@ export default function PostTestPage() {
                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold uppercase tracking-widest mb-2 border border-emerald-200 shadow-sm">
                   <TrendingUp className="h-3 w-3" /> Evaluasi Kompetensi Akhir
                 </div>
-                <h2 className="text-2xl font-extrabold text-[#3B368A] font-display tracking-tight">Langkah 6: Post-Test Kognitif</h2>
+                <h2 className="text-2xl font-extrabold text-[#3B368A] font-display tracking-tight">Langkah 5: Post-Test Kognitif</h2>
                 <p className="text-xs font-semibold text-slate-500 mt-1">
                   Ukur tingkat peningkatan pemahaman konsep teoretismu setelah melewati tahap pembelajaran materi dan simulasi laboratorium virtual.
                 </p>

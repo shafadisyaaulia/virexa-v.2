@@ -1,0 +1,425 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1200" width="1700" height="1200" style="background:#090d16; font-family:'Segoe UI', Inter, -apple-system, sans-serif;">
+  <defs>
+    <!-- Filter Bayangan Drop Shadow -->
+    <filter id="cardShadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+    
+    <!-- Marker Panah Relasi -->
+    <marker id="crowFoot" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 6 L 0 11" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round"/>
+      <line x1="10" y1="1" x2="10" y2="11" stroke="#6366f1" stroke-width="2"/>
+    </marker>
+    <marker id="oneOne" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <line x1="3" y1="1" x2="3" y2="11" stroke="#6366f1" stroke-width="2"/>
+      <line x1="7" y1="1" x2="7" y2="11" stroke="#6366f1" stroke-width="2"/>
+    </marker>
+    
+    <!-- Linear Gradients untuk Header Entitas -->
+    <linearGradient id="gradUsers" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="gradSession" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#4338ca"/>
+    </linearGradient>
+    <linearGradient id="gradProgress" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="gradTests" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#6d28d9"/>
+    </linearGradient>
+    <linearGradient id="gradLab" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="gradLKPD" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#0e7490"/>
+    </linearGradient>
+    <linearGradient id="gradGesture" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ec4899"/>
+      <stop offset="100%" stop-color="#be185d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background Canvas Grid Halus -->
+  <g opacity="0.04">
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-width="1"/>
+    </pattern>
+    <rect width="1700" height="1200" fill="url(#grid)" />
+  </g>
+
+  <!-- Judul Utama Diagram ERD -->
+  <g transform="translate(60, 45)">
+    <rect x="0" y="0" width="8" height="42" fill="#6366f1" rx="4"/>
+    <text x="20" y="24" fill="#ffffff" font-size="24" font-weight="800" letter-spacing="0.5">VIREXA — ENTITY RELATIONSHIP DIAGRAM (ERD)</text>
+    <text x="20" y="42" fill="#94a3b8" font-size="13" font-weight="500">Virtual Interactive Reaction Experiment Laboratory • Database Schema MongoDB • Skripsi S1 IPA Terpadu</text>
+  </g>
+
+  <!-- Legend & Informasi Cardinality (Pojok Kanan Atas) -->
+  <g transform="translate(1250, 35)">
+    <rect x="0" y="0" width="390" height="60" fill="#0f172a" rx="12" stroke="#1e293b" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="16" y="22" fill="#f8fafc" font-size="11" font-weight="700">NOTASI KARDINALITAS RELASI:</text>
+    <line x1="16" y1="40" x2="60" y2="40" stroke="#6366f1" stroke-width="2" marker-start="url(#oneOne)" marker-end="url(#crowFoot)"/>
+    <text x="75" y="43" fill="#cbd5e1" font-size="10.5">1 : N (One-to-Many / Satu Siswa ke Banyak Data)</text>
+    <circle cx="350" cy="22" r="5" fill="#10b981"/>
+    <text x="360" y="25" fill="#10b981" font-size="10" font-weight="700">ACTIVE</text>
+  </g>
+
+  <!-- ==================== GARIS HUBUNG RELASI (CONNECTORS) ==================== -->
+  <g fill="none" stroke="#6366f1" stroke-width="2" opacity="0.75">
+    <!-- USERS ke LEARNING_SESSIONS -->
+    <path d="M 280 430 L 280 490" marker-start="url(#oneOne)" marker-end="url(#crowFoot)"/>
+    <!-- USERS ke STUDENT_PROGRESS -->
+    <path d="M 450 250 L 580 250" marker-start="url(#oneOne)" marker-end="url(#crowFoot)"/>
+    <!-- USERS ke TEST_RESULTS -->
+    <path d="M 450 330 L 515 330 L 515 570 L 580 570" marker-start="url(#oneOne)" marker-end="url(#crowFoot)"/>
+    <!-- USERS ke LAB_ACTIVITIES -->
+    <path d="M 450 370 L 530 370 L 530 890 L 580 890" marker-start="url(#oneOne)" marker-end="url(#crowFoot)"/>
+    <!-- USERS ke LKPDS -->
+    <path d="M 450 400 L 545 400 L 545 1060 L 1150 1060 L 1150 560 L 1200 560" marker-start="url(#oneOne)" marker-end="url(#crowFoot)"/>
+    <!-- USERS ke GESTURE_TEST_RESULTS -->
+    <path d="M 450 415 L 560 415 L 560 1100 L 1165 1100 L 1165 890 L 1200 890" marker-start="url(#oneOne)" marker-end="url(#crowFoot)"/>
+    <!-- LEARNING_SESSIONS ke TEST_RESULTS -->
+    <path d="M 450 630 L 580 630" stroke="#818cf8" stroke-dasharray="4,4" marker-end="url(#crowFoot)"/>
+    <!-- LEARNING_SESSIONS ke LAB_ACTIVITIES -->
+    <path d="M 370 790 L 370 940 L 580 940" stroke="#818cf8" stroke-dasharray="4,4" marker-end="url(#crowFoot)"/>
+  </g>
+
+  <!-- ==================== ENTITAS 1: USERS (Pusat Identitas) ==================== -->
+  <g transform="translate(100, 140)" filter="url(#cardShadow)">
+    <rect width="350" height="290" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <rect width="350" height="46" rx="14" fill="url(#gradUsers)"/>
+    <rect y="36" width="350" height="10" fill="#1d4ed8"/>
+    <!-- Icon & Header -->
+    <text x="18" y="29" fill="#ffffff" font-size="14" font-weight="800" letter-spacing="0.5">👤 USERS</text>
+    <text x="250" y="28" fill="#dbeafe" font-size="10.5" font-weight="600">Primary Actor</text>
+
+    <!-- Field List -->
+    <g transform="translate(18, 70)" font-size="11.5">
+      <!-- Row 1: _id -->
+      <rect x="0" y="-12" width="26" height="16" fill="#3b82f6" rx="4"/>
+      <text x="4" y="0" fill="#ffffff" font-size="9" font-weight="800">PK</text>
+      <text x="36" y="0" fill="#f8fafc" font-weight="700">_id</text>
+      <text x="210" y="0" fill="#94a3b8" font-family="monospace">ObjectId</text>
+      
+      <!-- Row 2: nis -->
+      <rect x="0" y="16" width="26" height="16" fill="#10b981" rx="4"/>
+      <text x="4" y="28" fill="#ffffff" font-size="9" font-weight="800">UK</text>
+      <text x="36" y="28" fill="#38bdf8" font-weight="700">nis</text>
+      <text x="210" y="28" fill="#94a3b8" font-family="monospace">String (Index)</text>
+
+      <!-- Row 3: name -->
+      <text x="36" y="56" fill="#f8fafc" font-weight="600">name</text>
+      <text x="210" y="56" fill="#94a3b8" font-family="monospace">String</text>
+
+      <!-- Row 4: email -->
+      <text x="36" y="84" fill="#f8fafc" font-weight="600">email</text>
+      <text x="210" y="84" fill="#94a3b8" font-family="monospace">String (Unique)</text>
+
+      <!-- Row 5: role -->
+      <text x="36" y="112" fill="#f8fafc" font-weight="600">role</text>
+      <text x="210" y="112" fill="#fcd34d" font-family="monospace">'student'|'teacher'|'admin'</text>
+
+      <!-- Row 6: class -->
+      <text x="36" y="140" fill="#f8fafc" font-weight="600">class</text>
+      <text x="210" y="140" fill="#94a3b8" font-family="monospace">String (e.g. '7A')</text>
+
+      <!-- Row 7: createdAt -->
+      <text x="36" y="168" fill="#64748b" font-weight="500">createdAt</text>
+      <text x="210" y="168" fill="#64748b" font-family="monospace">Date</text>
+
+      <!-- Row 8: updatedAt -->
+      <text x="36" y="196" fill="#64748b" font-weight="500">updatedAt</text>
+      <text x="210" y="196" fill="#64748b" font-family="monospace">Date</text>
+    </g>
+  </g>
+
+  <!-- ==================== ENTITAS 2: LEARNING_SESSIONS ==================== -->
+  <g transform="translate(100, 490)" filter="url(#cardShadow)">
+    <rect width="350" height="300" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <rect width="350" height="46" rx="14" fill="url(#gradSession)"/>
+    <rect y="36" width="350" height="10" fill="#4338ca"/>
+    <text x="18" y="29" fill="#ffffff" font-size="14" font-weight="800" letter-spacing="0.5">⏱️ LEARNING_SESSIONS</text>
+    <text x="260" y="28" fill="#e0e7ff" font-size="10.5" font-weight="600">Sesi Belajar</text>
+
+    <g transform="translate(18, 70)" font-size="11.5">
+      <rect x="0" y="-12" width="26" height="16" fill="#3b82f6" rx="4"/>
+      <text x="4" y="0" fill="#ffffff" font-size="9" font-weight="800">PK</text>
+      <text x="36" y="0" fill="#f8fafc" font-weight="700">_id</text>
+      <text x="210" y="0" fill="#94a3b8" font-family="monospace">ObjectId</text>
+
+      <rect x="0" y="16" width="26" height="16" fill="#10b981" rx="4"/>
+      <text x="4" y="28" fill="#ffffff" font-size="9" font-weight="800">UK</text>
+      <text x="36" y="28" fill="#a5b4fc" font-weight="700">sessionId</text>
+      <text x="210" y="28" fill="#94a3b8" font-family="monospace">String (Index)</text>
+
+      <rect x="0" y="44" width="26" height="16" fill="#f59e0b" rx="4"/>
+      <text x="5" y="56" fill="#ffffff" font-size="9" font-weight="800">FK</text>
+      <text x="36" y="56" fill="#38bdf8" font-weight="700">nis</text>
+      <text x="210" y="56" fill="#94a3b8" font-family="monospace">String (Ref: Users)</text>
+
+      <text x="36" y="84" fill="#f8fafc" font-weight="600">sessionStart</text>
+      <text x="210" y="84" fill="#94a3b8" font-family="monospace">Date</text>
+
+      <text x="36" y="112" fill="#f8fafc" font-weight="600">sessionEnd</text>
+      <text x="210" y="112" fill="#94a3b8" font-family="monospace">Date</text>
+
+      <text x="36" y="140" fill="#f8fafc" font-weight="600">status</text>
+      <text x="210" y="140" fill="#fcd34d" font-family="monospace">'active'|'completed'</text>
+
+      <text x="36" y="168" fill="#f8fafc" font-weight="600">deviceInformation</text>
+      <text x="210" y="168" fill="#94a3b8" font-family="monospace">Object (OS, Browser)</text>
+
+      <text x="36" y="196" fill="#64748b" font-weight="500">ipAddress</text>
+      <text x="210" y="196" fill="#64748b" font-family="monospace">String</text>
+    </g>
+  </g>
+
+  <!-- ==================== ENTITAS 3: STUDENT_PROGRESS ==================== -->
+  <g transform="translate(580, 140)" filter="url(#cardShadow)">
+    <rect width="450" height="340" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <rect width="450" height="46" rx="14" fill="url(#gradProgress)"/>
+    <rect y="36" width="450" height="10" fill="#047857"/>
+    <text x="18" y="29" fill="#ffffff" font-size="14" font-weight="800" letter-spacing="0.5">📈 STUDENT_PROGRESS</text>
+    <text x="320" y="28" fill="#d1fae5" font-size="10.5" font-weight="600">Agregat Pembelajaran</text>
+
+    <g transform="translate(18, 70)" font-size="11.5">
+      <rect x="0" y="-12" width="26" height="16" fill="#3b82f6" rx="4"/>
+      <text x="4" y="0" fill="#ffffff" font-size="9" font-weight="800">PK</text>
+      <text x="36" y="0" fill="#f8fafc" font-weight="700">_id</text>
+      <text x="250" y="0" fill="#94a3b8" font-family="monospace">ObjectId</text>
+
+      <rect x="0" y="16" width="26" height="16" fill="#f59e0b" rx="4"/>
+      <text x="5" y="28" fill="#ffffff" font-size="9" font-weight="800">FK</text>
+      <text x="36" y="28" fill="#38bdf8" font-weight="700">nis</text>
+      <text x="250" y="28" fill="#94a3b8" font-family="monospace">String (Ref: Users, Unique)</text>
+
+      <rect x="0" y="44" width="26" height="16" fill="#f59e0b" rx="4"/>
+      <text x="5" y="56" fill="#ffffff" font-size="9" font-weight="800">FK</text>
+      <text x="36" y="56" fill="#a5b4fc" font-weight="700">activeSessionId</text>
+      <text x="250" y="56" fill="#94a3b8" font-family="monospace">String (Ref: Sessions)</text>
+
+      <text x="36" y="84" fill="#f8fafc" font-weight="600">currentStage</text>
+      <text x="250" y="84" fill="#fcd34d" font-family="monospace">'pre'|'lab'|'lkpd'|'post'|'done'</text>
+
+      <text x="36" y="112" fill="#f8fafc" font-weight="600">preTestScore</text>
+      <text x="250" y="112" fill="#34d399" font-family="monospace">Number (0 - 100)</text>
+
+      <text x="36" y="140" fill="#f8fafc" font-weight="600">postTestScore</text>
+      <text x="250" y="140" fill="#34d399" font-family="monospace">Number (0 - 100)</text>
+
+      <text x="36" y="168" fill="#f8fafc" font-weight="600">lkpdScore</text>
+      <text x="250" y="168" fill="#34d399" font-family="monospace">Number (0 - 100)</text>
+
+      <text x="36" y="196" fill="#6ee7b7" font-weight="700">nGain (Hake Normalized Gain)</text>
+      <text x="250" y="196" fill="#6ee7b7" font-family="monospace">Number (Formula Hake)</text>
+
+      <text x="36" y="224" fill="#f8fafc" font-weight="600">completionStatus</text>
+      <text x="250" y="224" fill="#fcd34d" font-family="monospace">'not-started'|'completed'</text>
+
+      <text x="36" y="252" fill="#64748b" font-weight="500">completedAt</text>
+      <text x="250" y="252" fill="#64748b" font-family="monospace">Date</text>
+    </g>
+  </g>
+
+  <!-- ==================== ENTITAS 4: TEST_RESULTS ==================== -->
+  <g transform="translate(580, 510)" filter="url(#cardShadow)">
+    <rect width="450" height="290" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <rect width="450" height="46" rx="14" fill="url(#gradTests)"/>
+    <rect y="36" width="450" height="10" fill="#6d28d9"/>
+    <text x="18" y="29" fill="#ffffff" font-size="14" font-weight="800" letter-spacing="0.5">📝 TEST_RESULTS</text>
+    <text x="290" y="28" fill="#ede9fe" font-size="10.5" font-weight="600">Pre-Test &amp; Post-Test</text>
+
+    <g transform="translate(18, 70)" font-size="11.5">
+      <rect x="0" y="-12" width="26" height="16" fill="#3b82f6" rx="4"/>
+      <text x="4" y="0" fill="#ffffff" font-size="9" font-weight="800">PK</text>
+      <text x="36" y="0" fill="#f8fafc" font-weight="700">_id</text>
+      <text x="250" y="0" fill="#94a3b8" font-family="monospace">ObjectId</text>
+
+      <rect x="0" y="16" width="26" height="16" fill="#10b981" rx="4"/>
+      <text x="4" y="28" fill="#ffffff" font-size="9" font-weight="800">UK</text>
+      <text x="36" y="28" fill="#c4b5fd" font-weight="700">resultId</text>
+      <text x="250" y="28" fill="#94a3b8" font-family="monospace">String (Index)</text>
+
+      <rect x="0" y="44" width="26" height="16" fill="#f59e0b" rx="4"/>
+      <text x="5" y="56" fill="#ffffff" font-size="9" font-weight="800">FK</text>
+      <text x="36" y="56" fill="#38bdf8" font-weight="700">nis</text>
+      <text x="250" y="56" fill="#94a3b8" font-family="monospace">String (Ref: Users)</text>
+
+      <rect x="0" y="72" width="26" height="16" fill="#f59e0b" rx="4"/>
+      <text x="5" y="84" fill="#ffffff" font-size="9" font-weight="800">FK</text>
+      <text x="36" y="84" fill="#a5b4fc" font-weight="700">sessionId</text>
+      <text x="250" y="84" fill="#94a3b8" font-family="monospace">String (Ref: Sessions)</text>
+
+      <text x="36" y="112" fill="#f8fafc" font-weight="600">testType</text>
+      <text x="250" y="112" fill="#fcd34d" font-family="monospace">'pre-test' | 'post-test'</text>
+
+      <text x="36" y="140" fill="#f8fafc" font-weight="600">answers</text>
+      <text x="250" y="140" fill="#94a3b8" font-family="monospace">Array&lt;{ soalId, jawab, benar }&gt;</text>
+
+      <text x="36" y="168" fill="#a78bfa" font-weight="700">score</text>
+      <text x="250" y="168" fill="#a78bfa" font-family="monospace">Number (Skor 0 - 100)</text>
+
+      <text x="36" y="196" fill="#64748b" font-weight="500">submittedAt</text>
+      <text x="250" y="196" fill="#64748b" font-family="monospace">Date</text>
+    </g>
+  </g>
+
+  <!-- ==================== ENTITAS 5: LAB_ACTIVITIES ==================== -->
+  <g transform="translate(580, 830)" filter="url(#cardShadow)">
+    <rect width="450" height="320" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <rect width="450" height="46" rx="14" fill="url(#gradLab)"/>
+    <rect y="36" width="450" height="10" fill="#d97706"/>
+    <text x="18" y="29" fill="#ffffff" font-size="14" font-weight="800" letter-spacing="0.5">🧪 LAB_ACTIVITIES</text>
+    <text x="280" y="28" fill="#fef3c7" font-size="10.5" font-weight="600">Aktivitas Virtual Lab</text>
+
+    <g transform="translate(18, 70)" font-size="11.5">
+      <rect x="0" y="-12" width="26" height="16" fill="#3b82f6" rx="4"/>
+      <text x="4" y="0" fill="#ffffff" font-size="9" font-weight="800">PK</text>
+      <text x="36" y="0" fill="#f8fafc" font-weight="700">_id</text>
+      <text x="250" y="0" fill="#94a3b8" font-family="monospace">ObjectId</text>
+
+      <rect x="0" y="16" width="26" height="16" fill="#10b981" rx="4"/>
+      <text x="4" y="28" fill="#ffffff" font-size="9" font-weight="800">UK</text>
+      <text x="36" y="28" fill="#fcd34d" font-weight="700">activityId</text>
+      <text x="250" y="28" fill="#94a3b8" font-family="monospace">String (Index)</text>
+
+      <rect x="0" y="44" width="26" height="16" fill="#f59e0b" rx="4"/>
+      <text x="5" y="56" fill="#ffffff" font-size="9" font-weight="800">FK</text>
+      <text x="36" y="56" fill="#38bdf8" font-weight="700">nis</text>
+      <text x="250" y="56" fill="#94a3b8" font-family="monospace">String (Ref: Users)</text>
+
+      <rect x="0" y="72" width="26" height="16" fill="#f59e0b" rx="4"/>
+      <text x="5" y="84" fill="#ffffff" font-size="9" font-weight="800">FK</text>
+      <text x="36" y="84" fill="#a5b4fc" font-weight="700">sessionId</text>
+      <text x="250" y="84" fill="#94a3b8" font-family="monospace">String (Ref: Sessions)</text>
+
+      <text x="36" y="112" fill="#f8fafc" font-weight="600">reagentSequence</text>
+      <text x="250" y="112" fill="#94a3b8" font-family="monospace">Array&lt;{ reagen, pH, urutan }&gt;</text>
+
+      <text x="36" y="140" fill="#f8fafc" font-weight="600">totalReagen</text>
+      <text x="250" y="140" fill="#fbbf24" font-family="monospace">Number (1 - 3 Reagen)</text>
+
+      <text x="36" y="168" fill="#f59e0b" font-weight="700">simulatedPH</text>
+      <text x="250" y="168" fill="#f59e0b" font-family="monospace">Number (Nilai Campuran)</text>
+
+      <text x="36" y="196" fill="#f8fafc" font-weight="600">litmusTest</text>
+      <text x="250" y="196" fill="#94a3b8" font-family="monospace">Object (Warna M &amp; B, Prediksi)</text>
+
+      <text x="36" y="224" fill="#f8fafc" font-weight="600">organResponses</text>
+      <text x="250" y="224" fill="#94a3b8" font-family="monospace">Object (Gigi, Lambung, Ginjal)</text>
+
+      <text x="36" y="252" fill="#64748b" font-weight="500">completedAt</text>
+      <text x="250" y="252" fill="#64748b" font-family="monospace">Date</text>
+    </g>
+  </g>
+
+  <!-- ==================== ENTITAS 6: LKPDS ==================== -->
+  <g transform="translate(1200, 140)" filter="url(#cardShadow)">
+    <rect width="440" height="340" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <rect width="440" height="46" rx="14" fill="url(#gradLKPD)"/>
+    <rect y="36" width="440" height="10" fill="#0e7490"/>
+    <text x="18" y="29" fill="#ffffff" font-size="14" font-weight="800" letter-spacing="0.5">📋 LKPDS</text>
+    <text x="280" y="28" fill="#cffafe" font-size="10.5" font-weight="600">Lembar Kerja Siswa</text>
+
+    <g transform="translate(18, 70)" font-size="11.5">
+      <rect x="0" y="-12" width="26" height="16" fill="#3b82f6" rx="4"/>
+      <text x="4" y="0" fill="#ffffff" font-size="9" font-weight="800">PK</text>
+      <text x="36" y="0" fill="#f8fafc" font-weight="700">_id</text>
+      <text x="240" y="0" fill="#94a3b8" font-family="monospace">ObjectId</text>
+
+      <rect x="0" y="16" width="26" height="16" fill="#10b981" rx="4"/>
+      <text x="4" y="28" fill="#ffffff" font-size="9" font-weight="800">UK</text>
+      <text x="36" y="28" fill="#67e8f9" font-weight="700">lkpdId</text>
+      <text x="240" y="28" fill="#94a3b8" font-family="monospace">String (Index)</text>
+
+      <rect x="0" y="44" width="26" height="16" fill="#f59e0b" rx="4"/>
+      <text x="5" y="56" fill="#ffffff" font-size="9" font-weight="800">FK</text>
+      <text x="36" y="56" fill="#38bdf8" font-weight="700">nis</text>
+      <text x="240" y="56" fill="#94a3b8" font-family="monospace">String (Ref: Users)</text>
+
+      <rect x="0" y="72" width="26" height="16" fill="#f59e0b" rx="4"/>
+      <text x="5" y="84" fill="#ffffff" font-size="9" font-weight="800">FK</text>
+      <text x="36" y="84" fill="#a5b4fc" font-weight="700">sessionId</text>
+      <text x="240" y="84" fill="#94a3b8" font-family="monospace">String (Ref: Sessions)</text>
+
+      <text x="36" y="112" fill="#f8fafc" font-weight="600">namaKelompok</text>
+      <text x="240" y="112" fill="#94a3b8" font-family="monospace">String</text>
+
+      <text x="36" y="140" fill="#f8fafc" font-weight="600">observationData</text>
+      <text x="240" y="140" fill="#94a3b8" font-family="monospace">Array&lt;Tabel Observasi&gt;</text>
+
+      <text x="36" y="168" fill="#f8fafc" font-weight="600">reflectionAnswers</text>
+      <text x="240" y="168" fill="#94a3b8" font-family="monospace">Array&lt;Refleksi Sikap&gt;</text>
+
+      <text x="36" y="196" fill="#22d3ee" font-weight="700">teacherScore</text>
+      <text x="240" y="196" fill="#22d3ee" font-family="monospace">Number (Skor Guru 0-100)</text>
+
+      <text x="36" y="224" fill="#f8fafc" font-weight="600">teacherFeedback</text>
+      <text x="240" y="224" fill="#94a3b8" font-family="monospace">String (Catatan Guru)</text>
+
+      <text x="36" y="252" fill="#64748b" font-weight="500">submissionStatus</text>
+      <text x="240" y="252" fill="#fcd34d" font-family="monospace">'submitted' | 'graded'</text>
+    </g>
+  </g>
+
+  <!-- ==================== ENTITAS 7: GESTURE_TEST_RESULTS ==================== -->
+  <g transform="translate(1200, 510)" filter="url(#cardShadow)">
+    <rect width="440" height="300" rx="14" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+    <rect width="440" height="46" rx="14" fill="url(#gradGesture)"/>
+    <rect y="36" width="440" height="10" fill="#be185d"/>
+    <text x="18" y="29" fill="#ffffff" font-size="14" font-weight="800" letter-spacing="0.5">🖐️ GESTURE_TEST_RESULTS</text>
+    <text x="300" y="28" fill="#fce7f3" font-size="10.5" font-weight="600">Evaluasi MediaPipe</text>
+
+    <g transform="translate(18, 70)" font-size="11.5">
+      <rect x="0" y="-12" width="26" height="16" fill="#3b82f6" rx="4"/>
+      <text x="4" y="0" fill="#ffffff" font-size="9" font-weight="800">PK</text>
+      <text x="36" y="0" fill="#f8fafc" font-weight="700">_id</text>
+      <text x="240" y="0" fill="#94a3b8" font-family="monospace">ObjectId</text>
+
+      <rect x="0" y="16" width="26" height="16" fill="#10b981" rx="4"/>
+      <text x="4" y="28" fill="#ffffff" font-size="9" font-weight="800">UK</text>
+      <text x="36" y="28" fill="#f472b6" font-weight="700">testId</text>
+      <text x="240" y="28" fill="#94a3b8" font-family="monospace">String (Index)</text>
+
+      <rect x="0" y="44" width="26" height="16" fill="#f59e0b" rx="4"/>
+      <text x="5" y="56" fill="#ffffff" font-size="9" font-weight="800">FK</text>
+      <text x="36" y="56" fill="#38bdf8" font-weight="700">nis</text>
+      <text x="240" y="56" fill="#94a3b8" font-family="monospace">String (Ref: Users)</text>
+
+      <rect x="0" y="72" width="26" height="16" fill="#f59e0b" rx="4"/>
+      <text x="5" y="84" fill="#ffffff" font-size="9" font-weight="800">FK</text>
+      <text x="36" y="84" fill="#a5b4fc" font-weight="700">sessionId</text>
+      <text x="240" y="84" fill="#94a3b8" font-family="monospace">String (Ref: Sessions)</text>
+
+      <text x="36" y="112" fill="#f8fafc" font-weight="600">gestureType</text>
+      <text x="240" y="112" fill="#fcd34d" font-family="monospace">'Pointing'|'Thumb_Up'|'Peace'|'Fist'</text>
+
+      <text x="36" y="140" fill="#f8fafc" font-weight="600">confidenceScore</text>
+      <text x="240" y="140" fill="#34d399" font-family="monospace">Number (0.00 - 1.00)</text>
+
+      <text x="36" y="168" fill="#f8fafc" font-weight="600">responseTimeMs</text>
+      <text x="240" y="168" fill="#fbbf24" font-family="monospace">Number (Latensi ms)</text>
+
+      <text x="36" y="196" fill="#f8fafc" font-weight="600">isCorrect</text>
+      <text x="240" y="196" fill="#38bdf8" font-family="monospace">Boolean</text>
+
+      <text x="36" y="224" fill="#64748b" font-weight="500">timestamp</text>
+      <text x="240" y="224" fill="#64748b" font-family="monospace">Date</text>
+    </g>
+  </g>
+
+  <!-- Footer Catatan Akademik -->
+  <g transform="translate(60, 1165)">
+    <text x="0" y="0" fill="#64748b" font-size="11" font-weight="500">
+      * Database: MongoDB Single Source of Truth • Relasi terhubung melalui Primary Key (_id) dan Foreign Key (nis, sessionId). Kompatibel untuk Ekspor CSV Skripsi.
+    </text>
+  </g>
+</svg>
+

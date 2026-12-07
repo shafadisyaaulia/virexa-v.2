@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   RefreshCcw,
   FlaskConical,
+  Database,
   Search,
 } from "lucide-react";
 
@@ -56,12 +57,24 @@ export default function AdminDashboard() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [updatingId, setUpdatingId] = useState("");
+  const [systemHealth, setSystemHealth] = useState<any>(null);
+
+  const fetchHealth = async () => {
+    try {
+      const res = await fetch("/api/admin/health", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setSystemHealth(data);
+      }
+    } catch { }
+  };
 
   const fetchData = async () => {
     setLoading(true);
     setError("");
 
     try {
+      fetchHealth();
       const res = await fetch("/api/admin/users", { cache: "no-store" });
       const data = await res.json();
 
@@ -150,12 +163,23 @@ export default function AdminDashboard() {
             Portal Admin
           </span>
         </div>
-        <button
-          onClick={fetchData}
-          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 px-3 py-2 rounded-xl hover:bg-slate-50"
-        >
-          <RefreshCcw className="w-3.5 h-3.5" /> Segarkan Data
-        </button>
+        <div className="flex items-center gap-2">
+          <a
+            href="/erd.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-xl hover:bg-indigo-100 transition-colors shadow-sm"
+            title="Buka dan Unduh Gambar Diagram ERD Sistem (PNG / SVG)"
+          >
+            <Database className="w-3.5 h-3.5 text-indigo-600" /> Unduh Diagram ERD
+          </a>
+          <button
+            onClick={fetchData}
+            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 px-3 py-2 rounded-xl hover:bg-slate-50"
+          >
+            <RefreshCcw className="w-3.5 h-3.5" /> Segarkan Data
+          </button>
+        </div>
       </header>
 
       <section className="max-w-7xl mx-auto px-4 md:px-8 py-8 space-y-8">
@@ -174,6 +198,37 @@ export default function AdminDashboard() {
           <StatCard icon={<UserCheck className="w-5 h-5" />} color="emerald" title="Guru Aktif" value={payload?.stats.activeTeachers ?? 0} />
           <StatCard icon={<Clock3 className="w-5 h-5" />} color="amber" title="Guru Menunggu Approval" value={payload?.stats.pendingTeachers ?? 0} />
         </div>
+
+        {/* PEMANTAUAN KESEHATAN SISTEM & MONGODB */}
+        {systemHealth && (
+          <div className="bg-gradient-to-r from-slate-900 to-indigo-950 text-white rounded-2xl p-5 border border-indigo-900/60 shadow-lg flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className={`w-3.5 h-3.5 rounded-full ${systemHealth.status === "HEALTHY" ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
+              <div>
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">Database Single Source of Truth</h3>
+                <p className="text-sm font-bold text-white flex items-center gap-2">
+                  <span>MongoDB Atlas:</span>
+                  <span className="text-emerald-400">{systemHealth.database.status} (Ping: {systemHealth.responseTimeMs}ms)</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-300">
+              <div className="bg-white/10 px-3 py-1.5 rounded-xl border border-white/10">
+                <span>Collections: </span>
+                <strong className="text-white">{systemHealth.database.collections.students} Siswa • {systemHealth.database.collections.labActivities} Lab</strong>
+              </div>
+              <div className="bg-white/10 px-3 py-1.5 rounded-xl border border-white/10">
+                <span>Server Uptime: </span>
+                <strong className="text-white">{Math.floor(systemHealth.server.uptimeSeconds / 60)} menit</strong>
+              </div>
+              <div className="bg-white/10 px-3 py-1.5 rounded-xl border border-white/10">
+                <span>RAM Node.js: </span>
+                <strong className="text-white">{systemHealth.server.memoryUsage.heapUsedMB} MB</strong>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
@@ -262,13 +317,12 @@ export default function AdminDashboard() {
                     <td className="px-6 py-4 capitalize">{user.role}</td>
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          user.status === "active"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : user.status === "pending"
-                              ? "bg-amber-50 text-amber-700"
-                              : "bg-rose-50 text-rose-700"
-                        }`}
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.status === "active"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : user.status === "pending"
+                            ? "bg-amber-50 text-amber-700"
+                            : "bg-rose-50 text-rose-700"
+                          }`}
                       >
                         {user.status}
                       </span>

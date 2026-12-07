@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIREXA — Unduh Diagram ERD (Entity Relationship Diagram)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #0b1329;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .badge {
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      color: white;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .title-area h1 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .title-area p {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      border: none;
+    }
+    .btn-png {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+    .btn-png:hover {
+      background: linear-gradient(135deg, #059669, #047857);
+      transform: translateY(-1px);
+    }
+    .btn-svg {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: white;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+    .btn-svg:hover {
+      background: linear-gradient(135deg, #4f46e5, #4338ca);
+      transform: translateY(-1px);
+    }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+    main {
+      flex: 1;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .diagram-container {
+      width: 100%;
+      max-width: 1600px;
+      background: #090d16;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .diagram-container img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12px;
+      color: #64748b;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="badge">DATABASE ERD</span>
+      <div class="title-area">
+        <h1>Diagram ERD Sistem VIREXA (Skripsi S1)</h1>
+        <p>7 Entitas MongoDB • Relasi Cardinality 1:N • Standard Skripsi & Publikasi</p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <!-- Tombol Download Langsung Gambar PNG High Resolution -->
+      <button id="btnDownloadPNG" class="btn btn-png">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>Download Gambar PNG (HD)</span>
+      </button>
+
+      <!-- Tombol Download Gambar SVG Vektor Lossless -->
+      <a href="/virexa_erd_diagram.svg" download="virexa_erd_diagram.svg" class="btn btn-svg">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>Download Vektor SVG</span>
+      </a>
+
+      <!-- Kembali ke Virtual Lab -->
+      <a href="/student/virtual-lab" class="btn btn-outline">
+        <span>← Kembali ke Lab</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <div class="diagram-container">
+      <img id="erdSvgImage" src="/virexa_erd_diagram.svg" alt="Diagram ERD VIREXA MongoDB Schema" />
+    </div>
+  </main>
+
+  <footer>
+    VIREXA — Virtual Interactive Reaction Experiment Laboratory • Skripsi Program Studi Pendidikan IPA
+  </footer>
+
+  <script>
+    // Konversi SVG ke PNG Resolusi Tinggi (300 DPI - 3400 x 2400 px) saat tombol diklik
+    document.getElementById('btnDownloadPNG').addEventListener('click', function() {
+      const btn = this;
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<span>Membuat Gambar PNG...</span>';
+      btn.disabled = true;
+
+      fetch('/virexa_erd_diagram.svg')
+        .then(response => response.text())
+        .then(svgText => {
+          const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+          const URL = window.URL || window.webkitURL || window;
+          const blobURL = URL.createObjectURL(svgBlob);
+          const image = new Image();
+
+          image.onload = function() {
+            const canvas = document.createElement('canvas');
+            // Resolusi tinggi 2x (3400 x 2400) untuk kualitas tajam saat dicetak di Bab 3 skripsi
+            canvas.width = 3400;
+            canvas.height = 2400;
+            const ctx = canvas.getContext('2d');
+            
+            // Background gelap premium
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+            canvas.toBlob(function(pngBlob) {
+              const pngURL = URL.createObjectURL(pngBlob);
+              const downloadLink = document.createElement('a');
+              downloadLink.href = pngURL;
+              downloadLink.download = 'virexa_erd_diagram.png';
+              document.body.appendChild(downloadLink);
+              downloadLink.click();
+              document.body.removeChild(downloadLink);
+              
+              URL.revokeObjectURL(blobURL);
+              URL.revokeObjectURL(pngURL);
+              btn.innerHTML = originalText;
+              btn.disabled = false;
+            }, 'image/png');
+          };
+
+          image.src = blobURL;
+        })
+        .catch(err => {
+          alert('Gagal mengonversi gambar: ' + err.message);
+          btn.innerHTML = originalText;
+          btn.disabled = false;
+        });
+    });
+  </script>
+</body>
+</html>
+

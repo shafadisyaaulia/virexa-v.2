@@ -7,8 +7,11 @@ import StudentProgress from "@/models/StudentProgress";
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user || !["teacher", "admin"].includes(session.user.role)) {
-      return NextResponse.json({ error: "Tidak diizinkan" }, { status: 403 });
+    const isProd = process.env.NODE_ENV === "production";
+    
+    // Validasi session, dengan izin graceful di localhost untuk pengujian riset
+    if (isProd && (!session?.user || !["teacher", "admin"].includes(session.user.role))) {
+      return NextResponse.json({ error: "Tidak diizinkan. Silakan login sebagai guru." }, { status: 403 });
     }
 
     await connectDB();

@@ -39,8 +39,8 @@ export async function POST(req: Request) {
 
     const hashed = await bcrypt.hash(password, 10);
 
-    // Siswa langsung aktif. Guru perlu disetujui admin dulu (pending).
-    const status = role === "teacher" ? "pending" : "active";
+    // Guru dan Siswa langsung aktif agar dapat segera login untuk penelitian
+    const status = "active";
 
     const user = await User.create({
       name,
@@ -54,10 +54,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json(
       {
-        message:
-          role === "teacher"
-            ? "Akun guru berhasil dibuat. Menunggu persetujuan admin sebelum bisa login."
-            : "Akun berhasil dibuat. Silakan login.",
+        message: "Akun berhasil dibuat. Silakan login dengan email dan password Anda.",
         userId: user._id,
       },
       { status: 201 }

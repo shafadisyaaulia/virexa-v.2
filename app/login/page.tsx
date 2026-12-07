@@ -52,10 +52,10 @@ export default function LoginPage() {
       <div className="w-full max-w-md rounded-xl2 bg-white p-8 shadow-sm">
         {/* Menggunakan Logo Baru VIREXA */}
         <Link href="/" className="flex items-center justify-center gap-2">
-          <img 
-            src="/images/virexa-logo.png" 
-            alt="VIREXA Logo" 
-            className="h-12 w-auto object-contain" 
+          <img
+            src="/images/virexa-logo.png"
+            alt="VIREXA Logo"
+            className="h-12 w-auto object-contain"
           />
         </Link>
 
@@ -103,7 +103,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-virexa-blue py-2.5 font-semibold text-white transition hover:bg-virexa-blue-dark disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-virexa-blue py-2.5 font-semibold text-white transition hover:bg-virexa-blue-dark disabled:opacity-60 shadow-md shadow-indigo-100"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             Masuk

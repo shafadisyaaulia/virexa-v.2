@@ -79,24 +79,80 @@ const DAFTAR_SOAL: Soal[] = [
 
 export default function PreTestPage() {
   const router = useRouter();
-  const [studentInfo, setStudentInfo] = useState<{ namaKelompok: string; nis: string; kelas: string } | null>(null);
+  const [studentInfo, setStudentInfo] = useState<{ namaKelompok?: string; nama?: string; nis: string; kelas?: string } | null>(null);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [jawabanSiswa, setJawabanSiswa] = useState<Record<number, number>>({});
   const [loading, setLoading] = useState(false);
   const [testSelesai, setTestSelesai] = useState(false);
   const [skorAkhir, setSkorAkhir] = useState(0);
+  const [sudahPernahTes, setSudahPernahTes] = useState(false);
+  const [stepStatus, setStepStatus] = useState({
+    identity: false,
+    preTest: false,
+    virtualLab: false,
+    jurnalRefleksi: false,
+    postTest: false,
+  });
 
   useEffect(() => {
     const session = localStorage.getItem("virexa_student_session");
     if (session) {
-      setStudentInfo(JSON.parse(session));
+      const parsed = JSON.parse(session);
+      setStudentInfo(parsed);
+
+      const hasPre = parsed.skorPretest !== undefined || parsed.preTestScore !== undefined;
+      if (hasPre) {
+        const score = parsed.skorPretest ?? parsed.preTestScore;
+        setSkorAkhir(score);
+        setTestSelesai(true);
+        setSudahPernahTes(true);
+      }
+
+      setStepStatus({
+        identity: Boolean(parsed.nis && (parsed.nama || parsed.namaKelompok)),
+        preTest: hasPre,
+        virtualLab: Boolean(parsed.labSelesai || parsed.virtualLabCompleted),
+        jurnalRefleksi: Boolean(parsed.jurnalRefleksiSelesai || parsed.lkpdSubmitted),
+        postTest: parsed.skorPosttest !== undefined || parsed.postTestScore !== undefined,
+      });
+
+      // Sinkronisasi data akurat dari MongoDB server
+      if (parsed.nis) {
+        fetch(`/api/student/session?nis=${parsed.nis}`)
+          .then((res) => res.json())
+          .then((data) => {
+            if (data?.progress) {
+              const p = data.progress;
+              const serverPre = p.preTestScore;
+              if (serverPre !== undefined) {
+                setSkorAkhir(serverPre);
+                setTestSelesai(true);
+                setSudahPernahTes(true);
+                setStepStatus((prev) => ({
+                  ...prev,
+                  identity: true,
+                  preTest: true,
+                  virtualLab: Boolean(p.virtualLabCompleted),
+                  jurnalRefleksi: Boolean(p.lkpdScore !== undefined),
+                  postTest: p.postTestScore !== undefined,
+                }));
+                localStorage.setItem("virexa_student_session", JSON.stringify({
+                  ...parsed,
+                  skorPretest: serverPre,
+                  preTestScore: serverPre,
+                }));
+              }
+            }
+          })
+          .catch((err) => console.warn("Sync pre-test session error:", err));
+      }
     } else {
       router.push("/student/identity");
     }
   }, [router]);
 
   const handlePilihOpsi = (soalId: number, opsiIdx: number) => {
-    if (testSelesai) return;
+    if (testSelesai || sudahPernahTes) return;
     setJawabanSiswa((prev) => ({ ...prev, [soalId]: opsiIdx }));
   };
 
@@ -117,7 +173,7 @@ export default function PreTestPage() {
   };
 
   const handleSubmit = async () => {
-    if (Object.keys(jawabanSiswa).length < DAFTAR_SOAL.length) return;
+    if (Object.keys(jawabanSiswa).length < DAFTAR_SOAL.length || sudahPernahTes || testSelesai) return;
 
     setLoading(true);
     let jumlahBenar = 0;
@@ -129,6 +185,8 @@ export default function PreTestPage() {
 
     const skor = Math.round((jumlahBenar / DAFTAR_SOAL.length) * 100);
     setSkorAkhir(skor);
+    setSudahPernahTes(true);
+    setStepStatus((prev) => ({ ...prev, preTest: true }));
 
     try {
       const session = localStorage.getItem("virexa_student_session");
@@ -137,6 +195,7 @@ export default function PreTestPage() {
         localStorage.setItem("virexa_student_session", JSON.stringify({
           ...parsed,
           skorPretest: skor,
+          preTestScore: skor,
         }));
       }
 
@@ -182,7 +241,7 @@ export default function PreTestPage() {
       {/* Layout Utama */}
       <div className="flex flex-1 relative overflow-hidden">
         
-        {/* ================= LEFT SIDEBAR (STRUKTUR 6 LANGKAH SINKRON) ================= */}
+        {/* ================= LEFT SIDEBAR (5 LANGKAH DENGAN INDIKATOR CENTANG DATABASE) ================= */}
         <nav className="h-full flex flex-col pt-6 pb-4 bg-white/70 backdrop-blur-md border-r border-slate-200/60 w-64 hidden md:flex shrink-0 z-20 justify-between">
           <div className="space-y-6">
             <div className="px-4">
@@ -195,46 +254,64 @@ export default function PreTestPage() {
               </div>
             </div>
 
-            {/* Navigasi List Menu Langkah 1 - 6 */}
+            {/* Navigasi List Menu Langkah 1 - 5 */}
             <div className="space-y-1.5 px-3">
               {/* 1. Identitas */}
-              <button onClick={() => router.push("/student/identity")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
-                <User className="h-4 w-4 text-slate-400" />
-                <span className="text-xs tracking-wider">1. Identitas</span>
+              <button onClick={() => router.push("/student/identity")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
+                <div className="flex items-center gap-3">
+                  <User className="h-4 w-4 text-slate-400" />
+                  <span className="text-xs tracking-wider">1. Identitas</span>
+                </div>
+                {stepStatus.identity && (
+                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
+                )}
               </button>
 
-              {/* 2. Pre-Test (SESI AKTIF BERGRADASI DAN BERAKSEN SEPERTI IDENTITAS) */}
+              {/* 2. Pre-Test (SESI AKTIF) */}
               <div className="relative overflow-hidden bg-gradient-to-r from-[#E8E5FF] to-[#DCD7FF] text-[#3B368A] font-extrabold rounded-xl px-4 py-3 flex items-center justify-between border border-[#C9BFFF] shadow-md shadow-[#3B368A]/5 transition-all cursor-default">
                 <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#3B368A]" />
                 <div className="flex items-center gap-3 pl-1">
                   <HelpCircle className="h-4 w-4 text-[#3B368A] stroke-[2.5]" />
                   <span className="text-xs tracking-wider">2. Pre-Test</span>
                 </div>
-                <Sparkles className="h-3.5 w-3.5 text-[#3B368A] animate-[pulse_2s_infinite]" />
+                {stepStatus.preTest ? (
+                  <span className="w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[11px] flex items-center justify-center shadow-sm">✓</span>
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5 text-[#3B368A] animate-[pulse_2s_infinite]" />
+                )}
               </div>
 
-              {/* 3. Materials */}
-              <button onClick={() => router.push("/student/materials")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
-                <BookOpen className="h-4 w-4 text-slate-400" />
-                <span className="text-xs tracking-wider">3. Materials</span>
+              {/* 3. Virtual Lab */}
+              <button onClick={() => router.push("/student/virtual-lab")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
+                <div className="flex items-center gap-3">
+                  <FlaskConical className="h-4 w-4 text-slate-400" />
+                  <span className="text-xs tracking-wider">3. Virtual Lab</span>
+                </div>
+                {stepStatus.virtualLab && (
+                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
+                )}
               </button>
 
-              {/* 4. Virtual Lab */}
-              <button onClick={() => router.push("/student/virtual-lab")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
-                <FlaskConical className="h-4 w-4 text-slate-400" />
-                <span className="text-xs tracking-wider">4. Virtual Lab</span>
+              {/* 4. Jurnal Refleksi */}
+              <button onClick={() => router.push("/student/jurnal-refleksi")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
+                <div className="flex items-center gap-3">
+                  <Heart className="h-4 w-4 text-slate-400" />
+                  <span className="text-xs tracking-wider">4. Jurnal Refleksi</span>
+                </div>
+                {stepStatus.jurnalRefleksi && (
+                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
+                )}
               </button>
 
-              {/* 5. Jurnal Refleksi */}
-              <button onClick={() => router.push("/student/jurnal-refleksi")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
-                <Heart className="h-4 w-4 text-slate-400" />
-                <span className="text-xs tracking-wider">5. Jurnal Refleksi</span>
-              </button>
-
-              {/* 6. Post-Test */}
-              <button onClick={() => router.push("/student/post-test")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold">
-                <Award className="h-4 w-4 text-slate-400" />
-                <span className="text-xs tracking-wider">6. Post-Test</span>
+              {/* 5. Post-Test */}
+              <button onClick={() => router.push("/student/post-test")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
+                <div className="flex items-center gap-3">
+                  <Award className="h-4 w-4 text-slate-400" />
+                  <span className="text-xs tracking-wider">5. Post-Test</span>
+                </div>
+                {stepStatus.postTest && (
+                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
+                )}
               </button>
             </div>
           </div>
@@ -251,26 +328,40 @@ export default function PreTestPage() {
         <main className="flex-1 h-full overflow-y-auto p-6 md:p-10 flex flex-col items-center justify-start z-10 custom-scrollbar">
           
           {testSelesai ? (
-            /* LAYER TAMPILAN JIKA KUIS SELESAI */
+            /* LAYER TAMPILAN JIKA KUIS SELESAI / TERKUNCI (HANYA 1X PENGISIAN) */
             <div className="w-full max-w-2xl bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-6 my-auto shadow-xl shadow-slate-200/50">
               <div className="inline-flex rounded-full bg-[#E2F9F3] p-4 border border-[#a6edd8] mb-2">
                 <CheckCircle2 className="h-12 w-12 text-[#1D7A64]" />
               </div>
-              <h2 className="font-display text-2xl font-extrabold text-[#3B368A]">Hasil Pre-Test Berhasil Disimpan!</h2>
+              <h2 className="font-display text-2xl font-extrabold text-[#3B368A]">
+                {sudahPernahTes ? "Pre-Test Telah Diselesaikan (Terkunci 1x)" : "Hasil Pre-Test Berhasil Disimpan!"}
+              </h2>
+              <p className="text-xs text-slate-500 font-medium max-w-md mx-auto leading-relaxed">
+                Jawaban dan skor Anda telah tersimpan secara permanen di database penelitian VIREXA. Sesuai metodologi penelitian, tes diagnostik ini hanya dapat diisi satu kali untuk menjaga validitas data.
+              </p>
               <div className="max-w-sm mx-auto bg-slate-50 border border-slate-200 rounded-2xl p-6 text-left space-y-3 shadow-sm">
                 <div className="flex justify-between border-b border-slate-200/60 pb-2 text-xs">
-                  <span className="text-slate-500 font-bold uppercase">Kelompok:</span>
-                  <span className="text-slate-800 font-extrabold">{studentInfo?.namaKelompok || "Sains"}</span>
+                  <span className="text-slate-500 font-bold uppercase">Nama / Kelompok:</span>
+                  <span className="text-slate-800 font-extrabold">{studentInfo?.namaKelompok || studentInfo?.nama || "Sains"}</span>
                 </div>
                 <div className="flex justify-between border-b border-slate-200/60 pb-2 text-xs">
                   <span className="text-slate-500 font-bold uppercase">Skor Diagnostik:</span>
-                  <span className="text-[#3B368A] font-black">{skorAkhir} / 100 Pt</span>
+                  <span className="text-[#3B368A] font-black text-sm">{skorAkhir} / 100 Pt</span>
+                </div>
+                <div className="flex justify-between pt-1 text-xs items-center">
+                  <span className="text-slate-500 font-bold uppercase">Status Database:</span>
+                  <span className="text-emerald-700 font-black text-[11px] flex items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    Tersimpan Permanen (1x)
+                  </span>
                 </div>
               </div>
-              <button onClick={() => router.push("/student/materials")} className="group inline-flex items-center justify-center gap-2 rounded-xl bg-[#3B368A] hover:bg-[#2A2663] px-8 py-3.5 text-xs font-bold uppercase text-white shadow-md transition-all">
-                Lanjut ke Langkah 3 (Materi)
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </button>
+              <div className="pt-2">
+                <button onClick={() => router.push("/student/virtual-lab")} className="group inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 px-8 py-3.5 text-xs font-bold uppercase text-white shadow-lg shadow-indigo-200 transition-all">
+                  <span>Lanjut ke Langkah 3: Virtual Lab</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </button>
+              </div>
             </div>
           ) : (
             /* LAYER TAMPILAN LEMBAR KERJA KUIS */

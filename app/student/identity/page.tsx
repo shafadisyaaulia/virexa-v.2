@@ -49,6 +49,13 @@ export default function IdentityPage() {
 
   const [loading, setLoading] = useState(false);
   const [hasSession, setHasSession] = useState(false);
+  const [stepStatus, setStepStatus] = useState({
+    identity: false,
+    preTest: false,
+    virtualLab: false,
+    jurnalRefleksi: false,
+    postTest: false,
+  });
 
   useEffect(() => {
     const session = localStorage.getItem("virexa_student_session");
@@ -62,6 +69,32 @@ export default function IdentityPage() {
         sekolah: parsed.sekolah || "",
         kelas: parsed.kelas || "",
       });
+
+      setStepStatus({
+        identity: Boolean(parsed.nis && (parsed.nama || parsed.namaKelompok)),
+        preTest: parsed.skorPretest !== undefined || parsed.preTestScore !== undefined,
+        virtualLab: Boolean(parsed.labSelesai || parsed.virtualLabCompleted),
+        jurnalRefleksi: Boolean(parsed.jurnalRefleksiSelesai || parsed.lkpdSubmitted),
+        postTest: parsed.skorPosttest !== undefined || parsed.postTestScore !== undefined,
+      });
+
+      if (parsed.nis) {
+        fetch(`/api/student/session?nis=${parsed.nis}`)
+          .then((res) => res.json())
+          .then((data) => {
+            if (data?.progress) {
+              const p = data.progress;
+              setStepStatus({
+                identity: true,
+                preTest: p.preTestScore !== undefined,
+                virtualLab: Boolean(p.virtualLabCompleted),
+                jurnalRefleksi: Boolean(p.lkpdScore !== undefined),
+                postTest: p.postTestScore !== undefined,
+              });
+            }
+          })
+          .catch((err) => console.warn("Sync session error:", err));
+      }
     }
   }, []);
 
@@ -83,10 +116,41 @@ export default function IdentityPage() {
     setLoading(true);
 
     try {
-      localStorage.setItem("virexa_student_session", JSON.stringify({
+      const activeSessionId = `SESS_${formData.nis}_${Date.now()}`;
+      const sessionPayload = {
         ...formData,
-        timestamp: new Date().toISOString()
-      }));
+        nama: formData.namaKelompok,
+        sessionId: activeSessionId,
+        timestamp: new Date().toISOString(),
+      };
+      
+      localStorage.setItem("virexa_student_session", JSON.stringify(sessionPayload));
+
+      // Kirim identitas ke MongoDB
+      await fetch("/api/students/identity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nama: formData.namaKelompok,
+          nis: formData.nis,
+          sekolah: formData.sekolah,
+          kelas: formData.kelas,
+        }),
+      });
+
+      // Mulai LearningSession di MongoDB
+      await fetch("/api/student/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "start",
+          sessionId: activeSessionId,
+          nis: formData.nis,
+          nama: formData.namaKelompok,
+          kelas: formData.kelas,
+        }),
+      });
+
       router.push("/student/pre-test");
     } catch (error) {
       console.error("Gagal menyimpan identitas:", error);
@@ -160,7 +224,7 @@ export default function IdentityPage() {
               </div>
             </div>
 
-            {/* List Menu Langkah 1 - 6 */}
+            {/* List Menu Langkah 1 - 5 */}
             <div className="space-y-1.5 px-3">
               
               {/* 1. Identitas (ACTIVE STATE) */}
@@ -170,17 +234,26 @@ export default function IdentityPage() {
                   <User className="h-4 w-4 text-[#3B368A] stroke-[2.5]" />
                   <span className="text-xs tracking-wider">1. Identitas</span>
                 </div>
-                <Sparkles className="h-3.5 w-3.5 text-[#3B368A] animate-[pulse_2s_infinite]" />
+                {stepStatus.identity ? (
+                  <span className="w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[11px] flex items-center justify-center shadow-sm">✓</span>
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5 text-[#3B368A] animate-[pulse_2s_infinite]" />
+                )}
               </div>
 
               {/* 2. Pre-Test */}
               {hasSession ? (
                 <button 
                   onClick={() => router.push("/student/pre-test")}
-                  className="w-full text-slate-600 hover:bg-slate-100 hover:text-slate-800 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold"
+                  className="w-full text-slate-600 hover:bg-slate-100 hover:text-slate-800 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold"
                 >
-                  <HelpCircle className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">2. Pre-Test</span>
+                  <div className="flex items-center gap-3">
+                    <HelpCircle className="h-4 w-4 text-slate-400" />
+                    <span className="text-xs tracking-wider">2. Pre-Test</span>
+                  </div>
+                  {stepStatus.preTest && (
+                    <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm" title="Pre-Test telah selesai (1x)">✓</span>
+                  )}
                 </button>
               ) : (
                 <div className="text-slate-300 rounded-xl px-4 py-3 flex items-center justify-between gap-3 transition-all cursor-not-allowed select-none">
@@ -192,77 +265,73 @@ export default function IdentityPage() {
                 </div>
               )}
 
-              {/* 3. Materials */}
-              {hasSession ? (
-                <button 
-                  onClick={() => router.push("/student/materials")}
-                  className="w-full text-slate-600 hover:bg-slate-100 hover:text-slate-800 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold"
-                >
-                  <BookOpen className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">3. Materials</span>
-                </button>
-              ) : (
-                <div className="text-slate-300 rounded-xl px-4 py-3 flex items-center justify-between gap-3 transition-all cursor-not-allowed select-none">
-                  <div className="flex items-center gap-3">
-                    <BookOpen className="h-4 w-4 text-slate-200" />
-                    <span className="text-xs tracking-wider font-medium">3. Materials</span>
-                  </div>
-                  <Lock className="h-3 w-3 text-slate-300" />
-                </div>
-              )}
-
-              {/* 4. Virtual Lab */}
+              {/* 3. Virtual Lab */}
               {hasSession ? (
                 <button 
                   onClick={() => router.push("/student/virtual-lab")}
-                  className="w-full text-slate-600 hover:bg-slate-100 hover:text-slate-800 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold"
+                  className="w-full text-slate-600 hover:bg-slate-100 hover:text-slate-800 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold"
                 >
-                  <FlaskConical className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">4. Virtual Lab</span>
+                  <div className="flex items-center gap-3">
+                    <FlaskConical className="h-4 w-4 text-slate-400" />
+                    <span className="text-xs tracking-wider">3. Virtual Lab</span>
+                  </div>
+                  {stepStatus.virtualLab && (
+                    <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
+                  )}
                 </button>
               ) : (
                 <div className="text-slate-300 rounded-xl px-4 py-3 flex items-center justify-between gap-3 transition-all cursor-not-allowed select-none">
                   <div className="flex items-center gap-3">
                     <FlaskConical className="h-4 w-4 text-slate-200" />
-                    <span className="text-xs tracking-wider font-medium">4. Virtual Lab</span>
+                    <span className="text-xs tracking-wider font-medium">3. Virtual Lab</span>
                   </div>
                   <Lock className="h-3 w-3 text-slate-300" />
                 </div>
               )}
 
-              {/* 5. Jurnal Refleksi */}
+              {/* 4. Jurnal Refleksi */}
               {hasSession ? (
                 <button 
                   onClick={() => router.push("/student/jurnal-refleksi")}
-                  className="w-full text-slate-600 hover:bg-slate-100 hover:text-slate-800 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold"
+                  className="w-full text-slate-600 hover:bg-slate-100 hover:text-slate-800 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold"
                 >
-                  <Heart className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">5. Jurnal Refleksi</span>
+                  <div className="flex items-center gap-3">
+                    <Heart className="h-4 w-4 text-slate-400" />
+                    <span className="text-xs tracking-wider">4. Jurnal Refleksi</span>
+                  </div>
+                  {stepStatus.jurnalRefleksi && (
+                    <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
+                  )}
                 </button>
               ) : (
                 <div className="text-slate-300 rounded-xl px-4 py-3 flex items-center justify-between gap-3 transition-all cursor-not-allowed select-none">
                   <div className="flex items-center gap-3">
                     <Heart className="h-4 w-4 text-slate-200" />
-                    <span className="text-xs tracking-wider font-medium">5. Jurnal Refleksi</span>
+                    <span className="text-xs tracking-wider font-medium">4. Jurnal Refleksi</span>
                   </div>
                   <Lock className="h-3 w-3 text-slate-300" />
                 </div>
               )}
 
-              {/* 6. Post-Test */}
+              {/* 5. Post-Test */}
               {hasSession ? (
                 <button 
                   onClick={() => router.push("/student/post-test")}
-                  className="w-full text-slate-600 hover:bg-slate-100 hover:text-slate-800 rounded-xl px-4 py-3 flex items-center gap-3 transition-all text-left font-semibold"
+                  className="w-full text-slate-600 hover:bg-slate-100 hover:text-slate-800 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold"
                 >
-                  <Award className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">6. Post-Test</span>
+                  <div className="flex items-center gap-3">
+                    <Award className="h-4 w-4 text-slate-400" />
+                    <span className="text-xs tracking-wider">5. Post-Test</span>
+                  </div>
+                  {stepStatus.postTest && (
+                    <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
+                  )}
                 </button>
               ) : (
                 <div className="text-slate-300 rounded-xl px-4 py-3 flex items-center justify-between gap-3 transition-all cursor-not-allowed select-none">
                   <div className="flex items-center gap-3">
                     <Award className="h-4 w-4 text-slate-200" />
-                    <span className="text-xs tracking-wider font-medium">6. Post-Test</span>
+                    <span className="text-xs tracking-wider font-medium">5. Post-Test</span>
                   </div>
                   <Lock className="h-3 w-3 text-slate-300" />
                 </div>

@@ -105,10 +105,10 @@ const KUIS_ASAM = [
     id: "asam_1",
     tanya: "Saat kamu meminum segelas Cola 🥤 atau memeras Jeruk Lemon 🍋, lidahmu merasakan sensasi asam yang segar. Mengapa bahan konsumsi tersebut dikelompokkan sebagai asam?",
     opsi: [
-      "Because they produce Hydroxide ions (OH⁻) when entering the water",
-      "Because they release Hydrogen ions (H⁺) when dissolved in water and have a pH < 7",
-      "Because kitchen vinegar and lemon have a stable pH at exactly 14",
-      "Because the liquid turns red litmus paper to deep blue"
+      "Karena menghasilkan ion Hidroksida (OH⁻) saat dilarutkan ke dalam air",
+      "Karena melepaskan ion Hidrogen (H⁺) saat dilarutkan dalam air dan memiliki nilai pH < 7",
+      "Karena cuka dapur dan buah lemon memiliki nilai pH tepat di angka 14",
+      "Karena cairan tersebut mengubah warna kertas lakmus merah menjadi biru tua"
     ],
     benar: 1,
     bgColor: "from-rose-50 to-orange-50 border-rose-200"
@@ -117,10 +117,10 @@ const KUIS_ASAM = [
     id: "asam_2",
     tanya: "Kamu melihat label peringatan pada kemasan Asam Sulfat 🔋 (Air Aki) dan Pembersih Kerak 🪣. Mengapa cairan ini tidak boleh dikonsumsi seperti asam sitrat pada lemon?",
     opsi: [
-      "This condition is because it belongs to strong industrial acids which are corrosive and damage skin/metal tissues",
-      "Because battery water has a neutral pH that tastes too bland",
-      "Because strong acids release OH⁻ ions that make the stomach soapy",
-      "Because the industrial fluid changes blue litmus remains pure blue color"
+      "Karena tergolong asam kuat pekat yang bersifat sangat korosif dan merusak jaringan kulit serta lambung",
+      "Karena air aki memiliki nilai pH netral sehingga rasanya terlalu hambar",
+      "Karena asam kuat melepaskan ion OH⁻ yang menyebabkan dinding lambung terasa licin seperti sabun",
+      "Karena cairan kimia industri tersebut mempertahankan kertas lakmus biru tetap berwarna biru"
     ],
     benar: 0,
     bgColor: "from-amber-50 to-rose-50 border-amber-200"
@@ -130,12 +130,12 @@ const KUIS_ASAM = [
 const KUIS_BASA = [
   {
     id: "basa_1",
-    tanya: "Ketika mencuci tangan menggunakan Sabun 🧼 atau membersihkan jendela dengan Amonia 🪟, kulit kita akan merasakan sensasi licin. Sifat kimia apa yang mendasari hal ini?",
+    tanya: "Ketika mencuci tangan menggunakan Sabun 🧼 atau membersihkan kaca jendela dengan Amonia 🪟, kulit kita akan merasakan sensasi licin. Sifat kimia apa yang mendasari hal ini?",
     opsi: [
-      "The substance is acidic because it releases free H⁺ ions",
-      "The substance has a pH below the scale of 7 so it is corrosive",
-      "The substance is a base that produces hydroxide ions (OH⁻) and is caustic/slippery",
-      "The substance reacts to produce exploding carbonate gases"
+      "Zat tersebut bersifat asam karena melepaskan ion H⁺ bebas ke permukaan kulit",
+      "Zat tersebut memiliki nilai pH di bawah skala 7 sehingga bersifat korosif asam",
+      "Zat tersebut merupakan basa yang menghasilkan ion hidroksida (OH⁻) dan bersifat kaustik/licin di kulit",
+      "Zat tersebut langsung bereaksi melepaskan gas karbonat yang mudah meledak"
     ],
     benar: 2,
     bgColor: "from-blue-50 to-cyan-50 border-blue-200"
@@ -144,10 +144,10 @@ const KUIS_BASA = [
     id: "basa_2",
     tanya: "Seseorang yang menderita sakit maag akibat asam lambung tinggi dianjurkan meminum Cairan Obat Maag 🥛 (Magnesium Hidroksida). Mengapa obat tersebut mampu meredakan perih lambung?",
     opsi: [
-      "Because the base in stomach medicine oxidizes the stomach to become increasingly corrosive",
-      "Because a neutralization reaction occurs between stomach acid and basic medicine producing salt and water",
-      "Because stomach medicine drops stomach pH drastically down to 0",
-      "Because stomach medicine turns stomach acid into a scale remover solution"
+      "Karena zat basa pada obat maag mengoksidasi lambung sehingga menjadi semakin korosif",
+      "Karena terjadi reaksi netralisasi antara asam lambung (HCl) dan obat basa yang menghasilkan garam netral dan air",
+      "Karena obat maag menurunkan nilai pH lambung secara drastis hingga mencapai angka 0",
+      "Karena obat maag mengubah asam lambung menjadi cairan pembersih kerak kimia"
     ],
     benar: 1,
     bgColor: "from-teal-50 to-emerald-50 border-teal-200"
@@ -177,12 +177,12 @@ export default function MaterialsPage() {
     const session = localStorage.getItem("virexa_student_session");
     if (session) {
       const parsed = JSON.parse(session);
-      setStudentInfo(parsed);
+      router.replace("/student/virtual-lab");
       if (parsed.materiSelesai) {
         setMateriSelesai(parsed.materiSelesai);
       }
     } else {
-      router.push("/student/identity");
+      router.replace("/student/virtual-lab");
     }
   }, [router]);
 

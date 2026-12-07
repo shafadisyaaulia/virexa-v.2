@@ -15,10 +15,10 @@ export default function Navbar() {
         {/* Di bagian Link ini kita ganti total isinya */}
         <Link href="/" className="flex items-center gap-2">
           {/* Ikon FlaskConical dan teks VIREXA lama dihapus, diganti logo baru */}
-          <img 
-            src="/images/virexa-logo.png" 
-            alt="VIREXA Logo" 
-            className="h-12 w-auto object-contain" 
+          <img
+            src="/images/virexa-logo.png"
+            alt="VIREXA Logo"
+            className="h-12 w-auto object-contain"
           />
         </Link>
 
@@ -33,17 +33,23 @@ export default function Navbar() {
         </ul>
 
         <div className="flex items-center gap-3">
-        <Link
-          href="/teacher/dashboard"
-          className="text-sm font-semibold text-virexa-blue hover:underline"
-        >
-          Cek Dashboard Guru (Bypass)
-        </Link>
+          <Link
+            href="/login"
+            className="text-sm font-semibold text-slate-700 hover:text-virexa-blue transition"
+          >
+            Masuk
+          </Link>
           <Link
             href="/register"
+            className="text-sm font-semibold text-virexa-blue hover:underline"
+          >
+            Daftar
+          </Link>
+          <Link
+            href="/student/identity"
             className="rounded-full bg-virexa-blue px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-virexa-blue-dark"
           >
-            Sign Up
+            Mulai Siswa
           </Link>
         </div>
       </nav>
