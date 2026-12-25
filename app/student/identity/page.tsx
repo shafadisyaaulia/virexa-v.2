@@ -45,9 +45,11 @@ export default function IdentityPage() {
     nis: "",
     sekolah: "",
     kelas: "",
+    kodeSesi: "VIREXA2027",
   });
 
   const [loading, setLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
   const [hasSession, setHasSession] = useState(false);
   const [stepStatus, setStepStatus] = useState({
     identity: false,
@@ -68,6 +70,7 @@ export default function IdentityPage() {
         nis: parsed.nis || "",
         sekolah: parsed.sekolah || "",
         kelas: parsed.kelas || "",
+        kodeSesi: parsed.kodeSesi || "VIREXA2027",
       });
 
       setStepStatus({
@@ -114,9 +117,30 @@ export default function IdentityPage() {
     ) return;
 
     setLoading(true);
+    setAuthError("");
 
     try {
-      const activeSessionId = `SESS_${formData.nis}_${Date.now()}`;
+      // 1. Verifikasi NIS + Nama + Kode Sesi via Clean Architecture StudentAuthService
+      const loginRes = await fetch("/api/student/nis-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nis: formData.nis,
+          nama: formData.namaKelompok,
+          kelas: formData.kelas,
+          sekolah: formData.sekolah,
+          sessionCode: formData.kodeSesi || "VIREXA2027",
+        }),
+      });
+      const loginData = await loginRes.json();
+
+      if (!loginRes.ok) {
+        setAuthError(loginData.error || "Gagal memverifikasi NIS. Periksa kembali data Anda.");
+        setLoading(false);
+        return;
+      }
+
+      const activeSessionId = loginData.student?.sessionId || `SESS_${formData.nis}_${Date.now()}`;
       const sessionPayload = {
         ...formData,
         nama: formData.namaKelompok,
@@ -154,7 +178,7 @@ export default function IdentityPage() {
       router.push("/student/pre-test");
     } catch (error) {
       console.error("Gagal menyimpan identitas:", error);
-      router.push("/student/pre-test");
+      setAuthError("Terjadi gangguan koneksi ke server. Silakan coba kembali.");
     } finally {
       setLoading(false);
     }
@@ -388,6 +412,11 @@ export default function IdentityPage() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
+                {authError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                    {authError}
+                  </div>
+                )}
                 
                 <div className="space-y-1.5 text-left">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">
