@@ -58,6 +58,24 @@ export default function AdminDashboard() {
   const [search, setSearch] = useState("");
   const [updatingId, setUpdatingId] = useState("");
   const [systemHealth, setSystemHealth] = useState<any>(null);
+  const [researchSummary, setResearchSummary] = useState<any>(null);
+
+  // Smart CSV Roster Import State
+  const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
+  const [csvRows, setCsvRows] = useState<string[][]>([]);
+  const [colMap, setColMap] = useState({ nis: 0, nama: 1, kelas: 2 });
+  const [importStatus, setImportStatus] = useState<string>("");
+  const [importing, setImporting] = useState(false);
+
+  const fetchResearchHub = async () => {
+    try {
+      const res = await fetch("/api/admin/research-hub", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setResearchSummary(data.summary || null);
+      }
+    } catch {}
+  };
 
   const fetchHealth = async () => {
     try {
@@ -75,6 +93,7 @@ export default function AdminDashboard() {
 
     try {
       fetchHealth();
+      fetchResearchHub();
       const res = await fetch("/api/admin/users", { cache: "no-store" });
       const data = await res.json();
 
@@ -91,6 +110,63 @@ export default function AdminDashboard() {
       setPayload(null);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCsvFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportStatus("");
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = String(ev.target?.result || "");
+      const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) {
+        setImportStatus("File CSV kosong atau hanya berisi header.");
+        return;
+      }
+      const sep = lines[0].includes(";") ? ";" : ",";
+      const headers = lines[0].split(sep).map((h) => h.trim().replace(/^"|"$/g, ""));
+      const rows = lines.slice(1).map((l) => l.split(sep).map((c) => c.trim().replace(/^"|"$/g, "")));
+
+      // Auto-detect kolom umum
+      const findIdx = (patterns: RegExp[], fallback: number) => {
+        const idx = headers.findIndex((h) => patterns.some((p) => p.test(h)));
+        return idx !== -1 ? idx : Math.min(fallback, headers.length - 1);
+      };
+      setColMap({
+        nis: findIdx([/nis/i, /induk/i], 0),
+        nama: findIdx([/nama/i, /siswa/i, /peserta/i], 1),
+        kelas: findIdx([/kelas/i, /rombel/i], 2),
+      });
+      setCsvHeaders(headers);
+      setCsvRows(rows);
+    };
+    reader.readAsText(file, "UTF-8");
+  };
+
+  const handleImportRoster = async () => {
+    if (csvRows.length === 0) return;
+    setImporting(true);
+    setImportStatus("");
+    try {
+      const payloadRows = csvRows.map((r) => ({
+        nis: r[colMap.nis] || "",
+        nama: r[colMap.nama] || "",
+        kelas: r[colMap.kelas] || "",
+      }));
+      const res = await fetch("/api/teacher/roster/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows: payloadRows }),
+      });
+      const data = await res.json();
+      setImportStatus(res.ok ? data.message : data.error || "Gagal mengimpor data.");
+      if (res.ok) fetchResearchHub();
+    } catch {
+      setImportStatus("Terjadi kesalahan jaringan saat mengimpor CSV.");
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -342,6 +418,122 @@ export default function AdminDashboard() {
               </tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      {/* RESEARCH HUB & SMART CSV ROSTER IMPORT */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Panel Research Hub */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Research Hub (S1 &amp; S2)</h2>
+              <p className="text-xs text-slate-500">Rekap otomatis seluruh data penelitian dari MongoDB</p>
+            </div>
+            <a
+              href="/teacher/dashboard"
+              className="text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200 hover:bg-indigo-100"
+            >
+              Buka Ekspor CSV Guru →
+            </a>
+          </div>
+
+          {researchSummary ? (
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <p className="text-slate-400 font-semibold">Akademik (Pre → Post)</p>
+                <p className="text-base font-black text-slate-900 mt-1">
+                  {researchSummary.academic.avgPreTest} → {researchSummary.academic.avgPostTest}
+                </p>
+                <p className="text-[11px] text-emerald-700 font-bold">
+                  N-Gain: {researchSummary.academic.avgNGain} • LKPD: {researchSummary.academic.avgLkpd}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <p className="text-slate-400 font-semibold">Gesture &amp; Performa</p>
+                <p className="text-base font-black text-slate-900 mt-1">
+                  {researchSummary.gestureMetrics.overallAccuracy}% ({researchSummary.gestureMetrics.totalTrials} uji)
+                </p>
+                <p className="text-[11px] text-indigo-700 font-bold">
+                  FPS: {researchSummary.gestureMetrics.avgFps} • Latency: {researchSummary.gestureMetrics.avgLatencyMs} ms
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <p className="text-slate-400 font-semibold">Rule-Based Organ Engine</p>
+                <p className="text-base font-black text-slate-900 mt-1">
+                  {researchSummary.organEngine.totalActivities} Aktivitas (pH {researchSummary.organEngine.avgSimulatedPh})
+                </p>
+                <p className="text-[11px] text-slate-600">
+                  Asam: {researchSummary.organEngine.acidCount} • Netral: {researchSummary.organEngine.neutralCount} • Basa: {researchSummary.organEngine.baseCount}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <p className="text-slate-400 font-semibold">Usability (SUS)</p>
+                <p className="text-base font-black text-slate-900 mt-1">
+                  {researchSummary.usability.avgSusScore} ({researchSummary.usability.totalRespondents} resp.)
+                </p>
+                <p className="text-[11px] text-amber-700 font-bold">{researchSummary.usability.grade}</p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-slate-400">Memuat ringkasan Research Hub...</p>
+          )}
+        </div>
+
+        {/* Panel Import Roster CSV (Smart Column Mapping) */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Import Roster Siswa (Smart CSV)</h2>
+            <p className="text-xs text-slate-500">
+              Unggah file CSV daftar siswa dari guru; pilih kolom NIS, Nama, dan Kelas secara otomatis.
+            </p>
+          </div>
+
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            onChange={handleCsvFile}
+            className="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
+          />
+
+          {csvHeaders.length > 0 && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-3 gap-2 text-xs">
+                {(["nis", "nama", "kelas"] as const).map((field) => (
+                  <div key={field}>
+                    <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
+                      Kolom {field}
+                    </label>
+                    <select
+                      value={colMap[field]}
+                      onChange={(e) => setColMap((prev) => ({ ...prev, [field]: Number(e.target.value) }))}
+                      className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs bg-white"
+                    >
+                      {csvHeaders.map((h, idx) => (
+                        <option key={idx} value={idx}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={importing}
+                onClick={handleImportRoster}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold disabled:opacity-50"
+              >
+                {importing ? "Mengimpor..." : `Import ${csvRows.length} Siswa ke MongoDB`}
+              </button>
+            </div>
+          )}
+
+          {importStatus && (
+            <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl">
+              {importStatus}
+            </p>
+          )}
         </div>
       </section>
     </main>
