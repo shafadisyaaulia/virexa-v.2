@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import fs from "fs";
 import path from "path";
+import dns from "dns";
 
 function getMongoURI(): string {
   if (process.env.MONGODB_URI) {
@@ -19,7 +20,7 @@ function getMongoURI(): string {
         return uri;
       }
     }
-  } catch {}
+  } catch { }
 
   return process.env.MONGODB_URI || "";
 }
@@ -32,6 +33,30 @@ if (!cached) {
   cached = (global as any).mongooseConn = { conn: null, promise: null };
 }
 
+async function connectWithSrvFallback(uri: string) {
+  const opts = {
+    bufferCommands: false,
+    maxPoolSize: 20,
+    minPoolSize: 2,
+    serverSelectionTimeoutMS: 5000,
+  };
+  try {
+    return await mongoose.connect(uri, opts);
+  } catch (err: any) {
+    const msg = String(err?.message || "");
+    const code = String(err?.code || "");
+    // On some Windows/local networks, Node's default DNS refuses SRV lookups (querySrv ECONNREFUSED).
+    if (
+      uri.startsWith("mongodb+srv://") &&
+      (msg.includes("querySrv") || code === "ECONNREFUSED" || code === "ETIMEOUT")
+    ) {
+      dns.setServers(["8.8.8.8", "1.1.1.1"]);
+      return await mongoose.connect(uri, opts);
+    }
+    throw err;
+  }
+}
+
 export async function connectDB() {
   const uri = getMongoURI();
   if (!uri) {
@@ -41,11 +66,15 @@ export async function connectDB() {
   if (cached.conn) return cached.conn;
 
   if (!cached.promise) {
-    cached.promise = mongoose
-      .connect(uri, { bufferCommands: false })
-      .then((m) => m);
+    cached.promise = connectWithSrvFallback(uri);
   }
 
-  cached.conn = await cached.promise;
+  try {
+    cached.conn = await cached.promise;
+  } catch (err) {
+    cached.promise = null;
+    throw err;
+  }
+
   return cached.conn;
 }
