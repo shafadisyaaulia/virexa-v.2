@@ -83,6 +83,7 @@ import {
   CapturedImageItem
 } from "@/lib/datasetStorage";
 import StudentTopStepper from "@/components/student/StudentTopStepper";
+import ReagentBottle2D from "@/components/student/ReagentBottle2D";
 import { downloadLabReportPdf } from "@/lib/labReportPdf";
 
 // Struktur 12 Bahan Praktikum Kimia Organ VIREXA (Sesuai Parameter Penelitian SMP)
@@ -1741,52 +1742,77 @@ export default function VirtualLabPage() {
                       }`}
                   />
 
-                  {/* 13 KOTAK REAGEN RINGKAS DI TEPI ATAS KAMERA (KHUSUS FASE PILIH BAHAN AGAR MUDAH DITUNJUK TELUNJUK 👆) */}
+                  {/* RAK REAGEN 2D CERAH & MUDAH DIBACA DI TEPI ATAS KAMERA (KHUSUS FASE PILIH BAHAN 👆) */}
                   {tahapEksperimen === 'scan' && !promptZat && (
-                    <div className="absolute inset-x-2.5 top-2.5 z-20 flex flex-col justify-start pointer-events-auto animate-in fade-in slide-in-from-top-2 duration-200">
-                      <div className="bg-slate-950/75 backdrop-blur-md p-2 rounded-2xl border border-white/20 shadow-xl w-full">
-                        <div className="flex items-center justify-between mb-1.5 px-1">
-                          <span className="text-[10px] font-extrabold text-white flex items-center gap-1.5">
-                            <Sparkles className="h-3 w-3 text-indigo-400" />
-                            Arahkan Ujung Telunjuk 👆 ke Bahan (Tahan 800ms):
+                    <div className="absolute inset-x-3 top-3 z-20 flex flex-col justify-start pointer-events-auto animate-in fade-in slide-in-from-top-2 duration-200">
+                      <div className="bg-white/90 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border-2 border-indigo-200/90 shadow-2xl w-full">
+                        <div className="flex items-center justify-between mb-2 px-1">
+                          <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                            <Sparkles className="h-4 w-4 text-indigo-600" />
+                            Rak Bahan Praktikum — Arahkan Telunjuk 👆 ke Botol (Tahan 800ms)
                           </span>
-                          <span className="text-[9px] text-amber-300 font-bold bg-amber-500/20 px-2 py-0.5 rounded border border-amber-400/30">
-                            {bahanList.length}/3 Bahan
+                          <span className="text-[11px] text-indigo-800 font-black bg-indigo-100 px-2.5 py-0.5 rounded-full border border-indigo-200">
+                            {bahanList.length}/3 Bahan Dipilih
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-7 gap-1.5">
+                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7 gap-2">
                           {Object.entries(DAFTAR_BAHAN).map(([key, info]) => {
                             const isSudahDipilih = bahanList.includes(key);
                             const isHovered = hoveredReagent === key;
+                            const cardTone =
+                              info.jenisZat === "Asam"
+                                ? "bg-gradient-to-b from-rose-50/90 to-white border-rose-200/90"
+                                : info.jenisZat === "Basa"
+                                  ? "bg-gradient-to-b from-indigo-50/90 to-white border-indigo-200/90"
+                                  : "bg-gradient-to-b from-emerald-50/90 to-white border-emerald-200/90";
 
                             return (
                               <div
                                 key={key}
                                 data-reagent-key={key}
-                                className={`p-1.5 rounded-xl border text-left transition-all duration-200 flex flex-col justify-between relative overflow-hidden select-none ${isSudahDipilih
-                                    ? "bg-slate-800/40 border-slate-700/50 opacity-35"
+                                className={`p-2 rounded-2xl border-2 text-left transition-all duration-200 flex items-center gap-2 relative overflow-hidden select-none shadow-sm ${
+                                  isSudahDipilih
+                                    ? "bg-slate-100 border-slate-200 opacity-45 grayscale"
                                     : isHovered
-                                      ? "bg-indigo-600/95 border-white text-white shadow-lg scale-105 ring-2 ring-indigo-300"
-                                      : "bg-slate-900/80 border-white/20 text-white"
-                                  }`}
+                                      ? "bg-indigo-600 border-indigo-300 text-white shadow-xl scale-[1.04] ring-4 ring-indigo-300/60"
+                                      : `${cardTone} text-slate-900 hover:border-indigo-300`
+                                }`}
                               >
-                                <div className="flex items-center justify-between mb-0.5">
-                                  <span className="text-base">{info.icon}</span>
-                                  <span className={`text-[7.5px] font-black px-1 py-0.5 rounded ${info.jenisZat === 'Asam'
-                                      ? "bg-rose-500/85 text-white"
-                                      : info.jenisZat === 'Basa'
-                                        ? "bg-indigo-500/85 text-white"
-                                        : "bg-emerald-500/85 text-white"
-                                    }`}>
-                                    {info.pH}
+                                <ReagentBottle2D
+                                  warnaHex={info.warnaHex}
+                                  emoji={info.icon}
+                                  jenisZat={info.jenisZat}
+                                />
+
+                                <div className="min-w-0 flex-1 flex flex-col">
+                                  <span
+                                    className={`text-[11px] sm:text-xs font-extrabold leading-tight line-clamp-2 ${
+                                      isHovered ? "text-white" : "text-slate-900"
+                                    }`}
+                                  >
+                                    {key}
                                   </span>
+                                  <div className="flex items-center gap-1 mt-1">
+                                    <span
+                                      className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${
+                                        isHovered
+                                          ? "bg-white text-indigo-700"
+                                          : info.jenisZat === "Asam"
+                                            ? "bg-rose-500 text-white"
+                                            : info.jenisZat === "Basa"
+                                              ? "bg-indigo-600 text-white"
+                                              : "bg-emerald-600 text-white"
+                                      }`}
+                                    >
+                                      pH {info.pH}
+                                    </span>
+                                  </div>
                                 </div>
-                                <span className="text-[9px] font-bold line-clamp-1">{key}</span>
 
                                 {isHovered && (
-                                  <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/30">
-                                    <div className="h-full bg-emerald-400 animate-pulse w-full" />
+                                  <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-white/30">
+                                    <div className="h-full bg-amber-300 animate-pulse w-full" />
                                   </div>
                                 )}
                               </div>
