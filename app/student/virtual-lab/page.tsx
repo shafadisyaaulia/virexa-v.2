@@ -1518,10 +1518,19 @@ export default function VirtualLabPage() {
               <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-20" />
               
               <div className="max-w-2xl w-full bg-white/95 backdrop-blur-md p-6 rounded-3xl shadow-2xl border border-white/20 flex flex-col items-center relative z-10">
+                <div className="text-center mb-3">
+                  <span className="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-black uppercase tracking-wider mb-1">
+                    🎬 Fase Pra-Praktikum: Pengantar Kasus Organik
+                  </span>
+                  <h2 className="text-sm sm:text-base font-black text-slate-900">
+                    Misi 1: Menonton Kisah Misteri Penyakit Andi
+                  </h2>
+                </div>
                 <div className="w-full relative aspect-video bg-slate-900 rounded-2xl overflow-hidden shadow-inner border border-slate-200">
                   <video
                     ref={videoCeritaRef}
-                    src="/videos/pra-lab.mp4"
+                    src="/audio/cerita-andi.mp4"
+                    poster="/images/thumbnail-pesta-ulang-tahun.png"
                     className="w-full h-full object-cover"
                     playsInline
                     onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
