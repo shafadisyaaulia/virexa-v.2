@@ -25,8 +25,23 @@ import {
   Clock,
   Sparkles,
   X,
-  Database
+  Database,
+  Plus,
+  Copy,
+  Archive,
+  KeyRound,
+  FolderOpen
 } from "lucide-react";
+
+type ClassroomRecord = {
+  _id: string;
+  classCode: string;
+  name: string;
+  school: string;
+  academicYear: string;
+  isActive: boolean;
+  studentCount?: number;
+};
 
 type StudentRecord = {
   _id: string;
@@ -96,6 +111,93 @@ export default function TeacherDashboard() {
   const [exportNotice, setExportNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
 
+  // Kelola Kelas & Kode Akses State (Multi-Kelas & Multi-Tahun)
+  const [classes, setClasses] = useState<ClassroomRecord[]>([]);
+  const [loadingClasses, setLoadingClasses] = useState(false);
+  const [showCreateClassForm, setShowCreateClassForm] = useState(false);
+  const [newClassName, setNewClassName] = useState("");
+  const [newClassSchool, setNewClassSchool] = useState("SMP Negeri 8 Banda Aceh");
+  const [newAcademicYear, setNewAcademicYear] = useState("2026/2027");
+  const [newCustomCode, setNewCustomCode] = useState("");
+  const [creatingClass, setCreatingClass] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  const fetchClasses = async () => {
+    setLoadingClasses(true);
+    try {
+      const res = await fetch("/api/teacher/classes?includeArchived=true", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setClasses(Array.isArray(data.classes) ? data.classes : []);
+      }
+    } catch {
+      // silent
+    } finally {
+      setLoadingClasses(false);
+    }
+  };
+
+  const handleCreateClass = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newClassName.trim() || creatingClass) return;
+    setCreatingClass(true);
+    try {
+      const res = await fetch("/api/teacher/classes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newClassName.trim(),
+          school: newClassSchool.trim(),
+          academicYear: newAcademicYear.trim(),
+          classCode: newCustomCode.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setExportNotice({ type: "error", text: data.error || "Gagal membuat kelas baru." });
+        return;
+      }
+      setNewClassName("");
+      setNewCustomCode("");
+      setShowCreateClassForm(false);
+      await fetchClasses();
+      setExportNotice({ type: "success", text: data.message || "Kelas baru berhasil dibuat!" });
+      setTimeout(() => setExportNotice(null), 5000);
+    } catch {
+      setExportNotice({ type: "error", text: "Gangguan koneksi saat membuat kelas." });
+    } finally {
+      setCreatingClass(false);
+    }
+  };
+
+  const handleToggleClassActive = async (cls: ClassroomRecord) => {
+    try {
+      const res = await fetch("/api/teacher/classes", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: cls._id, isActive: !cls.isActive }),
+      });
+      if (res.ok) {
+        await fetchClasses();
+        setExportNotice({
+          type: "success",
+          text: cls.isActive
+            ? `Kelas ${cls.name} (${cls.academicYear}) diarsipkan. Kode tidak dapat dipakai siswa baru.`
+            : `Kelas ${cls.name} (${cls.academicYear}) diaktifkan kembali.`,
+        });
+        setTimeout(() => setExportNotice(null), 4000);
+      }
+    } catch {
+      // silent
+    }
+  };
+
+  const handleCopyCode = (code: string) => {
+    navigator.clipboard?.writeText(code);
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode(null), 2000);
+  };
+
   const fetchStudents = async () => {
     setLoading(true);
     setError("");
@@ -122,6 +224,7 @@ export default function TeacherDashboard() {
 
   useEffect(() => {
     fetchStudents();
+    fetchClasses();
   }, []);
 
   // Buka detail siswa
@@ -479,18 +582,181 @@ export default function TeacherDashboard() {
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
               Evaluasi Pembelajaran & Penelitian VIREXA
             </h1>
-            <p className="text-slate-500 text-sm mt-1">
-              Data terintegrasi langsung dengan database MongoDB sebagai Single Source of Truth.
+            <p className="text-sm text-slate-500 mt-1">
+              Kelola beberapa kelas per tahun ajaran, bagikan kode akses kelas, dan pantau hasil belajar secara real-time.
             </p>
           </div>
           <button
-            onClick={fetchStudents}
-            className="flex items-center gap-2 text-xs font-bold text-slate-700 bg-white border border-slate-200 px-3.5 py-2 rounded-xl hover:bg-slate-50 shadow-sm"
+            onClick={() => { fetchStudents(); fetchClasses(); }}
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 hover:border-indigo-300 text-slate-700 rounded-xl text-xs font-bold shadow-sm transition-all"
           >
-            <RefreshCcw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Sinkronkan Data Database</span>
+            <RefreshCcw className="w-3.5 h-3.5" />
+            <span>Segarkan Data</span>
           </button>
         </div>
+
+        {/* PANEL KELOLA KELAS & KODE AKSES SISWA (MULTI-KELAS & MULTI-TAHUN) */}
+        <section className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 md:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
+                <FolderOpen className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">
+                  Kelola Kelas & Kode Akses Praktikum
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Buat kode unik untuk setiap kelas dan tahun ajaran. Siswa cukup memasukkan kode kelas dari guru untuk bergabung.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCreateClassForm((v) => !v)}
+              className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all self-start sm:self-auto"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{showCreateClassForm ? "Tutup Form" : "Buat Kelas Baru"}</span>
+            </button>
+          </div>
+
+          {showCreateClassForm && (
+            <form
+              onSubmit={handleCreateClass}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-indigo-50/60 border border-indigo-100 rounded-2xl p-4"
+            >
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">Nama Kelas *</label>
+                <input
+                  type="text"
+                  required
+                  value={newClassName}
+                  onChange={(e) => setNewClassName(e.target.value)}
+                  placeholder="Contoh: VIII-A"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">Tahun Ajaran *</label>
+                <input
+                  type="text"
+                  required
+                  value={newAcademicYear}
+                  onChange={(e) => setNewAcademicYear(e.target.value)}
+                  placeholder="2026/2027"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">Sekolah</label>
+                <input
+                  type="text"
+                  value={newClassSchool}
+                  onChange={(e) => setNewClassSchool(e.target.value)}
+                  placeholder="SMP Negeri 8 Banda Aceh"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">Kode Kelas (Opsional)</label>
+                <input
+                  type="text"
+                  value={newCustomCode}
+                  onChange={(e) => setNewCustomCode(e.target.value.toUpperCase())}
+                  placeholder="Otomatis jika kosong"
+                  className="w-full px-3 py-2 text-xs font-mono uppercase rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                />
+              </div>
+              <div className="flex items-end">
+                <button
+                  type="submit"
+                  disabled={creatingClass}
+                  className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-sm transition-all disabled:opacity-50"
+                >
+                  {creatingClass ? "Menyimpan..." : "Simpan Kelas"}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {loadingClasses ? (
+            <div className="text-xs text-slate-400 py-4 text-center">Memuat daftar kelas...</div>
+          ) : classes.length === 0 ? (
+            <div className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-4 text-center">
+              Belum ada kelas khusus dibuat. Klik <strong>&ldquo;Buat Kelas Baru&rdquo;</strong> untuk membuat kode akses kelas (misalnya <code>VIII-A</code>, <code>VIII-B</code>) yang bisa dipakai siswa di kelas masing-masing.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {classes.map((cls) => (
+                <div
+                  key={cls._id}
+                  className={`p-4 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${
+                    cls.isActive
+                      ? "bg-white border-slate-200 hover:border-indigo-300 shadow-sm"
+                      : "bg-slate-50 border-slate-200 opacity-70"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-black text-slate-900">Kelas {cls.name}</h3>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          cls.isActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"
+                        }`}>
+                          {cls.isActive ? "Aktif" : "Arsip"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {cls.school} • TA {cls.academicYear}
+                      </p>
+                    </div>
+                    <span className="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-extrabold">
+                      {cls.studentCount ?? 0} Siswa
+                    </span>
+                  </div>
+
+                  {/* Kode Akses Kelas */}
+                  <div className="flex items-center justify-between bg-slate-900 text-white px-3 py-2 rounded-xl">
+                    <div className="flex items-center gap-2">
+                      <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+                      <span className="font-mono text-xs font-black tracking-wider">{cls.classCode}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyCode(cls.classCode)}
+                      className="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 flex items-center gap-1 transition-colors"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>{copiedCode === cls.classCode ? "Tersalin!" : "Salin"}</span>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setKelasFilter(cls.name);
+                        setCurrentPage(1);
+                      }}
+                      className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800"
+                    >
+                      Filter Siswa Kelas Ini →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleClassActive(cls)}
+                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1"
+                    >
+                      <Archive className="w-3 h-3" />
+                      <span>{cls.isActive ? "Arsipkan" : "Aktifkan"}</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* PEMBERITAHUAN GURU: PUSAT DATA TERSIMPAN DAN DAPAT DIUNDUH KAPAN SAJA */}
         <div className="bg-gradient-to-r from-indigo-900 to-[#3B368A] text-white p-5 rounded-3xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">

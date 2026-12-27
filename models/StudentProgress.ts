@@ -10,6 +10,8 @@ export interface IStudentProgress {
   name?: string; // alias
   sekolah?: string;
   kelas?: string;
+  classCode?: string;
+  academicYear?: string;
   stage: LearningStage;
   currentStage?: LearningStage; // alias
   status: LearningStatus;
@@ -36,6 +38,8 @@ const StudentProgressSchema = new Schema<IStudentProgress>(
     name: { type: String, trim: true },
     sekolah: { type: String, default: "" },
     kelas: { type: String, default: "" },
+    classCode: { type: String, trim: true, uppercase: true, index: true },
+    academicYear: { type: String, trim: true, index: true },
     stage: {
       type: String,
       enum: ["identity", "pre-test", "materials", "virtual-lab", "post-test"],

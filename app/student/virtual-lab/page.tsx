@@ -82,6 +82,7 @@ import {
   exportImagesToZip,
   CapturedImageItem
 } from "@/lib/datasetStorage";
+import StudentTopStepper from "@/components/student/StudentTopStepper";
 
 // Struktur 12 Bahan Praktikum Kimia Organ VIREXA (Sesuai Parameter Penelitian SMP)
 const DAFTAR_BAHAN: Record<string, {
@@ -1412,105 +1413,14 @@ export default function VirtualLabPage() {
         </div>
       </header>
 
-      <div className="flex flex-1 relative h-[calc(100vh-64px)] overflow-hidden">
-        
-        {/* Left Side Navigation Bar */}
-        <nav className="h-full flex flex-col pt-6 pb-4 bg-white/70 backdrop-blur-md border-r border-slate-200/60 w-64 hidden md:flex shrink-0 z-20 justify-between">
-          <div className="space-y-6">
-            <div className="px-4">
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/60 shadow-sm">
-                <div className="w-9 h-9 rounded-xl bg-[#E8E5FF] text-[#3B368A] flex items-center justify-center font-bold text-sm shadow-sm shrink-0">SL</div>
-                <div>
-                  <h3 className="font-display text-xs text-[#3B368A] leading-tight font-bold">Science Lab</h3>
-                  <p className="text-[10px] text-slate-400 font-medium">Participant: {participantId}</p>
-                </div>
-              </div>
-            </div>
+      {/* Floating Top Stepper Bar (Pengganti Sidebar Kiri agar Layar Lab 3D 100% Luas) */}
+      <div className="w-full bg-white/60 backdrop-blur-md border-b border-indigo-100/70 shrink-0 z-30">
+        <StudentTopStepper activeStep="virtualLab" stepStatus={stepStatus} hasSession={true} compact />
+      </div>
 
-            {/* Navigasi List Menu Langkah 1 - 5 */}
-            <div className="space-y-1.5 px-3">
-              {/* 1. Identitas */}
-              <button onClick={() => router.push("/student/identity")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
-                <div className="flex items-center gap-3">
-                  <User className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">1. Identitas</span>
-                </div>
-                {stepStatus.identity && (
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
-                )}
-              </button>
-
-              {/* 2. Pre-Test */}
-              <button onClick={() => router.push("/student/pre-test")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
-                <div className="flex items-center gap-3">
-                  <HelpCircle className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">2. Pre-Test</span>
-                </div>
-                {stepStatus.preTest && (
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm" title="Pre-Test telah selesai (1x)">✓</span>
-                )}
-              </button>
-
-              {/* 3. Virtual Lab (AKTIF) */}
-              <div className="relative overflow-hidden bg-gradient-to-r from-[#E8E5FF] to-[#DCD7FF] text-[#3B368A] font-extrabold rounded-xl px-4 py-3 flex items-center justify-between border border-[#C9BFFF] shadow-md shadow-[#3B368A]/5 transition-all cursor-default">
-                <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#3B368A]" />
-                <div className="flex items-center gap-3 pl-1">
-                  <FlaskConical className="h-4 w-4 text-[#3B368A] stroke-[2.5]" />
-                  <span className="text-xs tracking-wider">3. Virtual Lab</span>
-                </div>
-                {stepStatus.virtualLab ? (
-                  <span className="w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[11px] flex items-center justify-center shadow-sm">✓</span>
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5 text-[#3B368A] animate-[pulse_2s_infinite]" />
-                )}
-              </div>
-
-              {/* 4. Jurnal Refleksi */}
-              <button onClick={() => router.push("/student/jurnal-refleksi")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
-                <div className="flex items-center gap-3">
-                  <Heart className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">4. Jurnal Refleksi</span>
-                </div>
-                {stepStatus.jurnalRefleksi && (
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
-                )}
-              </button>
-
-              {/* 5. Post-Test */}
-              <button onClick={() => router.push("/student/post-test")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
-                <div className="flex items-center gap-3">
-                  <Award className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">5. Post-Test</span>
-                </div>
-                {stepStatus.postTest && (
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
-                )}
-              </button>
-
-              {/* TAUTAN MENU KHUSUS PENELITIAN S2 DATASET STUDIO */}
-              <button 
-                onClick={() => router.push("/student/dataset-recording")} 
-                className="w-full mt-2 text-indigo-700 bg-gradient-to-r from-indigo-50 to-purple-50 hover:from-indigo-100 hover:to-purple-100 rounded-xl px-3.5 py-3 flex items-center justify-between border border-indigo-200/80 transition-all text-left font-bold shadow-sm"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Video className="h-4 w-4 text-indigo-600" />
-                  <span className="text-xs font-black">6. Dataset Studio S2</span>
-                </div>
-                <span className="text-[8px] bg-indigo-600 text-white px-1.5 py-0.5 rounded font-black tracking-wider uppercase">Riset</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="px-3 w-full">
-            <div className="w-full py-2 px-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 text-[9px] font-mono flex items-center justify-between">
-              <span className="truncate">Sess: {sessionId || "Init..."}</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            </div>
-          </div>
-        </nav>
-
-        {/* Main Work Bench Canvas */}
-        <main className="flex-1 p-4 flex flex-col relative h-full w-full overflow-hidden">
+      <div className="flex flex-1 relative overflow-hidden">
+        {/* Main Work Bench Canvas (Full-Width tanpa Sidebar Kiri) */}
+        <main className="flex-1 p-3 sm:p-4 flex flex-col relative h-full w-full overflow-hidden">
           
           {/* PRA-LAB MULTIMEDIA STORYBOARD */}
           {!labTerbuka ? (

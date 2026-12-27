@@ -20,6 +20,7 @@ h1, h2, h3, h4 {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
+
 @keyframes wave {
   0%, 100% {
     height: 8px;
@@ -27,4 +28,67 @@ h1, h2, h3, h4 {
   50% {
     height: 48px;
   }
+}
+
+/* ===== CLAUDE-INSPIRED SMOOTH ORGANIC ANIMATIONS ===== */
+@keyframes claudeFloatSlow {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0px) scale(1);
+  }
+  33% {
+    transform: translate3d(18px, -14px, 0px) scale(1.04);
+  }
+  66% {
+    transform: translate3d(-12px, 10px, 0px) scale(0.98);
+  }
+}
+
+@keyframes claudeReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes claudeBreath {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+.animate-claude-float {
+  animation: claudeFloatSlow 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-claude-float-delayed {
+  animation: claudeFloatSlow 18s ease-in-out -6s infinite;
+  will-change: transform;
+}
+
+.animate-claude-reveal {
+  animation: claudeReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-claude-breath {
+  animation: claudeBreath 4.5s ease-in-out infinite;
+}
+
+.claude-card {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.25s ease;
+}
+
+.claude-card:hover {
+  transform: translateY(-2px);
 }
