@@ -1217,6 +1217,185 @@ export default function VirtualLabPage() {
 
   // Fungsi chatbot AI dinonaktifkan permanen
 
+  const handleDownloadLembarHasil = () => {
+    const raw = typeof window !== "undefined" ? localStorage.getItem("virexa_student_session") : null;
+    const sData = raw ? JSON.parse(raw) : {};
+    const namaSiswa = sData.nama || sData.namaKelompok || studentInfo?.nama || "Siswa VIREXA";
+    const nisSiswa = sData.nis || studentInfo?.nis || "-";
+    const kelasSiswa = sData.kelas || studentInfo?.kelas || "-";
+    const sekolahSiswa = sData.sekolah || "SMP Negeri 8 Banda Aceh";
+    const tanggal = new Date().toLocaleDateString("id-ID", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+
+    const sifat = pHCampuran < 6.5 ? "ASAM" : pHCampuran > 7.5 ? "BASA" : "NETRAL";
+    const sifatColor = pHCampuran < 6.5 ? "#e11d48" : pHCampuran > 7.5 ? "#2563eb" : "#059669";
+    const merahJadiBiru = warnaLakmusMerah === "#3B82F6" || warnaLakmusMerah === "biru";
+    const biruJadiMerah = warnaLakmusBiru === "#EF4444" || warnaLakmusBiru === "merah";
+    const phPosPercent = Math.max(0, Math.min(100, (pHCampuran / 14) * 100));
+
+    const bahanRows = bahanList
+      .map((nama, idx) => {
+        const info = DAFTAR_BAHAN[nama];
+        return `
+          <tr>
+            <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:700;">${idx + 1}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;font-weight:700;">${info?.icon || "🧪"} ${nama}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:center;">${info?.jenisZat || "-"}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:800;">pH ${info?.pH ?? "-"}</td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lembar Hasil Praktikum VIREXA - ${namaSiswa}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; }
+    .sheet { max-width: 780px; margin: 0 auto; background: #ffffff; border-radius: 20px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 12px 32px rgba(15,23,42,0.08); }
+    .header { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: white; padding: 24px 28px; display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { margin: 0; font-size: 20px; letter-spacing: -0.3px; }
+    .header p { margin: 4px 0 0; font-size: 12px; opacity: 0.9; }
+    .badge { background: rgba(255,255,255,0.18); padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .body { padding: 24px 28px; }
+    .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 18px; font-size: 12.5px; margin-bottom: 20px; }
+    .section-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #4338ca; margin: 18px 0 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+    th { background: #eef2ff; color: #312e81; padding: 10px 12px; text-align: left; font-size: 11.5px; text-transform: uppercase; }
+    .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+    .card { border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; background: #ffffff; }
+    .ph-big { font-size: 34px; font-weight: 900; color: ${sifatColor}; line-height: 1; }
+    .ph-bar { height: 12px; border-radius: 999px; background: linear-gradient(to right, #ef4444, #f59e0b, #10b981, #3b82f6, #6366f1); position: relative; margin: 12px 0 6px; }
+    .ph-marker { position: absolute; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: #0f172a; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.3); transform: translateX(-50%); left: ${phPosPercent}%; }
+    .organ-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .organ-card { border-radius: 14px; padding: 12px; border: 1px solid #e2e8f0; font-size: 11.5px; }
+    .organ-safe { background: #ecfdf5; border-color: #a7f3d0; }
+    .organ-warn { background: #fff1f2; border-color: #fecdd3; }
+    .footer-sign { margin-top: 22px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 11.5px; color: #475569; border-top: 1px dashed #cbd5e1; padding-top: 16px; }
+    .print-bar { text-align: center; margin-bottom: 16px; }
+    .print-btn { background: #4f46e5; color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    @media print { .print-bar { display: none; } body { background: white; padding: 0; } .sheet { box-shadow: none; border: none; } }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <button class="print-btn" onclick="window.print()">🖨️ Cetak / Simpan sebagai PDF</button>
+  </div>
+  <div class="sheet">
+    <div class="header">
+      <div>
+        <h1>🧪 Lembar Hasil Praktikum Virtual VIREXA</h1>
+        <p>Eksperimen Reaksi Asam-Basa Berbasis Interaksi Hand Gesture 3D</p>
+      </div>
+      <div class="badge">IPA SMP • ${tanggal}</div>
+    </div>
+    <div class="body">
+      <div class="info-grid">
+        <div><strong>Nama Siswa:</strong> ${namaSiswa}</div>
+        <div><strong>NIS:</strong> ${nisSiswa}</div>
+        <div><strong>Kelas:</strong> ${kelasSiswa}</div>
+        <div><strong>Sekolah:</strong> ${sekolahSiswa}</div>
+      </div>
+
+      <div class="section-title">1. Bahan Makanan &amp; Minuman yang Dicampur</div>
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:center;width:48px;">No</th>
+            <th>Nama Bahan</th>
+            <th style="text-align:center;">Sifat Awal</th>
+            <th style="text-align:center;">pH Bahan</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${bahanRows || `<tr><td colspan="4" style="padding:12px;text-align:center;color:#64748b;">Belum ada bahan yang dicampur</td></tr>`}
+        </tbody>
+      </table>
+
+      <div class="section-title">2. Hasil Uji Kertas Lakmus &amp; Nilai pH Campuran</div>
+      <div class="result-grid">
+        <div class="card">
+          <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;">Perubahan Kertas Lakmus</div>
+          <div style="margin-top:10px;font-size:13px;line-height:1.8;">
+            <div>• Lakmus <strong>Merah</strong>: <span style="padding:2px 8px;border-radius:6px;color:white;font-weight:800;background:${merahJadiBiru ? "#2563eb" : "#ef4444"};">${merahJadiBiru ? "BERUBAH JADI BIRU" : "TETAP MERAH"}</span></div>
+            <div>• Lakmus <strong>Biru</strong>: <span style="padding:2px 8px;border-radius:6px;color:white;font-weight:800;background:${biruJadiMerah ? "#ef4444" : "#2563eb"};">${biruJadiMerah ? "BERUBAH JADI MERAH" : "TETAP BIRU"}</span></div>
+          </div>
+          ${evaluasiTebakan ? `<div style="margin-top:10px;font-size:11.5px;color:#334155;background:#f8fafc;padding:8px 10px;border-radius:8px;"><strong>Catatan Tebakan:</strong> ${evaluasiTebakan}</div>` : ""}
+        </div>
+        <div class="card">
+          <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;">Hasil Pengukuran pH Campuran</div>
+          <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px;">
+            <span class="ph-big">${pHCampuran.toFixed(1)}</span>
+            <span style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:900;color:white;background:${sifatColor};">${sifat}</span>
+          </div>
+          <div class="ph-bar"><div class="ph-marker"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:#64748b;font-weight:700;">
+            <span>0 (Asam Kuat)</span><span>7 (Netral)</span><span>14 (Basa Kuat)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">3. Pengaruh Larutan terhadap 3 Organ Tubuh</div>
+      <div class="organ-grid">
+        <div class="organ-card ${gigiHealth < 80 ? "organ-warn" : "organ-safe"}">
+          <div style="font-weight:800;font-size:12.5px;margin-bottom:4px;">🦷 Gigi (Lapisan Luar)</div>
+          <div style="font-weight:800;color:${gigiHealth < 80 ? "#be123c" : "#047857"};margin-bottom:4px;">${gigiHealth < 80 ? "⚠️ Perlu Hati-hati (pH < 5,5)" : "✅ Aman & Kuat"}</div>
+          <div>${gigiHealth < 80 ? "Sifat asam dapat perlahan menipiskan lapisan luar gigi jika sering dikonsumsi." : "Lapisan luar gigi tetap aman dan tidak terkikis asam."}</div>
+        </div>
+        <div class="organ-card ${lambungHealth < 80 ? "organ-warn" : "organ-safe"}">
+          <div style="font-weight:800;font-size:12.5px;margin-bottom:4px;">🟠 Lambung (Perut)</div>
+          <div style="font-weight:800;color:${lambungHealth < 80 ? "#be123c" : "#047857"};margin-bottom:4px;">${lambungHealth < 80 ? "⚠️ Bisa Terasa Perih (pH < 3,5)" : "✅ Nyaman & Aman"}</div>
+          <div>${lambungHealth < 80 ? "Keasaman tinggi dapat mengiritasi dinding lambung bila dikonsumsi saat perut kosong." : "Dinding lambung tetap nyaman dan aman."}</div>
+        </div>
+        <div class="organ-card ${ginjalHealth < 80 ? "organ-warn" : "organ-safe"}">
+          <div style="font-weight:800;font-size:12.5px;margin-bottom:4px;">🫘 Ginjal</div>
+          <div style="font-weight:800;color:${ginjalHealth < 80 ? "#b45309" : "#047857"};margin-bottom:4px;">${ginjalHealth < 80 ? "⚠️ Kerja Ekstra (pH < 3,0)" : "✅ Bekerja Ringan"}</div>
+          <div>${ginjalHealth < 80 ? "Ginjal bekerja lebih keras menyaring kelebihan zat asam. Perbanyak air putih." : "Ginjal menyaring cairan tubuh dengan ringan dan seimbang."}</div>
+        </div>
+      </div>
+
+      <div class="footer-sign">
+        <div>
+          <strong>Catatan Edukasi:</strong> Visualisasi organ ini adalah pengingat belajar IPA, bukan diagnosis dokter.<br/>
+          ID Sesi: <code>${sessionId || "-"}</code>
+        </div>
+        <div style="text-align:center;">
+          <div>Paraf Guru IPA</div>
+          <div style="margin-top:34px;border-top:1px solid #94a3b8;width:130px;padding-top:4px;">Guru Mata Pelajaran</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    const printWin = window.open("", "_blank", "width=900,height=780");
+    if (printWin) {
+      printWin.document.open();
+      printWin.document.write(html);
+      printWin.document.close();
+      printWin.focus();
+    } else {
+      // Fallback unduh file HTML jika popup diblokir browser
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Lembar_Hasil_Praktikum_VIREXA_${namaSiswa.replace(/\s+/g, "_")}.html`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+  };
+
   const handleSelesaiPraktikum = async () => {
     const end = new Date().toISOString();
     
@@ -1376,35 +1555,10 @@ export default function VirtualLabPage() {
             )}
           </div>
 
-          {/* TOMBOL PUSAT UNDUH GAMBAR GESTUR (ZIP) */}
-          <button
-            onClick={handleDownloadZipSemua}
-            disabled={isExportingZip}
-            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-black flex items-center gap-1.5 shadow-md transition-all active:scale-95 disabled:opacity-50"
-            title="Unduh seluruh foto gestur praktikum dalam format ZIP per folder"
-          >
-            <Download className="w-3.5 h-3.5 text-white" />
-            <span>Unduh ZIP Foto ({capturedImagesCount})</span>
-          </button>
-
-          {/* TOMBOL GALERI FOTO */}
-          <button
-            onClick={bukaGaleriGambar}
-            className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center gap-1.5 transition-colors border border-indigo-200 shadow-sm"
-            title="Buka galeri foto untuk preview dan unduh satuan JPG"
-          >
-            <Camera className="w-3.5 h-3.5 text-indigo-600" />
-            <span className="hidden sm:inline">Galeri Foto ({capturedImagesCount})</span>
-          </button>
-
           {/* INDIKATOR STATUS SINKRONISASI DATABASE SERVER */}
           <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700 shadow-sm">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Database MongoDB Aktif (Real-Time)</span>
-          </div>
-
-          <div className="px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-xs font-bold text-indigo-700 flex items-center gap-1.5">
-            <Activity className="w-3.5 h-3.5" /> Room Virtual-04
+            <span>Tersimpan ke Server</span>
           </div>
           
           <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-md">
@@ -1885,17 +2039,6 @@ export default function VirtualLabPage() {
                     )}
 
                     <div className="flex items-center gap-2">
-                      {cameraActive && (
-                        <button
-                          onClick={tangkapDanUnduhFotoSekarang}
-                          className="px-3 py-1.5 rounded-xl text-[10px] font-black flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white transition-all shadow-md active:scale-95"
-                          title="Ambil foto gestur sekarang dan unduh langsung file JPG ke laptop"
-                        >
-                          <Camera className="h-3.5 w-3.5 text-white" />
-                          <span>Snapshot Foto (JPG)</span>
-                        </button>
-                      )}
-
                       {cameraActive ? (
                         <button
                           onClick={matikanKamera}
@@ -2309,18 +2452,29 @@ export default function VirtualLabPage() {
                           </div>
                         </div>
 
-                        {/* Tombol Aksi Selesai & Panduan Gestur Jempol */}
+                        {/* Tombol Aksi Unduh Lembar Hasil Praktikum & Selesai */}
                         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200 shrink-0">
                           <span className="text-[10px] sm:text-xs text-slate-600 font-semibold flex items-center gap-1.5">
-                            <span className="text-base">👍</span> Angkat Jempol (Thumb Up) di kamera atau klik tombol di samping:
+                            <span className="text-base">👍</span> Angkat Jempol (Thumb Up) untuk lanjut, atau unduh lembar hasilmu:
                           </span>
-                          <button
-                            onClick={handleSelesaiPraktikum}
-                            className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg transition-all"
-                          >
-                            <span>Selesai Praktikum & Simpan LKPD</span>
-                            <ArrowRight className="h-4 w-4" />
-                          </button>
+                          <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+                            <button
+                              type="button"
+                              onClick={handleDownloadLembarHasil}
+                              className="w-full sm:w-auto px-4 py-3 bg-white hover:bg-indigo-50 text-indigo-700 border-2 border-indigo-200 font-black rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
+                            >
+                              <Download className="h-4 w-4" />
+                              <span>Unduh Lembar Hasil Praktikum</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleSelesaiPraktikum}
+                              className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg transition-all"
+                            >
+                              <span>Selesai Praktikum &amp; Simpan LKPD</span>
+                              <ArrowRight className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
