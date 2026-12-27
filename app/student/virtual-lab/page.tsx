@@ -1330,29 +1330,22 @@ export default function VirtualLabPage() {
           <img src="/images/virexa-logo.png" alt="VIREXA Logo" className="h-10 w-auto object-contain" />
         </div>
 
-        {/* MODE SWITCHER: GESTURE FIRST vs MANUAL FALLBACK */}
-        <div className="flex items-center gap-1.5 bg-slate-100/90 p-1 rounded-2xl border border-slate-200 shadow-inner">
-          <button
-            onClick={() => gantiMode('gesture')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
-              interactionMode === 'gesture'
-                ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-200'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-            }`}
-          >
+        {/* KONTROL KAMERA & STATUS MODE GESTURE (100% HAND GESTURE, TANPA MODE MANUAL) */}
+        <div className="flex items-center gap-2 bg-indigo-50/90 px-3 py-1.5 rounded-2xl border border-indigo-200/80 shadow-sm">
+          <div className="flex items-center gap-1.5 text-xs font-black text-indigo-700">
             <Hand className="w-3.5 h-3.5" />
-            <span>Gesture Mode (MediaPipe)</span>
-          </button>
+            <span>Mode Gesture (MediaPipe 21 Keypoints)</span>
+          </div>
           <button
-            onClick={() => gantiMode('manual')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
-              interactionMode === 'manual'
-                ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md shadow-emerald-200'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+            type="button"
+            onClick={() => (cameraActive ? matikanKamera() : aktifkanKamera())}
+            className={`px-3 py-1 rounded-xl text-[11px] font-bold transition-all ${
+              cameraActive
+                ? "bg-rose-500 hover:bg-rose-600 text-white"
+                : "bg-emerald-600 hover:bg-emerald-700 text-white"
             }`}
           >
-            <MousePointer className="w-3.5 h-3.5" />
-            <span>Manual Mode</span>
+            {cameraActive ? "Matikan Kamera" : "Aktifkan Kamera"}
           </button>
         </div>
 
@@ -1974,8 +1967,8 @@ export default function VirtualLabPage() {
                           </span>
                         </div>
 
-                        {/* Grid 12 Reagen Organik */}
-                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-1.5 sm:gap-2">
+                        {/* Grid 13 Reagen Organik (100% Pilihan Gesture Index Pointing Dwell 800ms) */}
+                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-1.5 sm:gap-2">
                           {Object.entries(DAFTAR_BAHAN).map(([key, info]) => {
                             const isSudahDipilih = bahanList.includes(key);
                             const isHovered = hoveredReagent === key;
@@ -1984,24 +1977,12 @@ export default function VirtualLabPage() {
                               <div
                                 key={key}
                                 data-reagent-key={key}
-                                onClick={() => {
-                                  if (!isSudahDipilih && bahanList.length < 3) {
-                                    setPromptZat({
-                                      nama: key,
-                                      pH: info.pH,
-                                      senyawa: info.senyawaDominan,
-                                      dampak: info.dampakTubuh,
-                                      icon: info.icon,
-                                    });
-                                    speakText(`${key} dipilih. Tunjukkan jempol untuk tuang, atau telapak untuk batal.`);
-                                  }
-                                }}
-                                className={`p-1.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between relative overflow-hidden select-none ${
+                                className={`p-1.5 rounded-xl border text-left transition-all duration-200 flex flex-col justify-between relative overflow-hidden select-none ${
                                   isSudahDipilih
-                                    ? "bg-slate-800/40 border-slate-700/50 opacity-40 cursor-not-allowed"
+                                    ? "bg-slate-800/40 border-slate-700/50 opacity-40"
                                     : isHovered
                                     ? "bg-indigo-600/90 border-white text-white shadow-lg scale-102 ring-2 ring-indigo-300"
-                                    : "bg-slate-900/85 hover:bg-slate-800/90 border-white/20 text-white"
+                                    : "bg-slate-900/85 border-white/20 text-white"
                                 }`}
                               >
                                 <div className="flex items-center justify-between mb-0.5">

@@ -60,6 +60,12 @@ export async function POST(req: Request) {
 
     // Ambil data pre-test siswa untuk perhitungan N-Gain yang valid di server
     const currentProgress = await StudentProgress.findOne({ nis });
+    if (currentProgress && currentProgress.postTestScore !== undefined && currentProgress.postTestScore !== null) {
+      return NextResponse.json(
+        { error: "Post-test ini sudah pernah dikirim.", score: currentProgress.postTestScore },
+        { status: 409 }
+      );
+    }
     const preScore = currentProgress?.preTestScore ?? 0;
 
     // Hitung N-Gain baku di server (mencegah manipulasi klien)

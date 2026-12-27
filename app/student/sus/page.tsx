@@ -19,11 +19,11 @@ const SUS_ITEMS = [
 ];
 
 const SCALE_LABELS = [
-  { value: 1, label: "STS" },
-  { value: 2, label: "TS" },
-  { value: 3, label: "RG" },
-  { value: 4, label: "S" },
-  { value: 5, label: "SS" },
+  { value: 1, label: "STS", emoji: "😟" },
+  { value: 2, label: "TS", emoji: "🙁" },
+  { value: 3, label: "RG", emoji: "😐" },
+  { value: 4, label: "S", emoji: "🙂" },
+  { value: 5, label: "SS", emoji: "🤩" },
 ];
 
 export default function SusSurveyPage() {
@@ -98,21 +98,37 @@ export default function SusSurveyPage() {
     }
   };
 
+  const answeredCount = answers.filter((v) => v !== null).length;
+
   return (
-    <main className="min-h-screen bg-[#F5F7FB] text-slate-800 py-10 px-4">
-      <div className="max-w-3xl mx-auto">
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center border border-indigo-100">
-              <ClipboardCheck className="w-6 h-6" />
+    <main className="min-h-screen bg-gradient-to-br from-[#EEF2FF] via-[#F8FAFC] to-[#ECFDF5] text-slate-800 py-8 px-4 relative overflow-hidden">
+      <div className="max-w-3xl mx-auto relative z-10">
+        <div className="bg-white/95 backdrop-blur rounded-3xl border border-indigo-100 shadow-xl shadow-indigo-100/50 p-6 sm:p-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shadow-md">
+                <ClipboardCheck className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 mb-1">
+                  Tahap Terakhir • 1 Menit
+                </span>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                  Pendapatmu tentang VIREXA! ✨
+                </h1>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {nama ? `${nama} • ` : ""}NIS: {nis || "-"} • 1 = Sangat Tidak Setuju, 5 = Sangat Setuju
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                Angket System Usability Scale (SUS)
-              </h1>
-              <p className="text-xs text-slate-500">
-                {nama ? `${nama} • ` : ""}NIS: {nis || "-"} • 1 = Sangat Tidak Setuju (STS), 5 = Sangat Setuju (SS)
-              </p>
+            <div className="text-right">
+              <span className="text-xs font-extrabold text-indigo-700">{answeredCount}/10 Terjawab</span>
+              <div className="w-32 h-2 bg-slate-100 rounded-full overflow-hidden mt-1">
+                <div
+                  className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300"
+                  style={{ width: `${(answeredCount / 10) * 100}%` }}
+                />
+              </div>
             </div>
           </div>
 
@@ -152,15 +168,15 @@ export default function SusSurveyPage() {
                           key={opt.value}
                           type="button"
                           onClick={() => handleSelect(idx, opt.value)}
-                          className={`w-11 h-11 rounded-xl border text-xs font-bold transition flex flex-col items-center justify-center ${
+                          className={`w-12 h-14 rounded-2xl border text-xs font-bold transition-all flex flex-col items-center justify-center ${
                             active
-                              ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
-                              : "bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700"
+                              ? "bg-gradient-to-b from-indigo-600 to-purple-600 text-white border-indigo-600 shadow-md scale-105"
+                              : "bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50"
                           }`}
                           title={`${opt.value} - ${opt.label}`}
                         >
-                          <span className="text-sm leading-none">{opt.value}</span>
-                          <span className="text-[9px] leading-none mt-0.5 opacity-80">{opt.label}</span>
+                          <span className="text-base leading-none">{opt.emoji}</span>
+                          <span className="text-[11px] font-black leading-none mt-1">{opt.value}</span>
                         </button>
                       );
                     })}
