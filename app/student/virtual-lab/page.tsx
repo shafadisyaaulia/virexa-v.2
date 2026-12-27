@@ -84,6 +84,7 @@ import {
 } from "@/lib/datasetStorage";
 import StudentTopStepper from "@/components/student/StudentTopStepper";
 import ReagentBottle2D from "@/components/student/ReagentBottle2D";
+import AnimatedTestTube from "@/components/student/AnimatedTestTube";
 import { downloadLabReportPdf } from "@/lib/labReportPdf";
 
 // Struktur 12 Bahan Praktikum Kimia Organ VIREXA (Sesuai Parameter Penelitian SMP)
@@ -2086,48 +2087,36 @@ export default function VirtualLabPage() {
                     </div>
                   )}
 
-                  {/* 2. KARTU TABUNG REAKSI AR & NILAI pH */}
-                  <div className="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm space-y-3">
+                  {/* 2. KARTU TABUNG REAKSI AR BERANIMASI & NILAI pH (TIMBUL 3D) */}
+                  <div className="lab-card-3d bg-white rounded-3xl p-4 border-2 border-indigo-100 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-slate-900">Tabung Reaksi &amp; pH</span>
-                      <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-black">
+                      <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                        <FlaskConical className="w-4 h-4 text-indigo-600" />
+                        Tabung Reaksi &amp; Lakmus
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-black">
                         {bahanList.length}/3 Bahan
                       </span>
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <div className="relative w-11 h-24 bg-slate-100 rounded-b-full border-2 border-slate-400 overflow-hidden flex flex-col justify-end shadow-inner shrink-0">
-                        <div
-                          className="w-full transition-all duration-700 relative"
-                          style={{
-                            height: `${(bahanList.length / 3) * 100}%`,
-                            backgroundColor: warnaCampuranHex || '#e2e8f0',
-                            opacity: bahanList.length > 0 ? 0.9 : 0.2,
-                          }}
-                        />
-                        <div
-                          className={`absolute top-0 left-2 w-2 h-14 rounded-b transition-all duration-700 ${kertasDiturunkan ? "translate-y-5" : "-translate-y-6"}`}
-                          style={{
-                            backgroundColor:
-                              tahapEksperimen === 'presisi' || tahapEksperimen === 'prediksi_selesai'
-                                ? (warnaLakmusMerah === '#3B82F6' || warnaLakmusMerah === 'biru' ? '#3B82F6' : '#EF4444')
-                                : '#EF4444',
-                          }}
-                        />
-                        <div
-                          className={`absolute top-0 right-2 w-2 h-14 rounded-b transition-all duration-700 ${kertasDiturunkan ? "translate-y-5" : "-translate-y-6"}`}
-                          style={{
-                            backgroundColor:
-                              tahapEksperimen === 'presisi' || tahapEksperimen === 'prediksi_selesai'
-                                ? (warnaLakmusBiru === '#EF4444' || warnaLakmusBiru === 'merah' ? '#EF4444' : '#3B82F6')
-                                : '#3B82F6',
-                          }}
-                        />
-                      </div>
+                      <AnimatedTestTube
+                        fillPercent={(bahanList.length / 3) * 100}
+                        liquidColor={warnaCampuranHex || "#BAE6FD"}
+                        kertasDiturunkan={kertasDiturunkan}
+                        showLitmusResult={
+                          tahapEksperimen === "presisi" || tahapEksperimen === "prediksi_selesai"
+                        }
+                        warnaLakmusMerah={warnaLakmusMerah}
+                        warnaLakmusBiru={warnaLakmusBiru}
+                        isPouring={isPouring3D}
+                        pouringColor={pouringReagent3D?.warnaHex}
+                        isStirring={isStirring3D}
+                      />
 
                       <div className="flex-1 space-y-2">
-                        <div className="bg-slate-900 text-white px-3 py-2 rounded-2xl">
-                          <div className="text-[9px] font-bold text-slate-400 uppercase">Nilai pH Terukur</div>
+                        <div className="bg-gradient-to-br from-slate-900 to-indigo-950 text-white px-3.5 py-2.5 rounded-2xl shadow-md border border-indigo-800/60">
+                          <div className="text-[9px] font-bold text-indigo-300 uppercase tracking-wider">Nilai pH Terukur</div>
                           <div className="flex items-baseline gap-2">
                             <span className="font-mono text-2xl font-black text-emerald-400">
                               {tahapEksperimen === 'presisi'
@@ -2136,7 +2125,7 @@ export default function VirtualLabPage() {
                                   ? `~${pHCampuran.toFixed(1)}`
                                   : "--.-"}
                             </span>
-                            <span className="text-[10px] font-black text-slate-300">
+                            <span className="text-[10px] font-black text-slate-200">
                               {tahapEksperimen === 'presisi'
                                 ? (pHCampuran < 6.5 ? "ASAM" : pHCampuran > 7.5 ? "BASA" : "NETRAL")
                                 : bahanList.length > 0 ? "ESTIMASI" : "SIAP"}
@@ -2144,8 +2133,8 @@ export default function VirtualLabPage() {
                           </div>
                         </div>
 
-                        <div className="text-[10.5px] text-slate-600 font-semibold leading-snug">
-                          {bahanList.length === 0 ? "Belum ada bahan di tabung." : bahanList.join(" + ")}
+                        <div className="text-[11px] text-slate-700 font-bold leading-snug">
+                          {bahanList.length === 0 ? "Tabung kosong — pilih bahan di rak atas." : bahanList.join(" + ")}
                         </div>
                       </div>
                     </div>
@@ -2197,8 +2186,8 @@ export default function VirtualLabPage() {
                     </div>
                   </div>
 
-                  {/* 3. STATUS GESTUR LIVE & PANDUAN 5 GESTUR (DI SAMPING, TIDAK MENUTUPI TANGAN) */}
-                  <div className="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm space-y-2.5">
+                  {/* 3. STATUS GESTUR LIVE & PANDUAN 5 GESTUR (TIMBUL 3D, DI SAMPING KAMERA) */}
+                  <div className="lab-card-3d bg-white rounded-3xl p-4 border-2 border-indigo-100 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className={`w-2.5 h-2.5 rounded-full ${handDetected ? "bg-emerald-500 animate-pulse" : "bg-amber-400"}`} />

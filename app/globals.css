@@ -92,3 +92,79 @@ h1, h2, h3, h4 {
 .claude-card:hover {
   transform: translateY(-2px);
 }
+
+/* ===== ANIMASI TABUNG REAKSI, CAIRAN, GELEMBUNG & KERTAS LAKMUS ===== */
+@keyframes liquidWave {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes bubbleRise {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-58px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes litmusSway {
+  0%, 100% {
+    transform: translateY(28px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(30px) rotate(2.5deg);
+  }
+}
+
+@keyframes tubeStir {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-3.5deg);
+  }
+  75% {
+    transform: rotate(3.5deg);
+  }
+}
+
+.animate-liquid-wave {
+  animation: liquidWave 2.8s linear infinite;
+}
+
+.animate-bubble-rise {
+  animation: bubbleRise 2.2s ease-in infinite;
+}
+
+.animate-litmus-sway {
+  animation: litmusSway 3s ease-in-out infinite;
+}
+
+.animate-litmus-sway-delayed {
+  animation: litmusSway 3.4s ease-in-out -1.2s infinite;
+}
+
+.animate-tube-stir {
+  animation: tubeStir 0.45s ease-in-out infinite;
+}
+
+/* Kartu timbul 3D ringan (tactile depth) untuk Lab Virtual */
+.lab-card-3d {
+  box-shadow: 0 6px 0 rgba(79, 70, 229, 0.1), 0 14px 28px rgba(15, 23, 42, 0.06);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.lab-card-3d:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 0 rgba(79, 70, 229, 0.14), 0 18px 34px rgba(15, 23, 42, 0.09);
+}
