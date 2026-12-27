@@ -154,8 +154,12 @@ export class MongoResearchHubRepository implements IResearchHubRepository {
     const lkpdScores = students.map((s: any) => s.lkpdScore).filter((v: any) => typeof v === "number");
 
     const totalTrials = gestureTests.length;
-    const correctTrials = gestureTests.filter((g: any) => g.detectionStatus === "correct").length;
-    const latencies = gestureTests.map((g: any) => g.responseTime).filter((v: any) => typeof v === "number");
+    const correctTrials = gestureTests.filter(
+      (g: any) => String(g.detectionStatus || "").toUpperCase() === "CORRECT"
+    ).length;
+    const latencies = gestureTests
+      .map((g: any) => g.responseTimeMs ?? g.responseTime)
+      .filter((v: any) => typeof v === "number");
     const fpsList = gestureTests.map((g: any) => g.fps).filter((v: any) => typeof v === "number");
 
     const gestureMap = new Map<string, { total: number; correct: number }>();
@@ -163,7 +167,7 @@ export class MongoResearchHubRepository implements IResearchHubRepository {
       const name = g.gestureName || "Unknown";
       const cur = gestureMap.get(name) || { total: 0, correct: 0 };
       cur.total++;
-      if (g.detectionStatus === "correct") cur.correct++;
+      if (String(g.detectionStatus || "").toUpperCase() === "CORRECT") cur.correct++;
       gestureMap.set(name, cur);
     }
 
