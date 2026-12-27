@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import StudentTopStepper from "@/components/student/StudentTopStepper";
 import { 
   HelpCircle, 
   ArrowRight, 
@@ -298,109 +299,32 @@ export default function PostTestPage() {
   return (
     <div className="h-screen w-screen bg-[#F5F7FB] text-[#1E2538] flex flex-col font-sans relative overflow-hidden selection:bg-[#E8E5FF] selection:text-[#3B368A]">
       
-      {/* Background Grid Pattern & Ornamen Blur */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:4rem_4rem] opacity-40 pointer-events-none z-0" />
-      <div className="absolute bottom-0 right-[10%] w-[500px] h-[500px] bg-[#E8E5FF]/40 rounded-full blur-[120px] pointer-events-none z-0" />
+      {/* Background Ornamen Halus Gaya Claude */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
+        <div className="animate-claude-float absolute -top-20 left-[15%] w-[520px] h-[520px] bg-indigo-200/35 rounded-full blur-[120px]" />
+        <div className="animate-claude-float-delayed absolute bottom-[-10%] right-[12%] w-[440px] h-[440px] bg-emerald-200/30 rounded-full blur-[110px]" />
+      </div>
 
-      {/* Top Header Navigation */}
+      {/* Top Header Navigation (Tanpa Sidebar Kiri) */}
       <header className="flex justify-between items-center w-full px-6 h-16 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200/60 shadow-sm shrink-0">
         <div className="flex items-center gap-2">
           <img src="/images/virexa-logo.png" alt="VIREXA Logo" className="h-10 w-auto object-contain" />
         </div>
+        <div className="hidden lg:block">
+          <StudentTopStepper activeStep="postTest" stepStatus={stepStatus} hasSession={true} compact />
+        </div>
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 border border-slate-200 shadow-sm">
+          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-sm">
             <User className="h-4 w-4" />
           </div>
         </div>
       </header>
+      <div className="lg:hidden z-30 bg-white/60 border-b border-slate-200/60">
+        <StudentTopStepper activeStep="postTest" stepStatus={stepStatus} hasSession={true} compact />
+      </div>
 
-      {/* Layout Utama */}
+      {/* Layout Utama Full-Width */}
       <div className="flex flex-1 relative overflow-hidden">
-        
-        {/* ================= LEFT SIDEBAR (6-STEP STRUKTUR SINKRON PREMIUM) ================= */}
-        <nav className="h-full flex flex-col pt-6 pb-4 bg-white/70 backdrop-blur-md border-r border-slate-200/60 w-64 hidden md:flex shrink-0 z-20 justify-between">
-          <div className="space-y-6">
-            <div className="px-4">
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200/60 shadow-sm">
-                <div className="w-9 h-9 rounded-xl bg-[#E8E5FF] text-[#3B368A] flex items-center justify-center font-bold text-sm shadow-sm shrink-0">SL</div>
-                <div>
-                  <h3 className="font-display text-xs text-[#3B368A] leading-tight font-bold">Science Lab</h3>
-                  <p className="text-[10px] text-slate-400 font-medium">Junior High School</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Navigasi List Menu - 5 Langkah dengan Indikator Centang Database */}
-            <div className="space-y-1.5 px-3">
-              {/* 1. Identitas */}
-              <button onClick={() => router.push("/student/identity")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
-                <div className="flex items-center gap-3">
-                  <User className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">1. Identitas</span>
-                </div>
-                {stepStatus.identity && (
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
-                )}
-              </button>
-
-              {/* 2. Pre-Test */}
-              <button onClick={() => router.push("/student/pre-test")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
-                <div className="flex items-center gap-3">
-                  <HelpCircle className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">2. Pre-Test</span>
-                </div>
-                {stepStatus.preTest && (
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm" title="Pre-Test telah selesai (1x)">✓</span>
-                )}
-              </button>
-
-              {/* 3. Virtual Lab */}
-              <button onClick={() => router.push("/student/virtual-lab")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
-                <div className="flex items-center gap-3">
-                  <FlaskConical className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">3. Virtual Lab</span>
-                </div>
-                {stepStatus.virtualLab && (
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
-                )}
-              </button>
-
-              {/* 4. Jurnal Refleksi */}
-              <button onClick={() => router.push("/student/jurnal-refleksi")} className="w-full text-slate-600 hover:bg-slate-100 rounded-xl px-4 py-3 flex items-center justify-between transition-all text-left font-semibold">
-                <div className="flex items-center gap-3">
-                  <Heart className="h-4 w-4 text-slate-400" />
-                  <span className="text-xs tracking-wider">4. Jurnal Refleksi</span>
-                </div>
-                {stepStatus.jurnalRefleksi && (
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px] flex items-center justify-center border border-emerald-300 shadow-sm">✓</span>
-                )}
-              </button>
-
-              {/* 5. Post-Test (HALAMAN AKTIF BERGRADASI PREMIUM) */}
-              <div className="relative overflow-hidden bg-gradient-to-r from-[#E8E5FF] to-[#DCD7FF] text-[#3B368A] font-extrabold rounded-xl px-4 py-3 flex items-center justify-between border border-[#C9BFFF] shadow-md shadow-[#3B368A]/5 transition-all cursor-default">
-                <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#3B368A]" />
-                <div className="flex items-center gap-3 pl-1">
-                  <Award className="h-4 w-4 text-[#3B368A] stroke-[2.5]" />
-                  <span className="text-xs tracking-wider">5. Post-Test</span>
-                </div>
-                {stepStatus.postTest ? (
-                  <span className="w-5 h-5 rounded-full bg-emerald-500 text-white font-bold text-[11px] flex items-center justify-center shadow-sm">✓</span>
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5 text-[#3B368A] animate-[pulse_2s_infinite]" />
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="px-3 w-full">
-            <div className="w-full py-2.5 px-3 rounded-xl bg-[#E2F9F3] text-[#1D7A64] text-[10px] font-bold flex items-center gap-2 border border-[#a6edd8] shadow-sm">
-              <Sparkles className="h-3.5 w-3.5 text-[#1D7A64] shrink-0" />
-              <span className="truncate">LKPD Fisik di meja</span>
-            </div>
-          </div>
-        </nav>
-
-        {/* ================= AREA KONTEN UTAMA KANAN ================= */}
         <main className="flex-1 h-full overflow-y-auto p-6 md:p-10 flex flex-col items-center justify-start z-10 custom-scrollbar">
           
           {testSelesai ? (
