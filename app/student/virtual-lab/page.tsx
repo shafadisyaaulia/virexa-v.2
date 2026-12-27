@@ -1652,39 +1652,149 @@ export default function VirtualLabPage() {
                 </div>
               )}
 
-              {/* MODAL POP-UP PREDIKSI LAKMUS INTERAKTIF */}
+              {/* MODAL POP-UP PREDIKSI LAKMUS INTERAKTIF (VISUAL RAMAH ANAK SMP) */}
               {showModalPrediksi && (
-                <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-[200] flex items-center justify-center p-4">
-                  <div className="bg-white rounded-[32px] p-6 max-w-md w-full shadow-2xl border border-indigo-100 text-center animate-[fadeIn_0.25s_ease-out]">
-                    <div className="w-14 h-14 bg-gradient-to-tr from-indigo-500 to-purple-500 text-white rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl shadow-lg shadow-indigo-100">❓</div>
-                    <h3 className="text-lg font-black text-slate-900 tracking-tight">Tebak Perubahan Lakmus!</h3>
-                    <p className="text-xs text-slate-500 mb-5 font-medium px-4">Menurut hipotesismu, apa yang akan terjadi pada kedua indikator kertas lakmus?</p>
+                <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-[200] flex items-center justify-center p-4 overflow-y-auto">
+                  <div className="bg-white rounded-[32px] p-5 sm:p-6 max-w-lg w-full shadow-2xl border-2 border-indigo-100 text-center animate-[fadeIn_0.25s_ease-out] my-auto">
+                    {/* Header & Mini Visual Tabung + 2 Kertas Lakmus */}
+                    <div className="flex items-center justify-center gap-4 mb-3">
+                      <div className="relative w-14 h-20 bg-slate-100 rounded-b-2xl border-2 border-slate-300 overflow-hidden flex flex-col justify-end shadow-inner shrink-0">
+                        <div
+                          className="w-full h-11 transition-all"
+                          style={{ backgroundColor: warnaCampuranHex || "#BAE6FD" }}
+                        />
+                        {/* Strip Lakmus Merah */}
+                        <div className="absolute top-1 left-2.5 w-3 h-12 rounded-b bg-rose-500 border border-white/70 shadow-sm flex items-end justify-center pb-0.5">
+                          <span className="text-[7px] font-black text-white">M</span>
+                        </div>
+                        {/* Strip Lakmus Biru */}
+                        <div className="absolute top-1 right-2.5 w-3 h-12 rounded-b bg-blue-500 border border-white/70 shadow-sm flex items-end justify-center pb-0.5">
+                          <span className="text-[7px] font-black text-white">B</span>
+                        </div>
+                      </div>
+                      <div className="text-left">
+                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-black uppercase tracking-wider mb-1">
+                          Uji Kertas Lakmus
+                        </span>
+                        <h3 className="text-lg font-black text-slate-900 leading-tight">
+                          Tebak Warna Kertas Lakmus!
+                        </h3>
+                        <p className="text-[11px] text-slate-600 font-semibold mt-0.5">
+                          Campuran: <span className="text-indigo-700">{bahanList.join(" + ")}</span>
+                        </p>
+                      </div>
+                    </div>
 
-                    <div className="space-y-4 text-left mb-6">
-                      <div className="p-3.5 bg-gradient-to-br from-rose-50 to-orange-50 border border-rose-100 rounded-2xl shadow-sm">
-                        <label className="text-[11px] font-extrabold text-rose-950 block mb-2">1. Kertas Lakmus <span className="text-rose-600">MERAH</span> akan:</label>
+                    {/* Panduan Mini IPA SMP agar langsung paham */}
+                    <div className="grid grid-cols-3 gap-1.5 bg-slate-50 border border-slate-200 rounded-2xl p-2 mb-4 text-[10px]">
+                      <div className="bg-rose-50 border border-rose-200 rounded-xl p-1.5">
+                        <div className="font-black text-rose-700">🍋 ASAM</div>
+                        <div className="text-slate-600 font-medium">Biru → <strong className="text-rose-600">Merah</strong></div>
+                      </div>
+                      <div className="bg-blue-50 border border-blue-200 rounded-xl p-1.5">
+                        <div className="font-black text-blue-700">🧂 BASA</div>
+                        <div className="text-slate-600 font-medium">Merah → <strong className="text-blue-600">Biru</strong></div>
+                      </div>
+                      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-1.5">
+                        <div className="font-black text-emerald-700">💧 NETRAL</div>
+                        <div className="text-slate-600 font-medium">Warna <strong>Tetap</strong></div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 text-left mb-5">
+                      {/* Pertanyaan 1: Lakmus Merah */}
+                      <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-2xl">
+                        <label className="text-xs font-extrabold text-slate-800 flex items-center gap-2 mb-2">
+                          <span className="inline-block w-3 h-5 rounded-sm bg-rose-500 border border-rose-700/30" />
+                          <span>1. Kertas Lakmus <span className="text-rose-600">MERAH</span> setelah dicelup akan:</span>
+                        </label>
                         <div className="grid grid-cols-2 gap-2">
-                          <button onClick={() => setPrediksiMerah('merah')} className={`py-2 px-3 text-xs font-bold rounded-xl border text-center transition-all ${prediksiMerah === 'merah' ? 'bg-rose-600 text-white border-rose-600 shadow-md shadow-rose-100' : 'bg-white text-slate-700 border-slate-200 hover:border-rose-300'}`}>Tetap MERAH</button>
-                          <button onClick={() => setPrediksiMerah('biru')} className={`py-2 px-3 text-xs font-bold rounded-xl border text-center transition-all ${prediksiMerah === 'biru' ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-100' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'}`}>Berubah BIRU</button>
+                          <button
+                            type="button"
+                            onClick={() => setPrediksiMerah("merah")}
+                            className={`py-2.5 px-3 text-xs font-extrabold rounded-xl border-2 flex items-center justify-center gap-2 transition-all ${
+                              prediksiMerah === "merah"
+                                ? "bg-rose-600 text-white border-rose-700 shadow-md scale-[1.02]"
+                                : "bg-white text-slate-700 border-slate-200 hover:border-rose-300"
+                            }`}
+                          >
+                            <span className="flex items-center gap-1">
+                              <span className="w-2.5 h-4 rounded-sm bg-rose-500 border border-white/60" />
+                              <span>→</span>
+                              <span className="w-2.5 h-4 rounded-sm bg-rose-500 border border-white/60" />
+                            </span>
+                            <span>Tetap MERAH</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPrediksiMerah("biru")}
+                            className={`py-2.5 px-3 text-xs font-extrabold rounded-xl border-2 flex items-center justify-center gap-2 transition-all ${
+                              prediksiMerah === "biru"
+                                ? "bg-blue-600 text-white border-blue-700 shadow-md scale-[1.02]"
+                                : "bg-white text-slate-700 border-slate-200 hover:border-blue-300"
+                            }`}
+                          >
+                            <span className="flex items-center gap-1">
+                              <span className="w-2.5 h-4 rounded-sm bg-rose-500 border border-white/60" />
+                              <span>→</span>
+                              <span className="w-2.5 h-4 rounded-sm bg-blue-500 border border-white/60" />
+                            </span>
+                            <span>Jadi BIRU</span>
+                          </button>
                         </div>
                       </div>
 
-                      <div className="p-3.5 bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 rounded-2xl shadow-sm">
-                        <label className="text-[11px] font-extrabold text-indigo-950 block mb-2">2. Kertas Lakmus <span className="text-blue-600">BIRU</span> akan:</label>
+                      {/* Pertanyaan 2: Lakmus Biru */}
+                      <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-2xl">
+                        <label className="text-xs font-extrabold text-slate-800 flex items-center gap-2 mb-2">
+                          <span className="inline-block w-3 h-5 rounded-sm bg-blue-500 border border-blue-700/30" />
+                          <span>2. Kertas Lakmus <span className="text-blue-600">BIRU</span> setelah dicelup akan:</span>
+                        </label>
                         <div className="grid grid-cols-2 gap-2">
-                          <button onClick={() => setPrediksiBiru('biru')} className={`py-2 px-3 text-xs font-bold rounded-xl border text-center transition-all ${prediksiBiru === 'biru' ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-100' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'}`}>Tetap BIRU</button>
-                          <button onClick={() => setPrediksiBiru('merah')} className={`py-2 px-3 text-xs font-bold rounded-xl border text-center transition-all ${prediksiBiru === 'merah' ? 'bg-rose-600 text-white border-rose-600 shadow-md shadow-rose-100' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'}`}>Berubah MERAH</button>
+                          <button
+                            type="button"
+                            onClick={() => setPrediksiBiru("biru")}
+                            className={`py-2.5 px-3 text-xs font-extrabold rounded-xl border-2 flex items-center justify-center gap-2 transition-all ${
+                              prediksiBiru === "biru"
+                                ? "bg-blue-600 text-white border-blue-700 shadow-md scale-[1.02]"
+                                : "bg-white text-slate-700 border-slate-200 hover:border-blue-300"
+                            }`}
+                          >
+                            <span className="flex items-center gap-1">
+                              <span className="w-2.5 h-4 rounded-sm bg-blue-500 border border-white/60" />
+                              <span>→</span>
+                              <span className="w-2.5 h-4 rounded-sm bg-blue-500 border border-white/60" />
+                            </span>
+                            <span>Tetap BIRU</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPrediksiBiru("merah")}
+                            className={`py-2.5 px-3 text-xs font-extrabold rounded-xl border-2 flex items-center justify-center gap-2 transition-all ${
+                              prediksiBiru === "merah"
+                                ? "bg-rose-600 text-white border-rose-700 shadow-md scale-[1.02]"
+                                : "bg-white text-slate-700 border-slate-200 hover:border-rose-300"
+                            }`}
+                          >
+                            <span className="flex items-center gap-1">
+                              <span className="w-2.5 h-4 rounded-sm bg-blue-500 border border-white/60" />
+                              <span>→</span>
+                              <span className="w-2.5 h-4 rounded-sm bg-rose-500 border border-white/60" />
+                            </span>
+                            <span>Jadi MERAH</span>
+                          </button>
                         </div>
                       </div>
                     </div>
 
-                    <button 
-                      disabled={!prediksiMerah || !prediksiBiru} 
+                    <button
+                      type="button"
+                      disabled={!prediksiMerah || !prediksiBiru}
                       onClick={submitPrediksiSiswa}
-                      className="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-xl text-xs transition-all flex items-center justify-center gap-2 shadow-xl shadow-indigo-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-black rounded-xl text-xs transition-all flex items-center justify-center gap-2 shadow-xl shadow-indigo-100 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>Lihat Reaksi Hasil Eksperimen</span>
+                      <span>Cek Hasil Perubahan Kertas Lakmus</span>
                     </button>
                   </div>
                 </div>
@@ -1749,7 +1859,7 @@ export default function VirtualLabPage() {
                             <div className="absolute inset-0 bg-white/20 animate-pulse" />
                           )}
                         </div>
-                        {/* Kertas Lakmus Merah & Biru (Animasi Celup) */}
+                        {/* Kertas Lakmus Merah & Biru (Animasi Celup — Warna Akurat) */}
                         <div 
                           className={`absolute top-0 left-1.5 w-2 h-14 rounded-b transition-all duration-700 shadow-sm ${
                             kertasDiturunkan ? "translate-y-4" : "-translate-y-6"
@@ -1757,8 +1867,8 @@ export default function VirtualLabPage() {
                           style={{
                             backgroundColor:
                               tahapEksperimen === 'presisi' || tahapEksperimen === 'prediksi_selesai'
-                                ? (warnaLakmusMerah === 'merah' ? '#ef4444' : '#3b82f6')
-                                : '#f87171',
+                                ? (warnaLakmusMerah === '#3B82F6' || warnaLakmusMerah === 'biru' ? '#3B82F6' : '#EF4444')
+                                : '#EF4444',
                           }}
                           title="Kertas Lakmus Merah"
                         />
@@ -1769,8 +1879,8 @@ export default function VirtualLabPage() {
                           style={{
                             backgroundColor:
                               tahapEksperimen === 'presisi' || tahapEksperimen === 'prediksi_selesai'
-                                ? (warnaLakmusBiru === 'biru' ? '#3b82f6' : '#ef4444')
-                                : '#60a5fa',
+                                ? (warnaLakmusBiru === '#EF4444' || warnaLakmusBiru === 'merah' ? '#EF4444' : '#3B82F6')
+                                : '#3B82F6',
                           }}
                           title="Kertas Lakmus Biru"
                         />
@@ -1788,18 +1898,28 @@ export default function VirtualLabPage() {
                             ? "Tabung kosong, pilih reagen di layar" 
                             : bahanList.join(" + ")}
                         </span>
-                        {/* Indikator Warna Lakmus Hasil Uji */}
-                        {kertasDiturunkan && (
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[9px] text-slate-600 font-bold">Lakmus:</span>
-                            <span className="px-1.5 py-0.5 rounded text-[8.5px] font-black text-white" style={{ backgroundColor: warnaLakmusMerah === 'merah' ? '#ef4444' : '#3b82f6' }}>
-                              M → {warnaLakmusMerah.toUpperCase()}
-                            </span>
-                            <span className="px-1.5 py-0.5 rounded text-[8.5px] font-black text-white" style={{ backgroundColor: warnaLakmusBiru === 'biru' ? '#3b82f6' : '#ef4444' }}>
-                              B → {warnaLakmusBiru.toUpperCase()}
-                            </span>
-                          </div>
-                        )}
+                        {/* Indikator Warna Lakmus Hasil Uji (Nama Warna Jelas, Bukan Kode Hex) */}
+                        {kertasDiturunkan && (() => {
+                          const merahJadiBiru = warnaLakmusMerah === '#3B82F6' || warnaLakmusMerah === 'biru';
+                          const biruJadiMerah = warnaLakmusBiru === '#EF4444' || warnaLakmusBiru === 'merah';
+                          return (
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                              <span className="text-[9px] text-slate-600 font-bold">Lakmus:</span>
+                              <span
+                                className="px-2 py-0.5 rounded-md text-[8.5px] font-black text-white shadow-sm"
+                                style={{ backgroundColor: merahJadiBiru ? '#2563EB' : '#EF4444' }}
+                              >
+                                Merah → {merahJadiBiru ? 'JADI BIRU' : 'TETAP MERAH'}
+                              </span>
+                              <span
+                                className="px-2 py-0.5 rounded-md text-[8.5px] font-black text-white shadow-sm"
+                                style={{ backgroundColor: biruJadiMerah ? '#EF4444' : '#2563EB' }}
+                              >
+                                Biru → {biruJadiMerah ? 'JADI MERAH' : 'TETAP BIRU'}
+                              </span>
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
 
@@ -2075,24 +2195,64 @@ export default function VirtualLabPage() {
                     </div>
                   )}
 
-                  {/* --- D. BANNER INSTRUKSI ADUK LARUTAN (FIST ✊) --- */}
-                  {tahapEksperimen === 'prediksi_selesai' && (
-                    <div className="absolute bottom-20 z-20 bg-emerald-900/90 backdrop-blur-md border border-emerald-400/50 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-pulse">
-                      <span className="text-2xl">✊</span>
-                      <div className="flex flex-col text-left">
-                        <span className="text-xs font-black">Tebakan Lakmus Selesai! Saatnya Homogenisasi</span>
-                        <span className="text-[10px] text-emerald-200">
-                          Genggam tangan (✊ Fist) atau klik tombol di samping untuk mengaduk larutan & membuka nilai pH.
-                        </span>
+                  {/* --- D. HASIL PERUBAHAN KERTAS LAKMUS & INSTRUKSI ADUK LARUTAN (FIST ✊) --- */}
+                  {tahapEksperimen === 'prediksi_selesai' && (() => {
+                    const merahJadiBiru = warnaLakmusMerah === '#3B82F6' || warnaLakmusMerah === 'biru';
+                    const biruJadiMerah = warnaLakmusBiru === '#EF4444' || warnaLakmusBiru === 'merah';
+                    const sifatLabel = pHCampuran < 6.5 ? 'ASAM' : pHCampuran > 7.5 ? 'BASA' : 'NETRAL';
+                    return (
+                      <div className="absolute bottom-20 z-20 bg-white/95 backdrop-blur-md border-2 border-emerald-400 text-slate-900 px-5 py-3.5 rounded-2xl shadow-2xl flex flex-col sm:flex-row items-center gap-4 max-w-2xl">
+                        {/* Visual Strip Sebelum -> Sesudah */}
+                        <div className="flex items-center gap-2.5 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 shrink-0">
+                          <div className="flex flex-col items-center">
+                            <div className="flex items-center gap-1">
+                              <span className="w-3 h-7 rounded-sm bg-rose-500 border border-slate-300" />
+                              <span className="text-xs font-black text-slate-400">→</span>
+                              <span className={`w-3 h-7 rounded-sm border border-slate-300 ${merahJadiBiru ? 'bg-blue-500' : 'bg-rose-500'}`} />
+                            </div>
+                            <span className="text-[9px] font-bold text-slate-600 mt-0.5">
+                              {merahJadiBiru ? 'Merah → Biru' : 'Tetap Merah'}
+                            </span>
+                          </div>
+                          <div className="w-px h-8 bg-slate-200" />
+                          <div className="flex flex-col items-center">
+                            <div className="flex items-center gap-1">
+                              <span className="w-3 h-7 rounded-sm bg-blue-500 border border-slate-300" />
+                              <span className="text-xs font-black text-slate-400">→</span>
+                              <span className={`w-3 h-7 rounded-sm border border-slate-300 ${biruJadiMerah ? 'bg-rose-500' : 'bg-blue-500'}`} />
+                            </div>
+                            <span className="text-[9px] font-bold text-slate-600 mt-0.5">
+                              {biruJadiMerah ? 'Biru → Merah' : 'Tetap Biru'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col text-left">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-black text-emerald-700">
+                              Hasil Lakmus: Larutan Bersifat {sifatLabel}!
+                            </span>
+                          </div>
+                          {evaluasiTebakan && (
+                            <span className="text-[10.5px] text-slate-700 font-semibold mt-0.5">
+                              {evaluasiTebakan}
+                            </span>
+                          )}
+                          <span className="text-[10px] text-indigo-700 font-bold mt-1">
+                            ✊ Langkah berikutnya: Kepalkan tangan (Fist) di depan kamera untuk mengaduk & cek nilai pH!
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={bukaPengukuranPresisi}
+                          className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-[10.5px] shadow shrink-0"
+                        >
+                          ✊ Aduk & Cek pH
+                        </button>
                       </div>
-                      <button
-                        onClick={bukaPengukuranPresisi}
-                        className="ml-2 px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-xl text-[10px] shadow"
-                      >
-                        Aduk Larutan
-                      </button>
-                    </div>
-                  )}
+                    );
+                  })()}
 
                   {/* --- E. DIALOG TRANSISI MENUJU DAMPAK ORGAN TUBUH --- */}
                   {tahapEksperimen === 'presisi' && !tampilkanDampakOrgan && (
@@ -2124,9 +2284,9 @@ export default function VirtualLabPage() {
                     </div>
                   )}
 
-                  {/* --- F. MODAL HASIL & DAMPAK FISIOLOGIS 3 ORGAN DENGAN MODEL 3D WEBGL --- */}
+                  {/* --- F. MODAL HASIL & DAMPAK ORGAN TUBUH 3D (RAMAH & MUDAH DIPAHAMI ANAK SMP) --- */}
                   {tahapEksperimen === 'presisi' && tampilkanDampakOrgan && (
-                    <div className="absolute inset-0 z-30 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+                    <div className="absolute inset-0 z-30 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
                       <div className="bg-white rounded-3xl p-4 sm:p-6 max-w-4xl w-full shadow-2xl border border-indigo-100 text-center animate-in fade-in zoom-in duration-200 my-auto flex flex-col gap-4">
                         
                         {/* Header Modal */}
@@ -2137,21 +2297,21 @@ export default function VirtualLabPage() {
                             </div>
                             <div>
                               <h3 className="text-sm sm:text-base font-black text-slate-900">
-                                Simulasi Fisiologis Multi-Organ (3D WebGL)
+                                Pengaruh Larutan ke Organ Tubuh Kita (3D Interaktif)
                               </h3>
                               <p className="text-[10px] sm:text-xs text-slate-500 font-medium">
-                                Larutan Uji: pH {pHCampuran.toFixed(1)} ({pHCampuran < 6.5 ? "Asam" : pHCampuran > 7.5 ? "Basa" : "Netral"}) • Interaksi 3D Orbit
+                                Hasil Campuran: <strong>pH {pHCampuran.toFixed(1)}</strong> ({pHCampuran < 6.5 ? "Bersifat Asam" : pHCampuran > 7.5 ? "Bersifat Basa" : "Bersifat Netral"}) • {bahanList.join(" + ")}
                               </p>
                             </div>
                           </div>
-                          <span className="px-3 py-1 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-full text-[10px] font-black shadow-sm flex items-center gap-1">
+                          <span className="px-3 py-1 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-full text-[10px] font-black shadow-sm flex items-center gap-1">
                             <Sparkles className="h-3 w-3" />
-                            <span>Model 3D Aktif</span>
+                            <span>Visual 3D Interaktif</span>
                           </span>
                         </div>
 
-                        {/* VIEWPORT 3D WEBGL INTERAKTIF THREE.JS ORGAN TUBUH */}
-                        <div className="w-full h-[420px] sm:h-[480px] rounded-2xl overflow-hidden border border-slate-700 bg-slate-950 relative shadow-inner">
+                        {/* VIEWPORT 3D WEBGL INTERAKTIF THREE.JS ORGAN TUBUH (CERAH & RAMAH ANAK SMP) */}
+                        <div className="w-full h-[430px] sm:h-[470px] rounded-2xl overflow-hidden relative">
                           <AnatomyMonitor3D
                             gigiHealth={gigiHealth}
                             lambungHealth={lambungHealth}
@@ -2159,79 +2319,82 @@ export default function VirtualLabPage() {
                             pHCampuran={pHCampuran}
                             tahapEksperimen={tahapEksperimen}
                           />
-                          <div className="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/20 text-white text-[9px] font-bold pointer-events-none">
-                            🖱️ Putar model 3D untuk melihat organ dari berbagai sudut
-                          </div>
                         </div>
 
-                        {/* 3 Kartu Dampak Organ Tubuh */}
+                        {/* 3 Kartu Dampak Organ Tubuh (Bahasa SMP + Indikator Warna Nyata) */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                          {/* 1. Email Gigi */}
-                          <div className="p-3 rounded-2xl border bg-slate-50/90 border-slate-200 text-left flex flex-col justify-between">
+                          {/* 1. Gigi */}
+                          <div className={`p-3 rounded-2xl border-2 text-left flex flex-col justify-between transition-all ${
+                            gigiHealth < 80 ? "bg-rose-50/70 border-rose-200" : "bg-emerald-50/50 border-emerald-200"
+                          }`}>
                             <div>
                               <div className="flex items-center justify-between mb-1.5">
                                 <span className="text-xl">🦷</span>
-                                <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${
+                                <span className={`text-[9.5px] font-black px-2.5 py-0.5 rounded-full ${
                                   gigiHealth < 80 ? "bg-rose-500 text-white" : "bg-emerald-500 text-white"
                                 }`}>
-                                  {gigiHealth < 80 ? "Demineralisasi" : "Aman & Sehat"}
+                                  {gigiHealth < 80 ? "⚠️ Bisa Terkikis" : "✅ Aman & Kuat"}
                                 </span>
                               </div>
-                              <h4 className="text-xs font-bold text-slate-800 mb-1">Email Lapisan Gigi</h4>
-                              <p className="text-[9px] text-slate-600 leading-relaxed mb-2">
+                              <h4 className="text-xs font-black text-slate-900 mb-1">Gigi (Lapisan Luar)</h4>
+                              <p className="text-[10px] text-slate-700 leading-relaxed mb-2">
                                 {gigiHealth < 80 
-                                  ? "⚠️ pH di bawah 5.5 melarutkan hidroksiapatit kalsium enamel gigi." 
-                                  : "✓ Lapisan email gigi aman dan terlindungi dari erosi asam."}
+                                  ? "pH di bawah 5,5 terlalu asam! Lapisan luar gigi bisa perlahan menipis dan terasa ngilu jika sering diminum." 
+                                  : "Aman untuk gigi! Lapisan luar gigi tetap kuat dan tidak terkikis asam."}
                               </p>
                             </div>
-                            <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                              <div className="bg-emerald-500 h-full rounded-full transition-all duration-700" style={{ width: `${gigiHealth}%` }} />
+                            <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full transition-all duration-700 ${gigiHealth < 80 ? "bg-rose-500" : "bg-emerald-500"}`} style={{ width: `${gigiHealth}%` }} />
                             </div>
                           </div>
 
-                          {/* 2. Dinding Mukosa Lambung */}
-                          <div className="p-3 rounded-2xl border bg-slate-50/90 border-slate-200 text-left flex flex-col justify-between">
+                          {/* 2. Lambung */}
+                          <div className={`p-3 rounded-2xl border-2 text-left flex flex-col justify-between transition-all ${
+                            lambungHealth < 80 ? "bg-rose-50/70 border-rose-200" : "bg-emerald-50/50 border-emerald-200"
+                          }`}>
                             <div>
                               <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-xl">🫁</span>
-                                <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${
+                                <span className="text-xl">🟠</span>
+                                <span className={`text-[9.5px] font-black px-2.5 py-0.5 rounded-full ${
                                   lambungHealth < 80 ? "bg-rose-500 text-white" : "bg-emerald-500 text-white"
                                 }`}>
-                                  {lambungHealth < 80 ? "Iritasi Mukosa" : "Kondisi Stabil"}
+                                  {lambungHealth < 80 ? "⚠️ Bisa Perih" : "✅ Nyaman"}
                                 </span>
                               </div>
-                              <h4 className="text-xs font-bold text-slate-800 mb-1">Dinding Lambung</h4>
-                              <p className="text-[9px] text-slate-600 leading-relaxed mb-2">
+                              <h4 className="text-xs font-black text-slate-900 mb-1">Lambung (Perut)</h4>
+                              <p className="text-[10px] text-slate-700 leading-relaxed mb-2">
                                 {lambungHealth < 80 
-                                  ? "⚠️ Keasaman tinggi memicu sekresi HCl berlebih & peradangan mukosa." 
-                                  : "✓ Mukosa lambung terlindungi baik oleh bikarbonat lambung."}
+                                  ? "pH di bawah 3,5 sangat asam! Dinding dalam lambung bisa terasa perih atau mulas jika diminum saat perut kosong." 
+                                  : "Lambung tetap nyaman dan aman menerima makanan/minuman ini."}
                               </p>
                             </div>
-                            <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                              <div className="bg-emerald-500 h-full rounded-full transition-all duration-700" style={{ width: `${lambungHealth}%` }} />
+                            <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full transition-all duration-700 ${lambungHealth < 80 ? "bg-rose-500" : "bg-emerald-500"}`} style={{ width: `${lambungHealth}%` }} />
                             </div>
                           </div>
 
-                          {/* 3. Filtrasi Glomerulus Ginjal */}
-                          <div className="p-3 rounded-2xl border bg-slate-50/90 border-slate-200 text-left flex flex-col justify-between">
+                          {/* 3. Ginjal */}
+                          <div className={`p-3 rounded-2xl border-2 text-left flex flex-col justify-between transition-all ${
+                            ginjalHealth < 80 ? "bg-amber-50/80 border-amber-200" : "bg-emerald-50/50 border-emerald-200"
+                          }`}>
                             <div>
                               <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-xl">💧</span>
-                                <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${
-                                  ginjalHealth < 80 ? "bg-purple-600 text-white" : "bg-emerald-500 text-white"
+                                <span className="text-xl">🫘</span>
+                                <span className={`text-[9.5px] font-black px-2.5 py-0.5 rounded-full ${
+                                  ginjalHealth < 80 ? "bg-amber-500 text-white" : "bg-emerald-500 text-white"
                                 }`}>
-                                  {ginjalHealth < 80 ? "Beban Filtrasi" : "Filtrasi Optimal"}
+                                  {ginjalHealth < 80 ? "⚠️ Kerja Ekstra" : "✅ Bekerja Ringan"}
                                 </span>
                               </div>
-                              <h4 className="text-xs font-bold text-slate-800 mb-1">Glomerulus Ginjal</h4>
-                              <p className="text-[9px] text-slate-600 leading-relaxed mb-2">
+                              <h4 className="text-xs font-black text-slate-900 mb-1">Ginjal (Penyaring Cairan)</h4>
+                              <p className="text-[10px] text-slate-700 leading-relaxed mb-2">
                                 {ginjalHealth < 80 
-                                  ? "⚠️ Nefron memerlukan regulasi ion bikarbonat ekstra untuk homeostasis." 
-                                  : "✓ Homeostasis cairan tubuh seimbang, pH darah stabil (7.35 - 7.45)."}
+                                  ? "pH di bawah 3,0 membuat ginjal bekerja lebih keras menyaring kelebihan zat asam. Jangan lupa minum air putih!" 
+                                  : "Ginjal bekerja ringan dan cairan tubuh tetap seimbang dengan baik."}
                               </p>
                             </div>
-                            <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                              <div className="bg-emerald-500 h-full rounded-full transition-all duration-700" style={{ width: `${ginjalHealth}%` }} />
+                            <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full transition-all duration-700 ${ginjalHealth < 80 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${ginjalHealth}%` }} />
                             </div>
                           </div>
                         </div>
