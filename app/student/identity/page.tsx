@@ -110,10 +110,10 @@ export default function IdentityPage() {
     e.preventDefault();
     if (
       !formData.namaKelompok || 
-      !formData.namaAnggota || 
       !formData.nis || 
       !formData.sekolah || 
-      !formData.kelas
+      !formData.kelas ||
+      !formData.kodeSesi
     ) return;
 
     setLoading(true);
@@ -404,66 +404,31 @@ export default function IdentityPage() {
               <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[#E8E5FF] m-4" />
               <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[#E8E5FF] m-4" />
 
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-1 h-5 bg-[#3B368A] rounded-full" />
-                <h2 className="font-display text-xs font-black text-slate-800 tracking-wide uppercase">
-                  Formulir Identitas Kelompok
-                </h2>
+              <div className="flex items-center justify-between gap-2 mb-5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-1.5 h-6 bg-gradient-to-b from-[#3B368A] to-indigo-500 rounded-full" />
+                  <h2 className="font-display text-xs font-black text-slate-800 tracking-wide uppercase">
+                    Formulir Masuk Siswa
+                  </h2>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">
+                  Tanpa Email / HP
+                </span>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-3.5">
                 {authError && (
                   <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
                     {authError}
                   </div>
                 )}
-                
-                <div className="space-y-1.5 text-left">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">
-                    Nama / Nomor Kelompok
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-                      <Users className="h-4 w-4" />
-                    </span>
-                    <input
-                      type="text"
-                      name="namaKelompok"
-                      required
-                      value={formData.namaKelompok}
-                      onChange={handleChange}
-                      placeholder="Contoh: Kelompok 1 / Newton"
-                      className="w-full pl-12 pr-4 py-2.5 bg-slate-50/80 border border-slate-200 rounded-xl text-slate-700 placeholder-slate-400 focus:border-[#3B368A] focus:bg-white transition-all outline-none text-xs font-medium shadow-sm"
-                    />
-                  </div>
-                </div>
 
                 <div className="space-y-1.5 text-left">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">
-                    Nama Anggota Kelompok
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 ml-1">
+                    Nomor Induk Siswa (NIS)
                   </label>
                   <div className="relative">
-                    <span className="absolute left-4 top-3 text-slate-400">
-                      <FileText className="h-4 w-4" />
-                    </span>
-                    <textarea
-                      name="namaAnggota"
-                      required
-                      rows={2}
-                      value={formData.namaAnggota}
-                      onChange={handleChange}
-                      placeholder="Masukkan nama semua anggota kelompok (pisahkan dengan koma)"
-                      className="w-full pl-12 pr-4 py-2.5 bg-slate-50/80 border border-slate-200 rounded-xl text-slate-700 placeholder-slate-400 focus:border-[#3B368A] focus:bg-white transition-all outline-none text-xs font-medium resize-none shadow-sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5 text-left">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">
-                    Nomor Induk Siswa (Perwakilan)
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-400">
                       <IdCardIcon className="h-4 w-4" />
                     </span>
                     <input
@@ -473,17 +438,79 @@ export default function IdentityPage() {
                       value={formData.nis}
                       onChange={handleChange}
                       placeholder="Contoh: 240182"
-                      className="w-full pl-12 pr-4 py-2.5 bg-slate-50/80 border border-slate-200 rounded-xl text-slate-700 placeholder-slate-400 focus:border-[#3B368A] focus:bg-white transition-all outline-none text-xs font-medium shadow-sm"
+                      className="w-full pl-12 pr-4 py-2.5 bg-slate-50/80 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:border-[#3B368A] focus:bg-white transition-all outline-none text-xs font-semibold shadow-sm"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5 text-left">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 ml-1">
+                    Nama Lengkap Siswa
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-400">
+                      <User className="h-4 w-4" />
+                    </span>
+                    <input
+                      type="text"
+                      name="namaKelompok"
+                      required
+                      value={formData.namaKelompok}
+                      onChange={handleChange}
+                      placeholder="Contoh: Ahmad Rizky"
+                      className="w-full pl-12 pr-4 py-2.5 bg-slate-50/80 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:border-[#3B368A] focus:bg-white transition-all outline-none text-xs font-semibold shadow-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5 text-left">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 ml-1">
+                      Kelas
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-400">
+                        <GraduationCap className="h-4 w-4" />
+                      </span>
+                      <input
+                        type="text"
+                        name="kelas"
+                        required
+                        value={formData.kelas}
+                        onChange={handleChange}
+                        placeholder="Contoh: IX-A"
+                        className="w-full pl-12 pr-4 py-2.5 bg-slate-50/80 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:border-[#3B368A] focus:bg-white transition-all outline-none text-xs font-semibold shadow-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5 text-left">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 ml-1">
+                      Kode Sesi Kelas
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-400">
+                        <Lock className="h-4 w-4" />
+                      </span>
+                      <input
+                        type="text"
+                        name="kodeSesi"
+                        required
+                        value={formData.kodeSesi}
+                        onChange={handleChange}
+                        placeholder="Contoh: VIREXA2027"
+                        className="w-full pl-12 pr-4 py-2.5 bg-indigo-50/50 border border-indigo-200 rounded-xl text-indigo-900 placeholder-slate-400 focus:border-[#3B368A] focus:bg-white transition-all outline-none text-xs font-bold uppercase tracking-wider shadow-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 text-left">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 ml-1">
                     Asal Sekolah
                   </label>
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-indigo-400">
                       <School className="h-4 w-4" />
                     </span>
                     <input
@@ -492,36 +519,16 @@ export default function IdentityPage() {
                       required
                       value={formData.sekolah}
                       onChange={handleChange}
-                      placeholder="Contoh: SMP Negeri 1 Banda Aceh"
-                      className="w-full pl-12 pr-4 py-2.5 bg-slate-50/80 border border-slate-200 rounded-xl text-slate-700 placeholder-slate-400 focus:border-[#3B368A] focus:bg-white transition-all outline-none text-xs font-medium shadow-sm"
+                      placeholder="Contoh: SMP Negeri 8 Banda Aceh"
+                      className="w-full pl-12 pr-4 py-2.5 bg-slate-50/80 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:border-[#3B368A] focus:bg-white transition-all outline-none text-xs font-semibold shadow-sm"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1.5 text-left">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 ml-1">
-                    Kelas
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-                      <GraduationCap className="h-4 w-4" />
-                    </span>
-                    <input
-                      type="text"
-                      name="kelas"
-                      required
-                      value={formData.kelas}
-                      onChange={handleChange}
-                      placeholder="Contoh: IX-A"
-                      className="w-full pl-12 pr-4 py-2.5 bg-slate-50/80 border border-slate-200 rounded-xl text-slate-700 placeholder-slate-400 focus:border-[#3B368A] focus:bg-white transition-all outline-none text-xs font-medium shadow-sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-3.5 bg-[#FFEFE8] rounded-2xl border border-[#ffd5c4] text-left">
-                  <span className="text-xs">💡</span>
-                  <p className="text-[11px] font-semibold text-[#A64B2A] leading-tight">
-                    Tuliskan nama seluruh anggota dengan jelas agar terekam ke dashboard guru untuk penilaian kelompok yang transparan.
+                <div className="flex items-start gap-2.5 p-3 bg-indigo-50/70 rounded-2xl border border-indigo-100 text-left">
+                  <span className="text-xs">🔒</span>
+                  <p className="text-[11px] font-semibold text-indigo-900 leading-tight">
+                    Sistem menggunakan <strong>Auto-Lock NIS</strong> agar nilai Pre-Test, Virtual Lab, dan Post-Test tidak tertukar dengan teman.
                   </p>
                 </div>
 
@@ -530,9 +537,9 @@ export default function IdentityPage() {
                   disabled={
                     loading || 
                     !formData.namaKelompok || 
-                    !formData.namaAnggota || 
                     !formData.nis || 
                     !formData.sekolah || 
+                    !formData.kodeSesi ||
                     !formData.kelas
                   }
                   className="w-full mt-1 group flex items-center justify-center gap-2 rounded-xl bg-[#3B368A] hover:bg-[#2A2663] py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-md transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
