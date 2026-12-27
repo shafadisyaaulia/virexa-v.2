@@ -12,6 +12,7 @@ export interface IGestureTestResult {
   detectionStatus: "CORRECT" | "INCORRECT" | "UNDETECTED";
   confidenceScore: number;
   responseTimeMs: number;
+  fps?: number;
   testEnvironment: {
     lighting: "Terang" | "Sedang" | "Redup";
     handDistance: "Dekat (<40cm)" | "Sedang (40-70cm)" | "Jauh (>70cm)";
@@ -43,6 +44,7 @@ const GestureTestResultSchema = new Schema<IGestureTestResult>(
     },
     confidenceScore: { type: Number, default: 0 },
     responseTimeMs: { type: Number, default: 0 },
+    fps: { type: Number, default: 0 },
     testEnvironment: {
       lighting: { type: String, default: "Terang" },
       handDistance: { type: String, default: "Sedang (40-70cm)" },

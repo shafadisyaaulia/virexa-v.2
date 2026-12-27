@@ -48,6 +48,15 @@ export async function POST(req: Request) {
       correctAnswers,
     } = parsed.data;
 
+    // Cegah pengiriman ganda (idempotency & aturan 1x pengerjaan)
+    const existingProgress = await StudentProgress.findOne({ nis }).lean() as any;
+    if (existingProgress && existingProgress.preTestScore !== undefined && existingProgress.preTestScore !== null) {
+      return NextResponse.json(
+        { error: "Pre-test ini sudah pernah dikirim.", score: existingProgress.preTestScore },
+        { status: 409 }
+      );
+    }
+
     const finalSessionId = sessionId || `SESS_${nis}_${Date.now()}`;
     const resultId = `PRE_${nis}_${finalSessionId}`;
 

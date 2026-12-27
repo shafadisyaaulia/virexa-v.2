@@ -456,10 +456,13 @@ export default function PostTestPage() {
 
               {/* Tombol Kontrol Aksi Akhir */}
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                <button onClick={() => router.push("/student/virtual-lab")} className="w-full sm:w-auto px-6 py-3 bg-white text-indigo-700 border border-indigo-200 font-bold rounded-xl text-xs hover:bg-indigo-50 transition-all flex items-center justify-center gap-2">
-                  <FlaskConical className="h-4 w-4" /> Eksplorasi Virtual Lab Lagi
+                <button
+                  onClick={() => router.push("/student/sus")}
+                  className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold rounded-xl text-xs shadow-md hover:opacity-95 transition-all flex items-center justify-center gap-2"
+                >
+                  <Sparkles className="h-4 w-4" /> Lanjut Isi Angket SUS (10 Pertanyaan) →
                 </button>
-                <button onClick={handleSelesaiTotal} className="w-full sm:w-auto px-6 py-3 bg-[#3B368A] text-white font-bold rounded-xl text-xs shadow-md hover:bg-[#2A2663] transition-all flex items-center justify-center gap-2">
+                <button onClick={handleSelesaiTotal} className="w-full sm:w-auto px-6 py-3 bg-white text-[#3B368A] border border-indigo-200 font-bold rounded-xl text-xs hover:bg-indigo-50 transition-all flex items-center justify-center gap-2">
                   <Home className="h-4 w-4" /> Kembali ke Beranda
                 </button>
               </div>

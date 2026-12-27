@@ -96,19 +96,19 @@ const DAFTAR_BAHAN: Record<string, {
   warnaCampuran: string;
   hipotesis: string;
 }> = {
-  'Susu Sapi':         { nama: 'Susu Sapi',         warnaHex: '#F3F4F6', pH: 6.6, aman: true,  icon: '🥛', jenisZat: 'Asam',   senyawaDominan: 'Kasein, laktosa, kalsium', dampakTubuh: 'Aman dikonsumsi harian; sumber kalsium baik bagi enamel gigi.', warnaCampuran: 'rgba(243,244,246,0.95)', hipotesis: 'pH susu ≈ 6.6 bersifat asam lemah karena mengandung asam laktat dan kasein.' },
-  'Minuman Cola':      { nama: 'Minuman Cola',      warnaHex: '#7F1D1D', pH: 2.5, aman: false, icon: '🥤', jenisZat: 'Asam',   senyawaDominan: 'Asam fosfat dan asam karbonat', dampakTubuh: 'Asam kuat; mengikis kalsium email gigi dan memicu sekresi asam lambung.', warnaCampuran: 'rgba(127,29,29,0.75)', hipotesis: 'pH cola ≈ 2.5 akibat keberadaan asam fosfat pekat dan karbonasi tinggi.' },
-  'Air Kelapa':        { nama: 'Air Kelapa',        warnaHex: '#0EA5E9', pH: 6.2, aman: true,  icon: '🥥', jenisZat: 'Asam',   senyawaDominan: 'Kalium, natrium, dan mineral', dampakTubuh: 'Menghidrasi tubuh dengan baik dan mendukung keseimbangan elektrolit ginjal.', warnaCampuran: 'rgba(14,165,233,0.85)', hipotesis: 'pH air kelapa ≈ 6.2 memiliki sifat asam lemah dengan kandungan mineral alami.' },
-  'Green Tea':         { nama: 'Green Tea',         warnaHex: '#86EFAC', pH: 6.0, aman: true,  icon: '🍵', jenisZat: 'Asam',   senyawaDominan: 'Katekin dan polifenol', dampakTubuh: 'Antioksidan katekin baik untuk melindungi sel tubuh dan kesehatan ginjal.', warnaCampuran: 'rgba(134,239,172,0.85)', hipotesis: 'pH green tea ≈ 6.0 bersifat asam lemah akibat katekin dan polifenol.' },
-  'Air Murni':         { nama: 'Air Murni',         warnaHex: '#BAE6FD', pH: 7.0, aman: true,  icon: '💧', jenisZat: 'Netral', senyawaDominan: 'Air (H₂O)', dampakTubuh: 'Sangat aman dan esensial untuk proses filtrasi glomerulus ginjal.', warnaCampuran: 'rgba(186,230,253,0.7)', hipotesis: 'pH air murni = 7.0 karena konsentrasi ion H⁺ dan OH⁻ seimbang sempurna.' },
-  'Yogurt Fermentasi': { nama: 'Yogurt Fermentasi', warnaHex: '#FEF3C7', pH: 4.0, aman: true,  icon: '🍦', jenisZat: 'Asam',   senyawaDominan: 'Asam laktat', dampakTubuh: 'Asam laktat dan probiotik baik untuk menjaga mikroflora usus.', warnaCampuran: 'rgba(254,243,199,0.9)', hipotesis: 'pH yogurt ≈ 4.0 hasil fermentasi laktosa menjadi asam laktat oleh bakteri baik.' },
-  'Tomat Segar':       { nama: 'Tomat Segar',       warnaHex: '#F87171', pH: 4.3, aman: true,  icon: '🍅', jenisZat: 'Asam',   senyawaDominan: 'Asam sitrat dan asam malat', dampakTubuh: 'Kaya antioksidan likopen yang bermanfaat untuk perlindungan jaringan tubuh.', warnaCampuran: 'rgba(248,113,113,0.85)', hipotesis: 'pH tomat segar ≈ 4.3 berasal dari asam malat dan sitrat alami.' },
-  'Ekstrak Daging':    { nama: 'Ekstrak Daging',    warnaHex: '#B45309', pH: 5.6, aman: true,  icon: '🥩', jenisZat: 'Asam',   senyawaDominan: 'Asam amino dan asam laktat', dampakTubuh: 'Sumber protein hewani; asam lemah yang masih aman bagi mukosa lambung.', warnaCampuran: 'rgba(180,83,9,0.8)', hipotesis: 'pH ekstrak daging ≈ 5.6 bersifat asam lemah akibat kandungan asam amino.' },
-  'Air Tahu':          { nama: 'Air Tahu',          warnaHex: '#FEF9C3', pH: 6.0, aman: true,  icon: '🥣', jenisZat: 'Asam',   senyawaDominan: 'Protein nabati dan isoflavon', dampakTubuh: 'Aman bagi lambung dan baik untuk nutrisi harian.', warnaCampuran: 'rgba(254,249,195,0.9)', hipotesis: 'pH air tahu ≈ 6.0 bersifat asam lemah dari sari kedelai alami.' },
-  'Cuka Apel':         { nama: 'Cuka Apel',         warnaHex: '#F59E0B', pH: 3.2, aman: false, icon: '🍎', jenisZat: 'Asam',   senyawaDominan: 'Asam asetat dan asam organik', dampakTubuh: 'Asam tinggi; berisiko mengikis email gigi dan mengiritasi mukosa lambung.', warnaCampuran: 'rgba(245,158,11,0.7)', hipotesis: 'pH cuka apel ≈ 3.2 karena asam asetat banyak melepas ion H⁺.' },
-  'Saos Sambal':       { nama: 'Saos Sambal',       warnaHex: '#DC2626', pH: 3.8, aman: false, icon: '🌶️', jenisZat: 'Asam',   senyawaDominan: 'Asam asetat dan kapsaisin', dampakTubuh: 'Bersifat asam dan pedas; dapat memicu iritasi mukosa lambung.', warnaCampuran: 'rgba(220,38,38,0.8)', hipotesis: 'pH saos sambal ≈ 3.8 berasal dari campuran cuka dan asam organik cabai.' },
-  'Aspartame':         { nama: 'Aspartame',         warnaHex: '#E0E7FF', pH: 5.5, aman: true,  icon: '🧪', jenisZat: 'Asam',   senyawaDominan: 'Asam aspartat dan fenilalanin', dampakTubuh: 'Pemanis aditif asam lemah; konsumsi wajar tetap aman bagi ginjal.', warnaCampuran: 'rgba(224,231,255,0.85)', hipotesis: 'pH aspartame ≈ 5.5 bersifat asam lemah karena gugus asam amino.' },
-  'Baking Soda':       { nama: 'Baking Soda',       warnaHex: '#E2E8F0', pH: 9.0, aman: true,  icon: '🧂', jenisZat: 'Basa',   senyawaDominan: 'Natrium bikarbonat (NaHCO₃)', dampakTubuh: 'Basa yang membantu menetralkan kelebihan asam lambung.', warnaCampuran: 'rgba(226,232,240,0.85)', hipotesis: 'pH baking soda ≈ 9.0 karena ion bikarbonat menangkap ion H⁺ di dalam air.' }
+  'Air jeruk nipis':     { nama: 'Air jeruk nipis',     warnaHex: '#84CC16', pH: 2.2, aman: false, icon: '🍋', jenisZat: 'Asam',   senyawaDominan: 'Asam sitrat (FDA, 2007)', dampakTubuh: 'Asam kuat; berisiko mengikis email gigi jika sering dikonsumsi.', warnaCampuran: 'rgba(132,204,22,0.75)', hipotesis: 'pH air jeruk nipis ≈ 2.2 karena kandungan asam sitrat tinggi.' },
+  'Minuman cola':        { nama: 'Minuman cola',        warnaHex: '#7F1D1D', pH: 2.4, aman: false, icon: '🥤', jenisZat: 'Asam',   senyawaDominan: 'Asam fosfat dan karbonat (Reddy et al., 2016)', dampakTubuh: 'Asam tinggi; berisiko menyebabkan demineralisasi email gigi.', warnaCampuran: 'rgba(127,29,29,0.75)', hipotesis: 'pH minuman cola ≈ 2.4 akibat asam fosfat dan karbonasi.' },
+  'Cuka apel':           { nama: 'Cuka apel',           warnaHex: '#F59E0B', pH: 3.1, aman: false, icon: '🍎', jenisZat: 'Asam',   senyawaDominan: 'Asam asetat (FDA, 2007)', dampakTubuh: 'Asam tinggi; berisiko mengikis email gigi (pH < 5.5).', warnaCampuran: 'rgba(245,158,11,0.7)', hipotesis: 'pH cuka apel ≈ 3.1 karena asam asetat melepas ion H⁺.' },
+  'Jus jeruk':           { nama: 'Jus jeruk',           warnaHex: '#FB923C', pH: 3.7, aman: false, icon: '🍊', jenisZat: 'Asam',   senyawaDominan: 'Asam sitrat (FDA, 2007)', dampakTubuh: 'Kaya vitamin C, tetapi pH asam berisiko pada email gigi bila berlebihan.', warnaCampuran: 'rgba(251,146,60,0.8)', hipotesis: 'pH jus jeruk ≈ 3.7 berasal dari asam sitrat alami.' },
+  'Saus tomat':          { nama: 'Saus tomat',          warnaHex: '#DC2626', pH: 3.9, aman: false, icon: '🍅', jenisZat: 'Asam',   senyawaDominan: 'Asam sitrat & asetat (FDA, 2007)', dampakTubuh: 'Bersifat asam; konsumsi berlebihan berisiko pada email gigi.', warnaCampuran: 'rgba(220,38,38,0.8)', hipotesis: 'pH saus tomat ≈ 3.9 dari campuran asam organik tomat dan cuka.' },
+  'Sari tomat':          { nama: 'Sari tomat',          warnaHex: '#F87171', pH: 4.6, aman: false, icon: '🧃', jenisZat: 'Asam',   senyawaDominan: 'Asam sitrat & malat (FDA, 2007)', dampakTubuh: 'Mengandung antioksidan likopen, namun tetap di bawah pH kritis gigi (5.5).', warnaCampuran: 'rgba(248,113,113,0.8)', hipotesis: 'pH sari tomat ≈ 4.6 berasal dari asam malat dan sitrat alami.' },
+  'Pisang (dihaluskan)': { nama: 'Pisang (dihaluskan)', warnaHex: '#FDE047', pH: 4.9, aman: true,  icon: '🍌', jenisZat: 'Asam',   senyawaDominan: 'Asam malat ringan (FDA, 2007)', dampakTubuh: 'Asam lemah kaya kalium; tetap di bawah batas kritis pH 5.5 email gigi.', warnaCampuran: 'rgba(253,224,71,0.85)', hipotesis: 'pH pisang (dihaluskan) ≈ 4.9 bersifat asam lemah.' },
+  'Susu sapi':           { nama: 'Susu sapi',           warnaHex: '#F3F4F6', pH: 6.6, aman: true,  icon: '🥛', jenisZat: 'Asam',   senyawaDominan: 'Kasein, laktosa, kalsium (FDA, 2007)', dampakTubuh: 'Aman bagi email gigi (pH > 5.5) dan sumber kalsium.', warnaCampuran: 'rgba(243,244,246,0.95)', hipotesis: 'pH susu sapi ≈ 6.6 bersifat asam sangat lemah.' },
+  'Air murni':           { nama: 'Air murni',           warnaHex: '#BAE6FD', pH: 7.0, aman: true,  icon: '💧', jenisZat: 'Netral', senyawaDominan: 'Air H₂O (Chang & Goldsby, 2016)', dampakTubuh: 'Netral dan aman untuk menjaga hidrasi tubuh.', warnaCampuran: 'rgba(186,230,253,0.7)', hipotesis: 'pH air murni = 7.0 karena ion H⁺ dan OH⁻ seimbang.' },
+  'Susu kedelai':        { nama: 'Susu kedelai',        warnaHex: '#FEF9C3', pH: 7.0, aman: true,  icon: '🥣', jenisZat: 'Netral', senyawaDominan: 'Protein nabati (FDA, 2007)', dampakTubuh: 'Netral dan aman bagi email gigi.', warnaCampuran: 'rgba(254,249,195,0.9)', hipotesis: 'pH susu kedelai ≈ 7.0 bersifat netral.' },
+  'Tahu (dihaluskan)':   { nama: 'Tahu (dihaluskan)',   warnaHex: '#F5F5F4', pH: 7.2, aman: true,  icon: '🧊', jenisZat: 'Basa',   senyawaDominan: 'Protein kedelai (FDA, 2007)', dampakTubuh: 'Basa lemah dan aman untuk konsumsi harian.', warnaCampuran: 'rgba(245,245,244,0.9)', hipotesis: 'pH tahu (dihaluskan) ≈ 7.2 bersifat basa lemah.' },
+  'Putih telur':         { nama: 'Putih telur',         warnaHex: '#E0F2FE', pH: 8.0, aman: true,  icon: '🥚', jenisZat: 'Basa',   senyawaDominan: 'Albumin (FDA, 2007)', dampakTubuh: 'Basa lemah kaya protein dan aman bagi gigi.', warnaCampuran: 'rgba(224,242,254,0.85)', hipotesis: 'pH putih telur ≈ 8.0 bersifat basa lemah.' },
+  'Larutan soda kue':    { nama: 'Larutan soda kue',    warnaHex: '#E2E8F0', pH: 8.3, aman: true,  icon: '🧂', jenisZat: 'Basa',   senyawaDominan: 'Natrium bikarbonat NaHCO₃ (PubChem)', dampakTubuh: 'Bersifat basa; pengingat konseptual sifat basa pada simulasi.', warnaCampuran: 'rgba(226,232,240,0.85)', hipotesis: 'pH larutan soda kue ≈ 8.3 (0,1 M NaHCO₃).' }
 };
 
 function campurWarna(hexColors: string[]) {
@@ -168,6 +168,30 @@ export default function VirtualLabPage() {
   const lastHoveredReagentRef = useRef<string | null>(null);
   const handDetectedRef = useRef<boolean>(false);
   const lastLoopTimeRef = useRef<number>(0);
+  // --- SILENT SEQUENCE RECORDER (21 x 3 LANDMARKS) UNTUK DATASET S2 ---
+  const sequenceBufferRef = useRef<number[][][]>([]);
+  const lastSeqUploadRef = useRef<number>(0);
+
+  const flushGestureSequence = useCallback((label: 'POINTING' | 'THUMB_UP' | 'OPEN_PALM' | 'PEACE' | 'FIST' | 'IDLE') => {
+    const frames = sequenceBufferRef.current.slice(-30);
+    if (frames.length < 5) return;
+    const now = Date.now();
+    if (now - lastSeqUploadRef.current < 1500) return;
+    lastSeqUploadRef.current = now;
+    sequenceBufferRef.current = [];
+
+    const raw = typeof window !== 'undefined' ? localStorage.getItem('virexa_student_session') : null;
+    const parsed = raw ? JSON.parse(raw) : {};
+    const nis = parsed?.nis || 'ANON';
+    const sess = parsed?.sessionId || `SESS_${nis}`;
+
+    // Kirim di latar belakang tanpa menghambat UI/kamera siswa
+    fetch('/api/student/gesture-sequence', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nis, sessionId: sess, label, frames, fps: 16 }),
+    }).catch(() => {});
+  }, []);
 
   // --- STATE DATASET GAMBAR & DOWNLOAD FOTO GESTUR ---
   const [capturedImagesCount, setCapturedImagesCount] = useState<number>(0);
@@ -662,6 +686,17 @@ export default function VirtualLabPage() {
           const landmarks: HandLandmark[] = results.multiHandLandmarks[0];
           const handedness: 'Left' | 'Right' = results.multiHandedness?.[0]?.label === 'Left' ? 'Left' : 'Right';
           const classified = classifyHandGesture(landmarks, handedness);
+
+          // Rekam frame [21][3] ke buffer memori (tanpa setState / nol beban render)
+          const frameCoords = landmarks.slice(0, 21).map((lm) => [
+            Math.round(lm.x * 10000) / 10000,
+            Math.round(lm.y * 10000) / 10000,
+            Math.round((lm.z ?? 0) * 10000) / 10000,
+          ]);
+          sequenceBufferRef.current.push(frameCoords);
+          if (sequenceBufferRef.current.length > 35) {
+            sequenceBufferRef.current.shift();
+          }
           
           if (!handDetectedRef.current) {
             handDetectedRef.current = true;
@@ -760,6 +795,7 @@ export default function VirtualLabPage() {
 
           // EKSEKUSI GESTURE SECARA KONTEKSTUAL JIKA TERKONFIRMASI
           if (confirmedGesture) {
+            flushGestureSequence(confirmedGesture === 'NONE' ? 'IDLE' : confirmedGesture);
             handleGestureAction(confirmedGesture);
           }
         } else {
@@ -1042,20 +1078,28 @@ export default function VirtualLabPage() {
     }
 
     const data = bahanList.map(n => DAFTAR_BAHAN[n]).filter(Boolean);
-    const calculatedPH = data.reduce((acc, curr) => acc + curr.pH, 0) / data.length;
+    // Persamaan (3.1): Perhitungan pH campuran logaritmik (volume sama per bahan)
+    // Δ = Σ(10^(-pHi) - 10^(pHi - 14)) / n
+    // pH = -log10((Δ + sqrt(Δ² + 4 × 10^(-14))) / 2)
+    const Kw = 1e-14;
+    const delta = data.reduce((acc, curr) => {
+      const h = Math.pow(10, -curr.pH);
+      const oh = Math.pow(10, curr.pH - 14);
+      return acc + (h - oh);
+    }, 0) / data.length;
+    const hMix = (delta + Math.sqrt(delta * delta + 4 * Kw)) / 2;
+    const calculatedPH = Math.max(0, Math.min(14, -Math.log10(Math.max(hMix, 1e-14))));
     setPHCampuran(calculatedPH);
     setWarnaCampuranHex(campurWarna(data.map(d => d.warnaHex)));
 
+    // Aturan IF-THEN berbasis pH campuran (selaras dengan laporan Bab III & Dawes, 2003)
     let tempGigi = 100;
     let tempLambung = 100;
     let tempGinjal = 100;
 
-    data.forEach(item => {
-      if (item.pH < 4.5) tempGigi -= 25;
-      if (item.pH < 3.5) tempLambung -= 30;
-      if (item.pH < 3.0) tempGinjal -= 20;
-      if (item.nama.includes('Baking Soda') && calculatedPH < 6.0) tempLambung += 15;
-    });
+    if (calculatedPH < 5.5) tempGigi -= 30;       // Batas kritis demineralisasi email gigi (Dawes, 2003)
+    if (calculatedPH < 3.5) tempLambung -= 25;    // Pengingat konseptual iritasi lambung
+    if (calculatedPH < 3.0) tempGinjal -= 20;     // Pengingat konseptual regulasi ion ginjal
 
     setGigiHealth(Math.max(10, Math.min(100, tempGigi)));
     setLambungHealth(Math.max(10, Math.min(100, tempLambung)));
@@ -1286,29 +1330,22 @@ export default function VirtualLabPage() {
           <img src="/images/virexa-logo.png" alt="VIREXA Logo" className="h-10 w-auto object-contain" />
         </div>
 
-        {/* MODE SWITCHER: GESTURE FIRST vs MANUAL FALLBACK */}
-        <div className="flex items-center gap-1.5 bg-slate-100/90 p-1 rounded-2xl border border-slate-200 shadow-inner">
-          <button
-            onClick={() => gantiMode('gesture')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
-              interactionMode === 'gesture'
-                ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-200'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-            }`}
-          >
+        {/* KONTROL KAMERA & STATUS MODE GESTURE (100% HAND GESTURE, TANPA MODE MANUAL) */}
+        <div className="flex items-center gap-2 bg-indigo-50/90 px-3 py-1.5 rounded-2xl border border-indigo-200/80 shadow-sm">
+          <div className="flex items-center gap-1.5 text-xs font-black text-indigo-700">
             <Hand className="w-3.5 h-3.5" />
-            <span>Gesture Mode (MediaPipe)</span>
-          </button>
+            <span>Mode Gesture (MediaPipe 21 Keypoints)</span>
+          </div>
           <button
-            onClick={() => gantiMode('manual')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
-              interactionMode === 'manual'
-                ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md shadow-emerald-200'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+            type="button"
+            onClick={() => (cameraActive ? matikanKamera() : aktifkanKamera())}
+            className={`px-3 py-1 rounded-xl text-[11px] font-bold transition-all ${
+              cameraActive
+                ? "bg-rose-500 hover:bg-rose-600 text-white"
+                : "bg-emerald-600 hover:bg-emerald-700 text-white"
             }`}
           >
-            <MousePointer className="w-3.5 h-3.5" />
-            <span>Manual Mode</span>
+            {cameraActive ? "Matikan Kamera" : "Aktifkan Kamera"}
           </button>
         </div>
 
@@ -1930,8 +1967,8 @@ export default function VirtualLabPage() {
                           </span>
                         </div>
 
-                        {/* Grid 12 Reagen Organik */}
-                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-1.5 sm:gap-2">
+                        {/* Grid 13 Reagen Organik (100% Pilihan Gesture Index Pointing Dwell 800ms) */}
+                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-1.5 sm:gap-2">
                           {Object.entries(DAFTAR_BAHAN).map(([key, info]) => {
                             const isSudahDipilih = bahanList.includes(key);
                             const isHovered = hoveredReagent === key;
@@ -1940,24 +1977,12 @@ export default function VirtualLabPage() {
                               <div
                                 key={key}
                                 data-reagent-key={key}
-                                onClick={() => {
-                                  if (!isSudahDipilih && bahanList.length < 3) {
-                                    setPromptZat({
-                                      nama: key,
-                                      pH: info.pH,
-                                      senyawa: info.senyawaDominan,
-                                      dampak: info.dampakTubuh,
-                                      icon: info.icon,
-                                    });
-                                    speakText(`${key} dipilih. Tunjukkan jempol untuk tuang, atau telapak untuk batal.`);
-                                  }
-                                }}
-                                className={`p-1.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between relative overflow-hidden select-none ${
+                                className={`p-1.5 rounded-xl border text-left transition-all duration-200 flex flex-col justify-between relative overflow-hidden select-none ${
                                   isSudahDipilih
-                                    ? "bg-slate-800/40 border-slate-700/50 opacity-40 cursor-not-allowed"
+                                    ? "bg-slate-800/40 border-slate-700/50 opacity-40"
                                     : isHovered
                                     ? "bg-indigo-600/90 border-white text-white shadow-lg scale-102 ring-2 ring-indigo-300"
-                                    : "bg-slate-900/85 hover:bg-slate-800/90 border-white/20 text-white"
+                                    : "bg-slate-900/85 border-white/20 text-white"
                                 }`}
                               >
                                 <div className="flex items-center justify-between mb-0.5">
