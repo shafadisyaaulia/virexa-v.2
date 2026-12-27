@@ -83,7 +83,8 @@ import {
   CapturedImageItem
 } from "@/lib/datasetStorage";
 import StudentTopStepper from "@/components/student/StudentTopStepper";
-import MejaLab, { MejaGesture, MejaLabStateSnapshot } from "@/components/student/MejaLab";
+import ReagentBottle2D from "@/components/student/ReagentBottle2D";
+import AnimatedTestTube from "@/components/student/AnimatedTestTube";
 import { downloadLabReportPdf } from "@/lib/labReportPdf";
 
 // Struktur 12 Bahan Praktikum Kimia Organ VIREXA (Sesuai Parameter Penelitian SMP)
@@ -166,7 +167,6 @@ export default function VirtualLabPage() {
 
   // --- STATE VIRTUAL POINTER & DWELL SELECTION (INDEX POINTING TANPA RE-RENDER 60 FPS) ---
   const [hoveredReagent, setHoveredReagent] = useState<string | null>(null);
-  const [telunjukCoord, setTelunjukCoord] = useState<{ x: number; y: number } | null>(null);
   const dwellRef = useRef<{ reagent: string | null; startTime: number }>({ reagent: null, startTime: 0 });
   const lastGestureTypeRef = useRef<string>('NONE');
   const lastHoveredReagentRef = useRef<string | null>(null);
@@ -791,16 +791,19 @@ export default function VirtualLabPage() {
             }
           }
 
-          // Update koordinat ujung telunjuk (landmark 8, belum dicermin) untuk kursor MejaLab
-          if (landmarks[8]) {
-            setTelunjukCoord({ x: landmarks[8].x, y: landmarks[8].y });
-          }
+          // Gambar overlay skeleton & dwell circle langsung di canvas dengan performa 60 FPS
+          drawHandSkeleton(ctx, landmarks, canvas.width, canvas.height, classified, true, currentDwellProgress);
 
-          // Gambar overlay skeleton langsung di canvas (tanpa double-mirror karena wadah MejaLab sudah -scale-x-100)
-          drawHandSkeleton(ctx, landmarks, canvas.width, canvas.height, classified, false, 0);
+          // Update stabilizer frame counter
+          const { confirmedGesture } = stabilizerRef.current.update(classified.type);
+
+          // EKSEKUSI GESTURE SECARA KONTEKSTUAL JIKA TERKONFIRMASI
+          if (confirmedGesture) {
+            flushGestureSequence(confirmedGesture === 'NONE' ? 'IDLE' : confirmedGesture);
+            handleGestureAction(confirmedGesture);
+          }
         } else {
           ctx.clearRect(0, 0, canvas.width, canvas.height);
-          setTelunjukCoord(null);
           if (handDetectedRef.current) {
             handDetectedRef.current = false;
             setHandDetected(false);
@@ -1336,79 +1339,6 @@ export default function VirtualLabPage() {
   };
   handleSelesaiPraktikumRef.current = handleSelesaiPraktikum;
 
-  const handleMejaStateChange = useCallback((snap: MejaLabStateSnapshot) => {
-    setBahanList(snap.bahanNames);
-    if (snap.pH !== null) {
-      setPHCampuran(snap.pH);
-      setTahapEksperimen("presisi");
-    } else if (snap.lakmusDiuji) {
-      setTahapEksperimen("prediksi_selesai");
-    } else {
-      setTahapEksperimen("scan");
-    }
-    setWarnaLakmusMerah(snap.warnaLakmusMerah);
-    setWarnaLakmusBiru(snap.warnaLakmusBiru);
-    setGigiHealth(snap.gigiHealth);
-    setLambungHealth(snap.lambungHealth);
-    setGinjalHealth(snap.ginjalHealth);
-    if (snap.bahanNames.length > 0 && snap.tuang) {
-      const seq = snap.bahanNames.map((nama, idx) => ({
-        reagen: nama,
-        urutan: idx + 1,
-        waktuDituang: new Date().toISOString(),
-      }));
-      setReagentSequence(seq);
-      triggerAutosave({
-        reagentSequence: seq,
-        totalReagen: seq.length,
-        simulatedPH: snap.pH ?? pHCampuran,
-        litmusTest: {
-          dilakukan: snap.lakmusDiuji,
-          warnaMerahAkhir: snap.warnaLakmusMerah,
-          warnaBiruAkhir: snap.warnaLakmusBiru,
-          waktuUji: new Date().toISOString(),
-        },
-        organResponses: {
-          gigiHealth: snap.gigiHealth,
-          lambungHealth: snap.lambungHealth,
-          ginjalHealth: snap.ginjalHealth,
-          gigiRusak: snap.gigiHealth < 80,
-          lambungIritasi: snap.lambungHealth < 80,
-          ginjalToksik: snap.ginjalHealth < 80,
-        },
-      });
-    }
-  }, [pHCampuran, triggerAutosave]);
-
-  const handleMejaGestureExecuted = useCallback(
-    (g: Exclude<MejaGesture, null>) => {
-      const mapToSeq: Record<Exclude<MejaGesture, null>, "POINTING" | "THUMB_UP" | "OPEN_PALM" | "PEACE" | "FIST"> = {
-        point: "POINTING",
-        thumb: "THUMB_UP",
-        palm: "OPEN_PALM",
-        peace: "PEACE",
-        fist: "FIST",
-      };
-      const label = mapToSeq[g];
-      flushGestureSequence(label);
-      autoCaptureAndUploadGesture(label);
-    },
-    [flushGestureSequence, autoCaptureAndUploadGesture]
-  );
-
-  const mejaGesture: MejaGesture =
-    activeGesture.type === "POINTING"
-      ? "point"
-      : activeGesture.type === "THUMB_UP"
-      ? "thumb"
-      : activeGesture.type === "OPEN_PALM"
-      ? "palm"
-      : activeGesture.type === "PEACE"
-      ? "peace"
-      : activeGesture.type === "FIST"
-      ? "fist"
-      : null;
-
   return (
     <div className="h-screen bg-gradient-to-br from-indigo-50 via-slate-50 to-emerald-50 text-[#0b1c30] flex flex-col font-sans selection:bg-indigo-200 selection:text-indigo-900 overflow-hidden">
       {/* Fallback rendering agar variabel digunakan */}
@@ -1788,32 +1718,501 @@ export default function VirtualLabPage() {
                 </div>
               )}
 
-              {/* MEJA LAB VIRTUAL 3 KOLOM (KAMERA+TABUNG | RAK 13 BOTOL | MONITOR ORGAN) */}
-              <div className="w-full h-full relative z-10 overflow-hidden">
-                <MejaLab
-                  camera={
-                    <>
-                      <video ref={videoRef} playsInline muted autoPlay />
-                      <canvas ref={canvasRef} className="pointer-events-none z-10" />
-                    </>
-                  }
-                  gesture={mejaGesture}
-                  telunjuk={telunjukCoord}
-                  handDetected={handDetected}
-                  organ3D={(phVal) => (
-                    <AnatomyMonitor3D
-                      gigiHealth={gigiHealth}
-                      lambungHealth={lambungHealth}
-                      ginjalHealth={ginjalHealth}
-                      pHCampuran={phVal ?? pHCampuran}
-                      tahapEksperimen="presisi"
-                    />
+              {/* PANGGUNG UTAMA VIRTUAL LAB AR: KAMERA BESAR DI KIRI + PANEL KONTROL DI KANAN (TIDAK MENIMPA KAMERA) */}
+              <div className="w-full h-full flex flex-col lg:flex-row gap-3 relative z-10 overflow-hidden">
+
+                {/* KIRI (~75% LEBAR, 100% TINGGI): FRAME KAMERA BESAR & LEGA UNTUK GESTUR TANGAN */}
+                <div
+                  ref={cameraContainerRef}
+                  className="flex-1 h-full bg-slate-950 rounded-3xl relative overflow-hidden border-2 border-indigo-200 shadow-xl min-h-[460px] flex items-center justify-center"
+                >
+                  {/* VIDEO FEED WEBCAM SISWA (PENUH & LEGA) */}
+                  <video
+                    ref={videoRef}
+                    playsInline
+                    muted
+                    autoPlay
+                    className={`absolute inset-0 w-full h-full object-cover -scale-x-100 transition-opacity duration-300 ${interactionMode === 'gesture' ? "opacity-100" : "opacity-30 pointer-events-none"
+                      }`}
+                  />
+
+                  {/* SKELETON 21 LANDMARKS OVERLAY */}
+                  <canvas
+                    ref={canvasRef}
+                    className={`absolute inset-0 w-full h-full pointer-events-none z-10 ${interactionMode === 'gesture' ? "block" : "hidden"
+                      }`}
+                  />
+
+                  {/* RAK REAGEN 2D CERAH & MUDAH DIBACA DI TEPI ATAS KAMERA (KHUSUS FASE PILIH BAHAN 👆) */}
+                  {tahapEksperimen === 'scan' && !promptZat && (
+                    <div className="absolute inset-x-3 top-3 z-20 flex flex-col justify-start pointer-events-auto animate-in fade-in slide-in-from-top-2 duration-200">
+                      <div className="bg-white/90 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border-2 border-indigo-200/90 shadow-2xl w-full">
+                        <div className="flex items-center justify-between mb-2 px-1">
+                          <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                            <Sparkles className="h-4 w-4 text-indigo-600" />
+                            Rak Bahan Praktikum — Arahkan Telunjuk 👆 ke Botol (Tahan 800ms)
+                          </span>
+                          <span className="text-[11px] text-indigo-800 font-black bg-indigo-100 px-2.5 py-0.5 rounded-full border border-indigo-200">
+                            {bahanList.length}/3 Bahan Dipilih
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-7 gap-2">
+                          {Object.entries(DAFTAR_BAHAN).map(([key, info]) => {
+                            const isSudahDipilih = bahanList.includes(key);
+                            const isHovered = hoveredReagent === key;
+                            const cardTone =
+                              info.jenisZat === "Asam"
+                                ? "bg-gradient-to-b from-rose-50/90 to-white border-rose-200/90"
+                                : info.jenisZat === "Basa"
+                                  ? "bg-gradient-to-b from-indigo-50/90 to-white border-indigo-200/90"
+                                  : "bg-gradient-to-b from-emerald-50/90 to-white border-emerald-200/90";
+
+                            return (
+                              <div
+                                key={key}
+                                data-reagent-key={key}
+                                className={`p-2 rounded-2xl border-2 text-left transition-all duration-200 flex items-center gap-2 relative overflow-hidden select-none shadow-sm ${
+                                  isSudahDipilih
+                                    ? "bg-slate-100 border-slate-200 opacity-45 grayscale"
+                                    : isHovered
+                                      ? "bg-indigo-600 border-indigo-300 text-white shadow-xl scale-[1.04] ring-4 ring-indigo-300/60"
+                                      : `${cardTone} text-slate-900 hover:border-indigo-300`
+                                }`}
+                              >
+                                <ReagentBottle2D
+                                  warnaHex={info.warnaHex}
+                                  emoji={info.icon}
+                                  jenisZat={info.jenisZat}
+                                />
+
+                                <div className="min-w-0 flex-1 flex flex-col">
+                                  <span
+                                    className={`text-[11px] sm:text-xs font-extrabold leading-tight line-clamp-2 ${
+                                      isHovered ? "text-white" : "text-slate-900"
+                                    }`}
+                                  >
+                                    {key}
+                                  </span>
+                                  <div className="flex items-center gap-1 mt-1">
+                                    <span
+                                      className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${
+                                        isHovered
+                                          ? "bg-white text-indigo-700"
+                                          : info.jenisZat === "Asam"
+                                            ? "bg-rose-500 text-white"
+                                            : info.jenisZat === "Basa"
+                                              ? "bg-indigo-600 text-white"
+                                              : "bg-emerald-600 text-white"
+                                      }`}
+                                    >
+                                      pH {info.pH}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {isHovered && (
+                                  <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-white/30">
+                                    <div className="h-full bg-amber-300 animate-pulse w-full" />
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
                   )}
-                  onStateChange={handleMejaStateChange}
-                  onGestureExecuted={handleMejaGestureExecuted}
-                  onDownloadPdf={handleDownloadLembarHasil}
-                  onFinishLab={handleSelesaiPraktikum}
-                />
+
+                  {/* --- MODAL HASIL & DAMPAK ORGAN TUBUH 3D (MUNCUL SAAT SELESAI ADUK) --- */}
+                  {tahapEksperimen === 'presisi' && tampilkanDampakOrgan && (
+                    <div className="absolute inset-0 z-30 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+                      <div className="bg-white rounded-3xl p-4 sm:p-6 max-w-4xl w-full shadow-2xl border border-indigo-100 text-center animate-in fade-in zoom-in duration-200 my-auto flex flex-col gap-4">
+
+                        {/* Header Modal */}
+                        <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
+                          <div className="flex items-center gap-2.5 text-left">
+                            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
+                              <Activity className="h-5 w-5 animate-pulse" />
+                            </div>
+                            <div>
+                              <h3 className="text-sm sm:text-base font-black text-slate-900">
+                                Pengaruh Larutan ke Organ Tubuh Kita (3D Interaktif)
+                              </h3>
+                              <p className="text-[10px] sm:text-xs text-slate-500 font-medium">
+                                Hasil Campuran: <strong>pH {pHCampuran.toFixed(1)}</strong> ({pHCampuran < 6.5 ? "Bersifat Asam" : pHCampuran > 7.5 ? "Bersifat Basa" : "Bersifat Netral"}) • {bahanList.join(" + ")}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="px-3 py-1 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-full text-[10px] font-black shadow-sm flex items-center gap-1">
+                            <Sparkles className="h-3 w-3" />
+                            <span>Visual 3D Interaktif</span>
+                          </span>
+                        </div>
+
+                        {/* VIEWPORT 3D WEBGL INTERAKTIF THREE.JS ORGAN TUBUH (CERAH & RAMAH ANAK SMP) */}
+                        <div className="w-full h-[430px] sm:h-[470px] rounded-2xl overflow-hidden relative">
+                          <AnatomyMonitor3D
+                            gigiHealth={gigiHealth}
+                            lambungHealth={lambungHealth}
+                            ginjalHealth={ginjalHealth}
+                            pHCampuran={pHCampuran}
+                            tahapEksperimen={tahapEksperimen}
+                          />
+                        </div>
+
+                        {/* 3 Kartu Dampak Organ Tubuh (Bahasa SMP + Indikator Warna Nyata) */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          {/* 1. Gigi */}
+                          <div className={`p-3 rounded-2xl border-2 text-left flex flex-col justify-between transition-all ${gigiHealth < 80 ? "bg-rose-50/70 border-rose-200" : "bg-emerald-50/50 border-emerald-200"
+                            }`}>
+                            <div>
+                              <div className="flex items-center justify-between mb-1.5">
+                                <span className="text-xl">🦷</span>
+                                <span className={`text-[9.5px] font-black px-2.5 py-0.5 rounded-full ${gigiHealth < 80 ? "bg-rose-500 text-white" : "bg-emerald-500 text-white"
+                                  }`}>
+                                  {gigiHealth < 80 ? "⚠️ Bisa Terkikis" : "✅ Aman & Kuat"}
+                                </span>
+                              </div>
+                              <h4 className="text-xs font-black text-slate-900 mb-1">Gigi (Lapisan Luar)</h4>
+                              <p className="text-[10px] text-slate-700 leading-relaxed mb-2">
+                                {gigiHealth < 80
+                                  ? "pH di bawah 5,5 terlalu asam! Lapisan luar gigi bisa perlahan menipis dan terasa ngilu jika sering diminum."
+                                  : "Aman untuk gigi! Lapisan luar gigi tetap kuat dan tidak terkikis asam."}
+                              </p>
+                            </div>
+                            <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full transition-all duration-700 ${gigiHealth < 80 ? "bg-rose-500" : "bg-emerald-500"}`} style={{ width: `${gigiHealth}%` }} />
+                            </div>
+                          </div>
+
+                          {/* 2. Lambung */}
+                          <div className={`p-3 rounded-2xl border-2 text-left flex flex-col justify-between transition-all ${lambungHealth < 80 ? "bg-rose-50/70 border-rose-200" : "bg-emerald-50/50 border-emerald-200"
+                            }`}>
+                            <div>
+                              <div className="flex items-center justify-between mb-1.5">
+                                <span className="text-xl">🟠</span>
+                                <span className={`text-[9.5px] font-black px-2.5 py-0.5 rounded-full ${lambungHealth < 80 ? "bg-rose-500 text-white" : "bg-emerald-500 text-white"
+                                  }`}>
+                                  {lambungHealth < 80 ? "⚠️ Bisa Perih" : "✅ Nyaman"}
+                                </span>
+                              </div>
+                              <h4 className="text-xs font-black text-slate-900 mb-1">Lambung (Perut)</h4>
+                              <p className="text-[10px] text-slate-700 leading-relaxed mb-2">
+                                {lambungHealth < 80
+                                  ? "pH di bawah 3,5 sangat asam! Dinding dalam lambung bisa terasa perih atau mulas jika diminum saat perut kosong."
+                                  : "Lambung tetap nyaman dan aman menerima makanan/minuman ini."}
+                              </p>
+                            </div>
+                            <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full transition-all duration-700 ${lambungHealth < 80 ? "bg-rose-500" : "bg-emerald-500"}`} style={{ width: `${lambungHealth}%` }} />
+                            </div>
+                          </div>
+
+                          {/* 3. Ginjal */}
+                          <div className={`p-3 rounded-2xl border-2 text-left flex flex-col justify-between transition-all ${ginjalHealth < 80 ? "bg-amber-50/80 border-amber-200" : "bg-emerald-50/50 border-emerald-200"
+                            }`}>
+                            <div>
+                              <div className="flex items-center justify-between mb-1.5">
+                                <span className="text-xl">🫘</span>
+                                <span className={`text-[9.5px] font-black px-2.5 py-0.5 rounded-full ${ginjalHealth < 80 ? "bg-amber-500 text-white" : "bg-emerald-500 text-white"
+                                  }`}>
+                                  {ginjalHealth < 80 ? "⚠️ Kerja Ekstra" : "✅ Bekerja Ringan"}
+                                </span>
+                              </div>
+                              <h4 className="text-xs font-black text-slate-900 mb-1">Ginjal (Penyaring Cairan)</h4>
+                              <p className="text-[10px] text-slate-700 leading-relaxed mb-2">
+                                {ginjalHealth < 80
+                                  ? "pH di bawah 3,0 membuat ginjal bekerja lebih keras menyaring kelebihan zat asam. Jangan lupa minum air putih!"
+                                  : "Ginjal bekerja ringan dan cairan tubuh tetap seimbang dengan baik."}
+                              </p>
+                            </div>
+                            <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full transition-all duration-700 ${ginjalHealth < 80 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${ginjalHealth}%` }} />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Tombol Aksi Unduh Lembar Hasil Praktikum & Selesai */}
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200 shrink-0">
+                          <span className="text-[10px] sm:text-xs text-slate-600 font-semibold flex items-center gap-1.5">
+                            <span className="text-base">👍</span> Angkat Jempol (Thumb Up) untuk lanjut, atau unduh lembar hasilmu:
+                          </span>
+                          <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+                            <button
+                              type="button"
+                              onClick={handleDownloadLembarHasil}
+                              className="w-full sm:w-auto px-4 py-3 bg-white hover:bg-indigo-50 text-indigo-700 border-2 border-indigo-200 font-black rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
+                            >
+                              <Download className="h-4 w-4" />
+                              <span>Unduh Laporan Praktikum (PDF)</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleSelesaiPraktikum}
+                              className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg transition-all"
+                            >
+                              <span>Selesai Praktikum &amp; Simpan LKPD</span>
+                              <ArrowRight className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                </div>
+
+                {/* KANAN (PANEL SAMPING BERSIH — TIDAK MENIMPA KAMERA SAMA SEKALI!) */}
+                <aside className="w-full lg:w-[340px] xl:w-[370px] shrink-0 h-full overflow-y-auto flex flex-col gap-3 pr-0.5">
+                  {/* 1. KARTU AKSI KONTEKSTUAL (KONFIRMASI TUANG / CELUP LAKMUS / ADUK / BUKA ORGAN) */}
+                  {promptZat && (
+                    <div className="bg-white rounded-3xl p-4 border-2 border-indigo-500 shadow-lg space-y-3 animate-claude-reveal">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-2xl border border-indigo-200 shrink-0">
+                          {promptZat.icon}
+                        </div>
+                        <div className="text-left">
+                          <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[9px] font-black uppercase">
+                            Bahan Terpilih • pH {promptZat.pH}
+                          </span>
+                          <h3 className="text-sm font-black text-slate-900 mt-0.5">{promptZat.nama}</h3>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200 leading-relaxed">
+                        {promptZat.dampak}
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => tuangkanBahan(promptZat.nama)}
+                          className="py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-[11px] flex items-center justify-center gap-1.5 shadow-sm"
+                        >
+                          <ThumbsUp className="h-3.5 w-3.5" />
+                          <span>Tuang (👍)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={tolakBahan}
+                          className="py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold rounded-xl text-[11px] flex items-center justify-center gap-1.5"
+                        >
+                          <Hand className="h-3.5 w-3.5" />
+                          <span>Batal (🖐️)</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {bahanList.length > 0 && tahapEksperimen === 'scan' && !promptZat && (
+                    <div className="bg-indigo-600 text-white rounded-3xl p-4 shadow-md space-y-2.5 animate-claude-reveal">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xl">✌️</span>
+                        <span className="text-xs font-black">Campuran {bahanList.length}/3 Siap Diuji!</span>
+                      </div>
+                      <p className="text-[11px] text-indigo-100 leading-relaxed">
+                        Tunjukkan gestur <strong>Dua Jari (✌️ Peace)</strong> ke kamera untuk mencelupkan kertas lakmus.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={turunkanKertasLakmus}
+                        className="w-full py-2 bg-white text-indigo-700 hover:bg-indigo-50 font-black rounded-xl text-xs shadow-sm"
+                      >
+                        ✌️ Celup Kertas Lakmus
+                      </button>
+                    </div>
+                  )}
+
+                  {tahapEksperimen === 'prediksi_selesai' && (() => {
+                    const merahJadiBiru = warnaLakmusMerah === '#3B82F6' || warnaLakmusMerah === 'biru';
+                    const biruJadiMerah = warnaLakmusBiru === '#EF4444' || warnaLakmusBiru === 'merah';
+                    const sifatLabel = pHCampuran < 6.5 ? 'ASAM' : pHCampuran > 7.5 ? 'BASA' : 'NETRAL';
+                    return (
+                      <div className="bg-white rounded-3xl p-4 border-2 border-emerald-400 shadow-md space-y-3 animate-claude-reveal">
+                        <div className="text-xs font-black text-emerald-700">
+                          Hasil Lakmus: Larutan Bersifat {sifatLabel}!
+                        </div>
+                        <div className="flex items-center justify-around bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
+                          <div className="flex flex-col items-center">
+                            <div className="flex items-center gap-1">
+                              <span className="w-3 h-6 rounded-sm bg-rose-500" />
+                              <span className="text-xs font-black text-slate-400">→</span>
+                              <span className={`w-3 h-6 rounded-sm ${merahJadiBiru ? 'bg-blue-500' : 'bg-rose-500'}`} />
+                            </div>
+                            <span className="text-[9px] font-bold text-slate-600 mt-1">
+                              {merahJadiBiru ? 'Merah → Biru' : 'Tetap Merah'}
+                            </span>
+                          </div>
+                          <div className="flex flex-col items-center">
+                            <div className="flex items-center gap-1">
+                              <span className="w-3 h-6 rounded-sm bg-blue-500" />
+                              <span className="text-xs font-black text-slate-400">→</span>
+                              <span className={`w-3 h-6 rounded-sm ${biruJadiMerah ? 'bg-rose-500' : 'bg-blue-500'}`} />
+                            </div>
+                            <span className="text-[9px] font-bold text-slate-600 mt-1">
+                              {biruJadiMerah ? 'Biru → Merah' : 'Tetap Biru'}
+                            </span>
+                          </div>
+                        </div>
+                        {evaluasiTebakan && (
+                          <p className="text-[11px] text-slate-700 font-medium">{evaluasiTebakan}</p>
+                        )}
+                        <button
+                          type="button"
+                          onClick={bukaPengukuranPresisi}
+                          className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs shadow-sm"
+                        >
+                          ✊ Kepalkan Tangan (Fist) / Aduk &amp; Cek pH
+                        </button>
+                      </div>
+                    );
+                  })()}
+
+                  {tahapEksperimen === 'presisi' && !tampilkanDampakOrgan && (
+                    <div className="bg-white rounded-3xl p-4 border-2 border-indigo-400 shadow-md space-y-3 animate-claude-reveal">
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">
+                        pH Tercampur: {pHCampuran.toFixed(1)}
+                      </span>
+                      <h3 className="text-sm font-black text-slate-900">Larutan Telah Homogen!</h3>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">
+                        Angkat <strong>Jempol (👍)</strong> di kamera atau klik tombol di bawah untuk melihat dampak ke Gigi, Lambung, dan Ginjal.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setTampilkanDampakOrgan(true)}
+                        className="w-full py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-black rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm"
+                      >
+                        <ThumbsUp className="h-3.5 w-3.5" />
+                        <span>Buka Dampak Organ (👍)</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* 2. KARTU TABUNG REAKSI AR BERANIMASI & NILAI pH (TIMBUL 3D) */}
+                  <div className="lab-card-3d bg-white rounded-3xl p-4 border-2 border-indigo-100 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                        <FlaskConical className="w-4 h-4 text-indigo-600" />
+                        Tabung Reaksi &amp; Lakmus
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-black">
+                        {bahanList.length}/3 Bahan
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <AnimatedTestTube
+                        fillPercent={(bahanList.length / 3) * 100}
+                        liquidColor={warnaCampuranHex || "#BAE6FD"}
+                        kertasDiturunkan={kertasDiturunkan}
+                        showLitmusResult={
+                          tahapEksperimen === "presisi" || tahapEksperimen === "prediksi_selesai"
+                        }
+                        warnaLakmusMerah={warnaLakmusMerah}
+                        warnaLakmusBiru={warnaLakmusBiru}
+                        isPouring={isPouring3D}
+                        pouringColor={pouringReagent3D?.warnaHex}
+                        isStirring={isStirring3D}
+                      />
+
+                      <div className="flex-1 space-y-2">
+                        <div className="bg-gradient-to-br from-slate-900 to-indigo-950 text-white px-3.5 py-2.5 rounded-2xl shadow-md border border-indigo-800/60">
+                          <div className="text-[9px] font-bold text-indigo-300 uppercase tracking-wider">Nilai pH Terukur</div>
+                          <div className="flex items-baseline gap-2">
+                            <span className="font-mono text-2xl font-black text-emerald-400">
+                              {tahapEksperimen === 'presisi'
+                                ? pHCampuran.toFixed(1)
+                                : bahanList.length > 0
+                                  ? `~${pHCampuran.toFixed(1)}`
+                                  : "--.-"}
+                            </span>
+                            <span className="text-[10px] font-black text-slate-200">
+                              {tahapEksperimen === 'presisi'
+                                ? (pHCampuran < 6.5 ? "ASAM" : pHCampuran > 7.5 ? "BASA" : "NETRAL")
+                                : bahanList.length > 0 ? "ESTIMASI" : "SIAP"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="text-[11px] text-slate-700 font-bold leading-snug">
+                          {bahanList.length === 0 ? "Tabung kosong — pilih bahan di rak atas." : bahanList.join(" + ")}
+                        </div>
+                      </div>
+                    </div>
+
+                    {kertasDiturunkan && (() => {
+                      const merahJadiBiru = warnaLakmusMerah === '#3B82F6' || warnaLakmusMerah === 'biru';
+                      const biruJadiMerah = warnaLakmusBiru === '#EF4444' || warnaLakmusBiru === 'merah';
+                      return (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+                          <span
+                            className="px-2 py-0.5 rounded-md text-[9px] font-black text-white"
+                            style={{ backgroundColor: merahJadiBiru ? '#2563EB' : '#EF4444' }}
+                          >
+                            Merah → {merahJadiBiru ? 'JADI BIRU' : 'TETAP MERAH'}
+                          </span>
+                          <span
+                            className="px-2 py-0.5 rounded-md text-[9px] font-black text-white"
+                            style={{ backgroundColor: biruJadiMerah ? '#EF4444' : '#2563EB' }}
+                          >
+                            Biru → {biruJadiMerah ? 'JADI MERAH' : 'TETAP BIRU'}
+                          </span>
+                        </div>
+                      );
+                    })()}
+
+                    <div className="flex items-center gap-2 pt-1">
+                      {bahanList.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={resetTabungReaksi}
+                          className="flex-1 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-[10.5px] font-black flex items-center justify-center gap-1"
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" />
+                          <span>Bilas Tabung</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => (cameraActive ? matikanKamera() : aktifkanKamera())}
+                        className={`flex-1 py-2 rounded-xl text-[10.5px] font-black flex items-center justify-center gap-1 ${
+                          cameraActive
+                            ? "bg-slate-800 hover:bg-slate-700 text-white"
+                            : "bg-indigo-600 hover:bg-indigo-700 text-white"
+                        }`}
+                      >
+                        {cameraActive ? <VideoOff className="h-3.5 w-3.5 text-rose-400" /> : <Camera className="h-3.5 w-3.5" />}
+                        <span>{cameraActive ? "Matikan Kamera" : "Nyalakan Kamera"}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 3. STATUS GESTUR LIVE & PANDUAN 5 GESTUR (TIMBUL 3D, DI SAMPING KAMERA) */}
+                  <div className="lab-card-3d bg-white rounded-3xl p-4 border-2 border-indigo-100 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2.5 h-2.5 rounded-full ${handDetected ? "bg-emerald-500 animate-pulse" : "bg-amber-400"}`} />
+                        <span className="text-[11px] font-extrabold text-slate-800">
+                          {handDetected ? "Tangan Terdeteksi" : "Arahkan Tangan ke Kamera"}
+                        </span>
+                      </div>
+                      <span className="text-lg">{activeGesture.icon}</span>
+                    </div>
+
+                    <div className="px-3 py-2 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[11px]">
+                      <div className="font-black text-indigo-900">{activeGesture.label}</div>
+                      <div className="text-[10px] text-indigo-700">{activeGesture.actionHint}</div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-1 pt-1 text-[10.5px] text-slate-600">
+                      <div className="flex items-center justify-between"><span>👆 Jari Telunjuk</span><strong className="text-slate-800">Pilih Bahan (800ms)</strong></div>
+                      <div className="flex items-center justify-between"><span>👍 Acung Jempol</span><strong className="text-slate-800">Tuang / Lanjut</strong></div>
+                      <div className="flex items-center justify-between"><span>🖐️ Telapak Terbuka</span><strong className="text-slate-800">Batal Pilihan</strong></div>
+                      <div className="flex items-center justify-between"><span>✌️ Dua Jari (Peace)</span><strong className="text-slate-800">Celup Lakmus</strong></div>
+                      <div className="flex items-center justify-between"><span>✊ Kepalan Tangan</span><strong className="text-slate-800">Aduk &amp; Cek pH</strong></div>
+                    </div>
+                  </div>
+                </aside>
+
               </div>
             </>
           )}
