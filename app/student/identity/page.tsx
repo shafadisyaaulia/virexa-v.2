@@ -50,6 +50,7 @@ export default function IdentityPage() {
     name: string;
     school: string;
     academicYear: string;
+    teacherName?: string;
   } | null>(null);
 
   const [loading, setLoading] = useState(false);
@@ -179,6 +180,7 @@ export default function IdentityPage() {
         sekolah: resolvedStudent?.sekolah || formData.sekolah,
         classCode: resolvedStudent?.classCode || formData.kodeSesi,
         academicYear: resolvedStudent?.academicYear || "2026/2027",
+        teacherName: resolvedStudent?.teacherName || verifiedClass?.teacherName || "Guru Mata Pelajaran IPA",
         sessionId: activeSessionId,
         timestamp: new Date().toISOString(),
       };

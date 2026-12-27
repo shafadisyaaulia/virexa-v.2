@@ -24,6 +24,7 @@ export async function GET(req: NextRequest) {
           name: cls.name,
           school: cls.school,
           academicYear: cls.academicYear,
+          teacherName: cls.teacherName || "Guru Mata Pelajaran IPA",
         },
       },
       { status: 200 }

@@ -17,6 +17,7 @@ export async function POST(req: NextRequest) {
     let resolvedSekolah = String(body.sekolah || "SMP Negeri 8 Banda Aceh").trim();
     let resolvedAcademicYear = "2026/2027";
     let resolvedClassCode = rawCode;
+    let resolvedTeacherName = "Guru Mata Pelajaran IPA";
 
     if (!rawCode) {
       return NextResponse.json(
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
 
     // Validasi Kode Kelas terhadap koleksi Classroom di MongoDB (Multi-Kelas & Multi-Tahun)
     const totalClassrooms = await Classroom.countDocuments({});
-    const matchedClass = await Classroom.findOne({ classCode: rawCode }).lean() as any;
+    const matchedClass = (await Classroom.findOne({ classCode: rawCode }).lean()) as any;
 
     if (matchedClass) {
       if (!matchedClass.isActive) {
@@ -40,6 +41,7 @@ export async function POST(req: NextRequest) {
       resolvedSekolah = matchedClass.school || resolvedSekolah;
       resolvedAcademicYear = matchedClass.academicYear || resolvedAcademicYear;
       resolvedClassCode = matchedClass.classCode;
+      resolvedTeacherName = matchedClass.teacherName || resolvedTeacherName;
     } else if (totalClassrooms > 0 && rawCode !== "VIREXA2027") {
       return NextResponse.json(
         { error: `Kode kelas "${rawCode}" tidak ditemukan. Periksa kembali kode yang diberikan gurumu.` },
@@ -84,6 +86,7 @@ export async function POST(req: NextRequest) {
           ...result,
           classCode: resolvedClassCode,
           academicYear: resolvedAcademicYear,
+          teacherName: resolvedTeacherName,
         },
       },
       { status: 200 }
