@@ -92,8 +92,8 @@ const LIMA_GESTUR = [
 export default function HomePage() {
   return (
     <main className="min-h-screen w-full overflow-x-hidden bg-[#FAF9F7] text-slate-900">
-      {/* 1. INTERACTIVE KINETIC HERO SECTION DENGAN KARAKTER 3D REALISTIS */}
-      <HeroAktor aktor="/images/hero-aktor-3d.jpg" mulai="/student/identity" />
+      {/* 1. INTERACTIVE KINETIC HERO SECTION DENGAN DUO KARAKTER TANPA BACKGROUND */}
+      <HeroAktor aktor="/images/hero-duo-nobg.png" mulai="/student/identity" />
 
       {/* 2. TENTANG VIREXA & KEUNGGULAN UTAMA */}
       <section id="tentang" className="max-w-7xl mx-auto px-6 py-20 space-y-12">

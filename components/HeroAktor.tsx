@@ -3,35 +3,32 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Anton, Fredoka } from "next/font/google";
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown, Sparkles, ZoomIn, RotateCcw } from "lucide-react";
 
 const raksasa = Anton({ weight: "400", subsets: ["latin"] });
 const bulat = Fredoka({ subsets: ["latin"] });
 
 const LARUTAN = {
   asam: {
-    nama: "Cuka",
+    nama: "Cuka / Jeruk",
     ph: "pH 3.1",
     bg: "radial-gradient(circle at 50% 35%, #ff5c93 0%, #d9266a 55%, #9d174d 100%)",
     cair: "#ff6fa5",
     ucap: "Uuh, asam! Lakmus biru jadi merah!",
-    filter: "hue-rotate(-50deg) saturate(1.15)",
   },
   netral: {
-    nama: "Air",
+    nama: "Air Murni",
     ph: "pH 7.0",
     bg: "radial-gradient(circle at 50% 35%, #7357f6 0%, #5b3fe0 55%, #3b24a8 100%)",
     cair: "#a58bff",
-    ucap: "Halo, saintis muda! Yuk eksperimen!",
-    filter: "none",
+    ucap: "Halo, saintis muda! Klik tabung reaksi kami!",
   },
   basa: {
-    nama: "Soda kue",
+    nama: "Soda Kue",
     ph: "pH 8.3",
     bg: "radial-gradient(circle at 50% 35%, #19b5a9 0%, #0e8f86 55%, #0a5c57 100%)",
     cair: "#4fe0b8",
     ucap: "Wah, basa! Lakmus merah jadi biru!",
-    filter: "hue-rotate(110deg) saturate(1.05)",
   },
 } as const;
 type Jenis = keyof typeof LARUTAN;
@@ -42,7 +39,7 @@ const ikut = (d: number) => ({
 const TINTA = "#2a1a4a";
 
 export default function HeroAktor({
-  aktor = "/images/hero-aktor-3d.jpg",
+  aktor = "/images/hero-duo-nobg.png",
   mulai = "/student/identity",
 }: {
   aktor?: string;
@@ -50,8 +47,17 @@ export default function HeroAktor({
 }) {
   const [jenis, setJenis] = useState<Jenis>("netral");
   const [lompat, setLompat] = useState(0);
+  const [zoomFocus, setZoomFocus] = useState<"none" | "left-tube" | "right-flask">("none");
+  const [isPouring, setIsPouring] = useState(false);
   const root = useRef<HTMLElement>(null);
   const L = LARUTAN[jenis];
+
+  const triggerReaction = (targetJenis: Jenis, focus: "none" | "left-tube" | "right-flask" = "none") => {
+    setJenis(targetJenis);
+    setZoomFocus(focus);
+    setIsPouring(true);
+    setTimeout(() => setIsPouring(false), 1600);
+  };
 
   useEffect(() => {
     const el = root.current;
@@ -98,6 +104,12 @@ export default function HeroAktor({
     };
   }, []);
 
+  const getZoomTransform = () => {
+    if (zoomFocus === "left-tube") return "scale(1.38) translate(16%, -6%) rotate(-2deg)";
+    if (zoomFocus === "right-flask") return "scale(1.38) translate(-16%, -6%) rotate(2deg)";
+    return "scale(1)";
+  };
+
   return (
     <section
       ref={root}
@@ -107,12 +119,15 @@ export default function HeroAktor({
       <style>{`
         @keyframes jatuh{from{translate:0 -110vh}70%{translate:0 24px}to{translate:0 0}}
         @keyframes masuk{from{translate:0 60px;opacity:0}65%{translate:0 -12px;opacity:1}to{translate:0 0;opacity:1}}
-        @keyframes loncat{20%{scale:1.06 .94}50%{translate:0 -34px;scale:.96 1.05}80%{scale:1.03 .97}}
+        @keyframes loncat{20%{scale:1.05 .95}50%{translate:0 -28px;scale:.97 1.04}80%{scale:1.02 .98}}
         @keyframes layang{50%{translate:0 -16px;rotate:7deg}}
+        @keyframes heroFloat{0%,100%{transform:translateY(0px) rotate(0deg)}50%{transform:translateY(-12px) rotate(0.8deg)}}
+        @keyframes pourDrop{0%{transform:translateY(0) scale(0.7);opacity:0}25%{opacity:1}100%{transform:translateY(75px) scale(1.1);opacity:0}}
+        @keyframes sparkRise{0%{transform:translateY(0) scale(0.6);opacity:0}30%{opacity:1}100%{transform:translateY(-70px) scale(1.2);opacity:0}}
         @media (prefers-reduced-motion:reduce){section *{animation:none!important}}
       `}</style>
 
-      {/* Dekorasi Grid Halus & Cahaya Bokeh agar Tidak Polos */}
+      {/* Dekorasi Grid Halus & Cahaya Bokeh */}
       <div
         className="pointer-events-none absolute inset-0 opacity-15"
         style={{
@@ -168,7 +183,7 @@ export default function HeroAktor({
       {/* Tipografi Raksasa Kinetik VIREXA */}
       <h1
         aria-label="Virexa"
-        className={`${raksasa.className} pointer-events-none select-none absolute inset-x-0 top-[9vh] flex justify-center text-[29vw] leading-none`}
+        className={`${raksasa.className} pointer-events-none select-none absolute inset-x-0 top-[8vh] flex justify-center text-[29vw] leading-none`}
         style={ikut(-14)}
       >
         {[..."VIREXA"].map((h, i) => (
@@ -190,10 +205,10 @@ export default function HeroAktor({
       {/* Bola Molekul 3D Melayang Mengikuti Parallax Mouse */}
       {(
         [
-          ["H₂O", "left-[7%] top-[20%]", 44],
-          ["H⁺", "right-[10%] top-[16%]", -36],
-          ["OH⁻", "right-[18%] top-[54%]", 54],
-          ["pH", "left-[16%] top-[52%]", -48],
+          ["H₂O", "left-[6%] top-[18%]", 44],
+          ["H⁺", "right-[9%] top-[15%]", -36],
+          ["OH⁻", "right-[14%] top-[52%]", 54],
+          ["pH", "left-[12%] top-[52%]", -48],
         ] as const
       ).map(([t, pos, d], i) => (
         <div key={t} className={`pointer-events-none absolute z-20 hidden sm:block ${pos}`} style={ikut(d)}>
@@ -210,53 +225,148 @@ export default function HeroAktor({
         </div>
       ))}
 
-      {/* Karakter 3D Pixar Realistis di Tengah (Klik untuk Melompat!) */}
+      {/* KARAKTER DUO TANPA BACKGROUND PUTIH — MELAYANG + INTERAKTIF ZOOM/TUANG TABUNG REAKSI */}
       <div
         key={lompat}
-        onClick={() => setLompat((n) => n + 1)}
-        title="Klik aku untuk melompat!"
-        className="relative z-20 mt-4 mb-2 flex items-center justify-center cursor-pointer"
+        className="relative z-20 mt-2 flex items-center justify-center"
         style={{ animation: lompat ? "loncat .7s" : "masuk .9s .25s both" }}
       >
-        <div className="relative flex items-center justify-center" style={ikut(16)}>
-          {/* Ring Cahaya 3D & Bintang Dekoratif di Belakang Karakter */}
-          <div className="absolute -inset-4 rounded-full bg-white/20 blur-2xl pointer-events-none" />
-          <div className="relative w-[290px] h-[290px] sm:w-[370px] sm:h-[370px] lg:w-[430px] lg:h-[430px] rounded-[46px] p-2 bg-white/20 backdrop-blur-md border-2 border-white/40 shadow-[0_28px_70px_rgba(15,23,42,0.35)] overflow-hidden">
+        <div
+          className="relative flex items-center justify-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={ikut(18)}
+        >
+          {/* Glow lembut di belakang duo karakter */}
+          <div className="absolute inset-8 rounded-full bg-white/20 blur-3xl pointer-events-none" />
+
+          <div
+            className="relative w-[330px] sm:w-[470px] lg:w-[560px] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{
+              transform: getZoomTransform(),
+            }}
+          >
             <img
               src={aktor}
-              alt="Saintis Muda VIREXA 3D"
-              className="w-full h-full object-cover rounded-[38px] transition-all duration-700"
-              style={{ filter: L.filter }}
+              alt="Duo Saintis Muda VIREXA memegang tabung reaksi dan labu percobaan"
+              onClick={() => {
+                if (zoomFocus !== "none") {
+                  setZoomFocus("none");
+                } else {
+                  setLompat((n) => n + 1);
+                }
+              }}
+              className="w-full h-auto object-contain cursor-pointer drop-shadow-[0_24px_38px_rgba(15,23,42,0.38)]"
+              style={{
+                animation: zoomFocus === "none" ? "heroFloat 5.2s ease-in-out infinite" : "none",
+              }}
             />
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-slate-950/55 backdrop-blur-md border border-white/25 text-[11px] font-bold text-white whitespace-nowrap flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Klik karakter • Gerakkan mouse</span>
-            </div>
+
+            {/* HOTSPOT INTERAKTIF 1: TABUNG REAKSI BIRU (KIRI) -> ZOOM & TUANG BASA */}
+            <button
+              type="button"
+              onClick={() =>
+                triggerReaction("basa", zoomFocus === "left-tube" ? "none" : "left-tube")
+              }
+              style={{ left: "10%", top: "48%" }}
+              className="absolute -translate-x-1/2 -translate-y-1/2 group z-30 flex items-center gap-1.5"
+              title="Klik untuk Zoom & Tuang Tabung Reaksi Biru (Basa)"
+            >
+              <span className="relative flex h-8 w-8 items-center justify-center">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-75" />
+                <span className="relative inline-flex rounded-full h-6 w-6 bg-cyan-400 border-2 border-white shadow-lg items-center justify-center text-slate-900">
+                  <ZoomIn className="w-3.5 h-3.5" />
+                </span>
+              </span>
+              <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-white/95 text-slate-900 text-[11px] font-extrabold shadow-lg group-hover:scale-105 transition-transform whitespace-nowrap">
+                🧪 Tuang Basa
+              </span>
+            </button>
+
+            {/* HOTSPOT INTERAKTIF 2: LABU HIJAU (KANAN) -> ZOOM & TUANG ASAM */}
+            <button
+              type="button"
+              onClick={() =>
+                triggerReaction("asam", zoomFocus === "right-flask" ? "none" : "right-flask")
+              }
+              style={{ right: "6%", top: "58%" }}
+              className="absolute translate-x-1/4 -translate-y-1/2 group z-30 flex items-center gap-1.5"
+              title="Klik untuk Zoom & Tuang Labu Hijau (Asam)"
+            >
+              <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-white/95 text-slate-900 text-[11px] font-extrabold shadow-lg group-hover:scale-105 transition-transform whitespace-nowrap">
+                🧪 Tuang Asam
+              </span>
+              <span className="relative flex h-8 w-8 items-center justify-center">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75" />
+                <span className="relative inline-flex rounded-full h-6 w-6 bg-amber-400 border-2 border-white shadow-lg items-center justify-center text-slate-900">
+                  <ZoomIn className="w-3.5 h-3.5" />
+                </span>
+              </span>
+            </button>
+
+            {/* ANIMASI TETESAN CAIRAN & GELEMBUNG SAAT MENUANG */}
+            {isPouring && (
+              <div className="pointer-events-none absolute inset-0 z-30">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <span
+                    key={i}
+                    className="absolute w-3.5 h-3.5 rounded-full border border-white/80 shadow-md"
+                    style={{
+                      backgroundColor: L.cair,
+                      left: zoomFocus === "right-flask" ? `${82 + i * 2}%` : `${12 + i * 2}%`,
+                      top: zoomFocus === "right-flask" ? "50%" : "44%",
+                      animation: `pourDrop ${0.8 + i * 0.14}s ${i * 0.08}s ease-in infinite`,
+                    }}
+                  />
+                ))}
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={`b-${i}`}
+                    className="absolute w-4 h-4 rounded-full bg-white/75"
+                    style={{
+                      left: zoomFocus === "right-flask" ? `${80 + i * 5}%` : `${11 + i * 5}%`,
+                      top: "62%",
+                      animation: `sparkRise ${1.0 + i * 0.2}s ${i * 0.15}s ease-out infinite`,
+                    }}
+                  />
+                ))}
+              </div>
+            )}
           </div>
+
+          {/* Tombol Reset Zoom saat sedang di-zoom ke tabung */}
+          {zoomFocus !== "none" && (
+            <button
+              type="button"
+              onClick={() => setZoomFocus("none")}
+              className="absolute -bottom-3 z-40 px-4 py-1.5 rounded-full bg-slate-950/85 hover:bg-slate-900 text-white text-xs font-bold border border-white/30 shadow-xl flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Zoom Karakter</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Balon Ucapan Reaktif */}
       <p
         key={jenis}
-        className="relative z-30 lg:absolute lg:right-[14%] lg:top-[25%] rounded-full lg:rounded-bl-none bg-white px-5 py-2.5 text-base sm:text-lg font-bold shadow-2xl mx-4"
+        className="relative z-30 lg:absolute lg:right-[10%] lg:top-[22%] rounded-full lg:rounded-bl-none bg-white px-5 py-2.5 text-sm sm:text-base font-bold shadow-2xl mx-4"
         style={{ color: TINTA, animation: "masuk .45s" }}
       >
         {L.ucap}
       </p>
 
-      {/* Bar Bawah Hero: CTA Kiri + Pilihan Larutan Kanan + Scroll Hint Tengah */}
-      <div className="relative z-30 w-full max-w-7xl px-6 pb-8 pt-4 flex flex-col lg:flex-row items-center lg:items-end justify-between gap-6">
-        {/* CTA Kiri */}
+      {/* Bar Bawah Hero: CTA Kiri + Pilihan Larutan Kanan */}
+      <div className="relative z-30 w-full max-w-7xl px-6 pb-8 pt-2 flex flex-col lg:flex-row items-center lg:items-end justify-between gap-6">
         <div className="max-w-sm text-center lg:text-left">
-          <span className="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-xs font-bold mb-2">
-            ✨ Media Pembelajaran IPA SMP • MediaPipe 3D
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-xs font-bold mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+            <span>Media Pembelajaran IPA SMP • MediaPipe 3D</span>
           </span>
           <p className="text-2xl sm:text-3xl font-bold leading-tight">
             Ungkap rahasia dunia asam &amp; basa
           </p>
           <p className="mt-1.5 text-sm text-white/90">
-            Praktikum 13 bahan harian, uji kertas lakmus, dan dampak 3 organ tubuh langsung pakai gerakan tanganmu!
+            Klik tabung reaksi karakter di atas untuk zoom &amp; tuang, atau langsung mulai praktikum pakai gerakan tanganmu!
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
             <Link
@@ -276,18 +386,22 @@ export default function HeroAktor({
           </div>
         </div>
 
-        {/* Pilihan Larutan Kanan (Ubah Warna & Suasana Live!) */}
+        {/* Pilihan Larutan Kanan */}
         <div className="rounded-3xl bg-white/20 p-4 backdrop-blur-md border border-white/30 shadow-2xl">
           <p className="mb-2 text-xs font-bold uppercase tracking-wider text-white/90">
-            Coba Ubah Sifat Larutan di Labu:
+            Coba Tuang Larutan:
           </p>
           <div className="flex gap-2">
             {(Object.keys(LARUTAN) as Jenis[]).map((k) => (
               <button
                 key={k}
                 type="button"
-                onClick={() => setJenis(k)}
-                onPointerEnter={() => setJenis(k)}
+                onClick={() =>
+                  triggerReaction(
+                    k,
+                    k === "asam" ? "right-flask" : k === "basa" ? "left-tube" : "none"
+                  )
+                }
                 aria-pressed={jenis === k}
                 className={`w-24 rounded-2xl py-2.5 px-1 text-xs font-bold transition-all ${
                   jenis === k
