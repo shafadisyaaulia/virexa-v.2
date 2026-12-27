@@ -3,164 +3,163 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Anton, Fredoka } from "next/font/google";
-import { ChevronDown, Sparkles, ZoomIn, RotateCcw } from "lucide-react";
 
 const raksasa = Anton({ weight: "400", subsets: ["latin"] });
 const bulat = Fredoka({ subsets: ["latin"] });
 
-const LARUTAN = {
-  asam: {
-    nama: "Cuka / Jeruk",
-    ph: "pH 3.1",
-    bg: "radial-gradient(circle at 50% 35%, #ff5c93 0%, #d9266a 55%, #9d174d 100%)",
-    cair: "#ff6fa5",
-    ucap: "Uuh, asam! Lakmus biru jadi merah!",
-  },
-  netral: {
-    nama: "Air Murni",
-    ph: "pH 7.0",
-    bg: "radial-gradient(circle at 50% 35%, #7357f6 0%, #5b3fe0 55%, #3b24a8 100%)",
-    cair: "#a58bff",
-    ucap: "Halo, saintis muda! Klik tabung reaksi kami!",
-  },
-  basa: {
-    nama: "Soda Kue",
-    ph: "pH 8.3",
-    bg: "radial-gradient(circle at 50% 35%, #19b5a9 0%, #0e8f86 55%, #0a5c57 100%)",
-    cair: "#4fe0b8",
-    ucap: "Wah, basa! Lakmus merah jadi biru!",
-  },
-} as const;
-type Jenis = keyof typeof LARUTAN;
+// [putih mata: cx, cy, rx, ry, iris: cx, cy, rx, ry] dalam piksel aktor.png (1254x1254)
+const MATA = [
+  [299, 487, 30, 36, 308, 488, 20, 30],
+  [440, 459, 37, 37, 446, 461, 24, 31],
+  [877, 581, 32, 35, 876, 582, 22, 30],
+  [1003, 607, 27, 34, 999, 608, 20, 30],
+];
 
-const ikut = (d: number) => ({
-  transform: `translate(calc(var(--mx,0) * ${d}px), calc(var(--my,0) * ${d}px))`,
-});
-const TINTA = "#2a1a4a";
+const TABUNG = [
+  { nama: "Tabung reaksi", x: 140, y: 620, w: 150, h: 250, ph: 8.3, cair: "31,120,180", isi: "larutan soda kue", soda: true },
+  { nama: "Labu biru", x: 175, y: 935, w: 200, h: 300, ph: 8.3, cair: "31,120,180", isi: "larutan soda kue", soda: true },
+  { nama: "Labu hijau", x: 1130, y: 700, w: 190, h: 300, ph: 10, cair: "127,176,42", isi: "air sabun", soda: false },
+];
+
+const TETES = { Cuka: 3.1, Air: 7, "Soda kue": 8.3 } as const;
+type Nama = keyof typeof TETES;
+
+// Indikator kol ungu
+const SKALA = [
+  [2, 224, 51, 107],
+  [4, 177, 74, 168],
+  [7, 123, 79, 200],
+  [8.3, 31, 120, 180],
+  [10, 127, 176, 42],
+];
+
+function warna(ph: number) {
+  const p = Math.min(Math.max(ph, 2), 10);
+  const i = Math.max(1, SKALA.findIndex((s) => s[0] >= p));
+  const a = SKALA[i - 1],
+    b = SKALA[i],
+    t = (p - a[0]) / (b[0] - a[0]);
+  return [1, 2, 3].map((c) => Math.round(a[c] + (b[c] - a[c]) * t)).join(",");
+}
+
+function campur(list: number[]) {
+  const d = list.reduce((t, p) => t + 10 ** -p - 10 ** (p - 14), 0) / list.length;
+  return -Math.log10((d + Math.sqrt(d * d + 4e-14)) / 2);
+}
 
 export default function HeroAktor({
-  aktor = "/images/hero-duo-nobg.png",
+  aktor = "/images/aktor.png",
   mulai = "/student/identity",
 }: {
   aktor?: string;
   mulai?: string;
 }) {
-  const [jenis, setJenis] = useState<Jenis>("netral");
-  const [lompat, setLompat] = useState(0);
-  const [zoomFocus, setZoomFocus] = useState<"none" | "left-tube" | "right-flask">("none");
-  const [isPouring, setIsPouring] = useState(false);
+  const [buka, setBuka] = useState<number | null>(null);
+  const [isi, setIsi] = useState<number[]>([]);
+  const [soda, setSoda] = useState(false);
+  const [busa, setBusa] = useState(false);
   const root = useRef<HTMLElement>(null);
-  const L = LARUTAN[jenis];
-
-  const triggerReaction = (targetJenis: Jenis, focus: "none" | "left-tube" | "right-flask" = "none") => {
-    setJenis(targetJenis);
-    setZoomFocus(focus);
-    setIsPouring(true);
-    setTimeout(() => setIsPouring(false), 1600);
-  };
+  const svg = useRef<SVGSVGElement>(null);
+  const iris = useRef<(SVGGElement | null)[]>([]);
+  const badan = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    const huruf = el.querySelectorAll<HTMLElement>("[data-huruf]");
-    let tx = 0,
-      ty = 0,
-      x = 0,
-      y = 0,
-      vx = 0,
-      vy = 0,
-      raf = 0,
-      px = -999;
+    const m = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const pos = MATA.map(() => ({ x: 0, y: 0 }));
+    let raf = 0,
+      rx = 0,
+      ry = 0;
 
     const gerak = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      px = e.clientX;
-      tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-      ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      m.x = e.clientX;
+      m.y = e.clientY;
     };
 
     const frame = () => {
-      vx = (vx + (tx - x) * 0.06) * 0.82;
-      vy = (vy + (ty - y) * 0.06) * 0.82;
-      x += vx;
-      y += vy;
-      el.style.setProperty("--mx", String(x));
-      el.style.setProperty("--my", String(y));
-      huruf.forEach((h) => {
-        const r = h.getBoundingClientRect();
-        const dekat = Math.max(0, 1 - Math.abs(px - r.left - r.width / 2) / 320);
-        h.style.transform = `scaleY(${1 + dekat * 0.28})`;
-      });
+      if (svg.current && badan.current && root.current) {
+        const r = svg.current.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          const vx = ((m.x - r.left) / r.width) * 1254;
+          const vy = ((m.y - r.top) / r.height) * 1058 + 60;
+          MATA.forEach((e, i) => {
+            const dx = vx - e[4],
+              dy = vy - e[5],
+              d = Math.hypot(dx, dy) || 1,
+              k = Math.min(d / 250, 1);
+            pos[i].x += ((dx / d) * 10 * k - pos[i].x) * 0.18;
+            pos[i].y += ((dy / d) * 7 * k - pos[i].y) * 0.18;
+            iris.current[i]?.setAttribute("transform", `translate(${pos[i].x} ${pos[i].y})`);
+          });
+        }
+        rx += (m.x / window.innerWidth - 0.5 - rx) * 0.05;
+        ry += (m.y / window.innerHeight - 0.5 - ry) * 0.05;
+        badan.current.style.transform = `perspective(1200px) rotateY(${rx * 14}deg) rotateX(${-ry * 6}deg) translateX(${rx * 30}px)`;
+        root.current.style.setProperty("--x", String(rx));
+      }
       raf = requestAnimationFrame(frame);
     };
 
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      raf = requestAnimationFrame(frame);
-    }
-    el.addEventListener("pointermove", gerak);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setBuka(null);
+    window.addEventListener("pointermove", gerak);
+    window.addEventListener("keydown", esc);
+    raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
-      el.removeEventListener("pointermove", gerak);
+      window.removeEventListener("pointermove", gerak);
+      window.removeEventListener("keydown", esc);
     };
   }, []);
 
-  const getZoomTransform = () => {
-    if (zoomFocus === "left-tube") return "scale(1.38) translate(16%, -6%) rotate(-2deg)";
-    if (zoomFocus === "right-flask") return "scale(1.38) translate(-16%, -6%) rotate(2deg)";
-    return "scale(1)";
+  const pilih = (i: number) => {
+    setBuka(i);
+    setIsi([TABUNG[i].ph]);
+    setSoda(TABUNG[i].soda);
+    setBusa(false);
   };
+
+  const tetes = (n: Nama) => {
+    if (isi.length >= 6) return;
+    setBusa((n === "Cuka" && soda) || (n === "Soda kue" && isi.includes(3.1)));
+    if (n === "Soda kue") setSoda(true);
+    setIsi([...isi, TETES[n]]);
+  };
+
+  const t = buka === null ? null : TABUNG[buka];
+  const ph = isi.length ? campur(isi) : 7;
+  const cair = t && isi.length === 1 ? t.cair : warna(ph);
+  const titik = (x: number, y: number) => `${(x / 1254) * 100}% ${((y - 60) / 1058) * 100}%`;
 
   return (
     <section
       ref={root}
-      style={{ background: L.bg }}
-      className={`${bulat.className} relative flex min-h-screen flex-col items-center justify-between overflow-hidden text-white transition-all duration-700`}
+      className={`${bulat.className} relative min-h-screen overflow-hidden bg-gradient-to-br from-[#6546f0] via-[#5b3fe0] to-[#3f26b3] text-white`}
     >
       <style>{`
-        @keyframes jatuh{from{translate:0 -110vh}70%{translate:0 24px}to{translate:0 0}}
-        @keyframes masuk{from{translate:0 60px;opacity:0}65%{translate:0 -12px;opacity:1}to{translate:0 0;opacity:1}}
-        @keyframes loncat{20%{scale:1.05 .95}50%{translate:0 -28px;scale:.97 1.04}80%{scale:1.02 .98}}
-        @keyframes layang{50%{translate:0 -16px;rotate:7deg}}
-        @keyframes heroFloat{0%,100%{transform:translateY(0px) rotate(0deg)}50%{transform:translateY(-12px) rotate(0.8deg)}}
-        @keyframes pourDrop{0%{transform:translateY(0) scale(0.7);opacity:0}25%{opacity:1}100%{transform:translateY(75px) scale(1.1);opacity:0}}
-        @keyframes sparkRise{0%{transform:translateY(0) scale(0.6);opacity:0}30%{opacity:1}100%{transform:translateY(-70px) scale(1.2);opacity:0}}
-        @media (prefers-reduced-motion:reduce){section *{animation:none!important}}
+        @keyframes jatuh{from{translate:0 -100vh}70%{translate:0 24px}}
+        @keyframes muncul{from{translate:0 40%;opacity:0}70%{translate:0 -12px}}
+        @keyframes napas{50%{scale:1 1.012}}
+        @keyframes kedip{0%,93%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
+        @keyframes denyut{50%{scale:1.35;opacity:.2}}
+        @keyframes tetes{from{translate:0 0}to{translate:0 190px;opacity:0}}
+        @keyframes naik{from{opacity:1}to{translate:0 -170px;opacity:0}}
+        @keyframes kocok{25%{rotate:-7deg}55%{rotate:6deg}80%{rotate:-3deg}}
+        @media (prefers-reduced-motion:reduce){section *{animation:none!important;transition:none!important}}
       `}</style>
 
-      {/* Dekorasi Grid Halus & Cahaya Bokeh */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-15"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle, rgba(255,255,255,0.65) 1.5px, transparent 1.5px)",
-          backgroundSize: "34px 34px",
-        }}
-      />
-      <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-white/15 blur-3xl animate-claude-float" />
-      <div className="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-amber-300/20 blur-3xl animate-claude-float-delayed" />
-
       {/* Top Floating Navbar */}
-      <header className="relative z-40 w-full max-w-7xl px-6 py-4 flex items-center justify-between">
+      <header className="relative z-40 w-full max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
         <Link
           href="/"
-          className="flex items-center gap-2.5 bg-white/95 px-4 py-1.5 rounded-full shadow-lg"
+          className="flex items-center gap-2 bg-white/95 px-4 py-1.5 rounded-full shadow-lg"
         >
           <img src="/images/virexa-logo.png" alt="VIREXA" className="h-8 w-auto object-contain" />
         </Link>
 
         <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-white/90">
-          <a href="#tentang" className="hover:text-white transition-colors">
-            Tentang VIREXA
-          </a>
-          <a href="#alur" className="hover:text-white transition-colors">
-            Alur Belajar
-          </a>
-          <a href="#gestur" className="hover:text-white transition-colors">
-            5 Gestur
-          </a>
-          <a href="#organ" className="hover:text-white transition-colors">
-            Organ 3D
-          </a>
+          <a href="#tentang" className="hover:text-white transition-colors">Tentang VIREXA</a>
+          <a href="#alur" className="hover:text-white transition-colors">Alur Belajar</a>
+          <a href="#gestur" className="hover:text-white transition-colors">5 Gestur</a>
+          <a href="#organ" className="hover:text-white transition-colors">Organ 3D</a>
         </nav>
 
         <div className="flex items-center gap-2.5">
@@ -172,255 +171,271 @@ export default function HeroAktor({
           </Link>
           <Link
             href={mulai}
-            className="hidden sm:inline-block px-5 py-2 rounded-full bg-white text-sm font-bold shadow-lg transition-transform hover:scale-105"
-            style={{ color: TINTA }}
+            className="hidden sm:inline-block px-5 py-2 rounded-full bg-[#ffd23f] text-[#2a1a4a] text-sm font-bold shadow-lg transition-transform hover:scale-105"
           >
             Masuk Siswa
           </Link>
         </div>
       </header>
 
-      {/* Tipografi Raksasa Kinetik VIREXA */}
+      {/* Tipografi Raksasa VIREXA */}
       <h1
         aria-label="Virexa"
-        className={`${raksasa.className} pointer-events-none select-none absolute inset-x-0 top-[8vh] flex justify-center text-[29vw] leading-none`}
-        style={ikut(-14)}
+        className={`${raksasa.className} pointer-events-none select-none absolute inset-x-0 top-[7vh] flex justify-center text-[30vw] leading-none`}
+        style={{ translate: "calc(var(--x,0) * -50px)" }}
       >
         {[..."VIREXA"].map((h, i) => (
           <span
             key={i}
             aria-hidden
-            style={{ animation: `jatuh .8s ${i * 0.07}s both cubic-bezier(.3,.7,.4,1)` }}
+            className="bg-gradient-to-b from-white to-white/5 bg-clip-text text-transparent"
+            style={{ animation: `jatuh .8s ${i * 0.07}s both` }}
           >
-            <span
-              data-huruf
-              className="inline-block origin-bottom bg-gradient-to-b from-white/95 to-white/10 bg-clip-text text-transparent"
-            >
-              {h}
-            </span>
+            {h}
           </span>
         ))}
       </h1>
 
-      {/* Bola Molekul 3D Melayang Mengikuti Parallax Mouse */}
-      {(
-        [
-          ["H₂O", "left-[6%] top-[18%]", 44],
-          ["H⁺", "right-[9%] top-[15%]", -36],
-          ["OH⁻", "right-[14%] top-[52%]", 54],
-          ["pH", "left-[12%] top-[52%]", -48],
-        ] as const
-      ).map(([t, pos, d], i) => (
-        <div key={t} className={`pointer-events-none absolute z-20 hidden sm:block ${pos}`} style={ikut(d)}>
-          <span
-            className="grid h-16 w-16 place-items-center rounded-full text-xl font-bold shadow-2xl border-2 border-white/50"
-            style={{
-              background: "radial-gradient(circle at 30% 25%,#fff,#ffd23f 45%,#e08a00)",
-              color: TINTA,
-              animation: `layang ${3 + i * 0.5}s ease-in-out infinite`,
-            }}
-          >
-            {t}
-          </span>
-        </div>
-      ))}
-
-      {/* KARAKTER DUO TANPA BACKGROUND PUTIH — MELAYANG + INTERAKTIF ZOOM/TUANG TABUNG REAKSI */}
+      {/* AKTOR DUO BENAR-BENAR MENEMPEL DI BAWAH-KANAN + MATA MENGIKUTI KURSOR + 3 TABUNG KLIK */}
       <div
-        key={lompat}
-        className="relative z-20 mt-2 flex items-center justify-center"
-        style={{ animation: lompat ? "loncat .7s" : "masuk .9s .25s both" }}
+        className="absolute bottom-0 right-0 w-full lg:right-[2%] lg:w-[min(64vw,100vh)] z-20"
+        style={{ animation: "muncul 1s .35s both" }}
       >
         <div
-          className="relative flex items-center justify-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={ikut(18)}
+          className="transition-transform duration-500"
+          style={{
+            transform: t ? "scale(2)" : "none",
+            transformOrigin: t ? titik(t.x, t.y) : "50% 100%",
+          }}
         >
-          {/* Glow lembut di belakang duo karakter */}
-          <div className="absolute inset-8 rounded-full bg-white/20 blur-3xl pointer-events-none" />
-
-          <div
-            className="relative w-[330px] sm:w-[470px] lg:w-[560px] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{
-              transform: getZoomTransform(),
-            }}
-          >
-            <img
-              src={aktor}
-              alt="Duo Saintis Muda VIREXA memegang tabung reaksi dan labu percobaan"
-              onClick={() => {
-                if (zoomFocus !== "none") {
-                  setZoomFocus("none");
-                } else {
-                  setLompat((n) => n + 1);
-                }
-              }}
-              className="w-full h-auto object-contain cursor-pointer drop-shadow-[0_24px_38px_rgba(15,23,42,0.38)]"
-              style={{
-                animation: zoomFocus === "none" ? "heroFloat 5.2s ease-in-out infinite" : "none",
-              }}
-            />
-
-            {/* HOTSPOT INTERAKTIF 1: TABUNG REAKSI BIRU (KIRI) -> ZOOM & TUANG BASA */}
-            <button
-              type="button"
-              onClick={() =>
-                triggerReaction("basa", zoomFocus === "left-tube" ? "none" : "left-tube")
-              }
-              style={{ left: "10%", top: "48%" }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 group z-30 flex items-center gap-1.5"
-              title="Klik untuk Zoom & Tuang Tabung Reaksi Biru (Basa)"
-            >
-              <span className="relative flex h-8 w-8 items-center justify-center">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-75" />
-                <span className="relative inline-flex rounded-full h-6 w-6 bg-cyan-400 border-2 border-white shadow-lg items-center justify-center text-slate-900">
-                  <ZoomIn className="w-3.5 h-3.5" />
-                </span>
-              </span>
-              <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-white/95 text-slate-900 text-[11px] font-extrabold shadow-lg group-hover:scale-105 transition-transform whitespace-nowrap">
-                🧪 Tuang Basa
-              </span>
-            </button>
-
-            {/* HOTSPOT INTERAKTIF 2: LABU HIJAU (KANAN) -> ZOOM & TUANG ASAM */}
-            <button
-              type="button"
-              onClick={() =>
-                triggerReaction("asam", zoomFocus === "right-flask" ? "none" : "right-flask")
-              }
-              style={{ right: "6%", top: "58%" }}
-              className="absolute translate-x-1/4 -translate-y-1/2 group z-30 flex items-center gap-1.5"
-              title="Klik untuk Zoom & Tuang Labu Hijau (Asam)"
-            >
-              <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-white/95 text-slate-900 text-[11px] font-extrabold shadow-lg group-hover:scale-105 transition-transform whitespace-nowrap">
-                🧪 Tuang Asam
-              </span>
-              <span className="relative flex h-8 w-8 items-center justify-center">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75" />
-                <span className="relative inline-flex rounded-full h-6 w-6 bg-amber-400 border-2 border-white shadow-lg items-center justify-center text-slate-900">
-                  <ZoomIn className="w-3.5 h-3.5" />
-                </span>
-              </span>
-            </button>
-
-            {/* ANIMASI TETESAN CAIRAN & GELEMBUNG SAAT MENUANG */}
-            {isPouring && (
-              <div className="pointer-events-none absolute inset-0 z-30">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <span
-                    key={i}
-                    className="absolute w-3.5 h-3.5 rounded-full border border-white/80 shadow-md"
-                    style={{
-                      backgroundColor: L.cair,
-                      left: zoomFocus === "right-flask" ? `${82 + i * 2}%` : `${12 + i * 2}%`,
-                      top: zoomFocus === "right-flask" ? "50%" : "44%",
-                      animation: `pourDrop ${0.8 + i * 0.14}s ${i * 0.08}s ease-in infinite`,
-                    }}
-                  />
+          <div ref={badan} className="relative">
+            <div style={{ animation: "napas 3.5s ease-in-out infinite", transformOrigin: "bottom" }}>
+              <svg
+                ref={svg}
+                viewBox="0 60 1254 1058"
+                className="block w-full drop-shadow-[0_24px_32px_rgba(15,23,42,0.35)]"
+                role="img"
+                aria-label="Dua siswa sedang praktikum"
+              >
+                <defs>
+                  <radialGradient id="iris">
+                    <stop offset=".35" stopColor="#140a08" />
+                    <stop offset=".75" stopColor="#4a2a1d" />
+                    <stop offset="1" stopColor="#1c0e0a" />
+                  </radialGradient>
+                  {MATA.map((e, i) => (
+                    <clipPath key={i} id={`mata${i}`}>
+                      <ellipse cx={e[0]} cy={e[1]} rx={e[2]} ry={e[3]} />
+                    </clipPath>
+                  ))}
+                </defs>
+                <image href={aktor} width="1254" height="1254" />
+                {MATA.map(([cx, cy, rx, ry, ix, iy, a, b], i) => (
+                  <g key={i} clipPath={`url(#mata${i})`}>
+                    <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="#f6efec" />
+                    <g
+                      ref={(n) => {
+                        iris.current[i] = n;
+                      }}
+                    >
+                      <ellipse cx={ix} cy={iy} rx={a} ry={b} fill="url(#iris)" />
+                      <circle cx={ix - 5} cy={iy - 13} r="7" fill="#fff" />
+                      <circle cx={ix + 7} cy={iy + 12} r="3" fill="#fff" opacity=".7" />
+                    </g>
+                    <rect
+                      x={cx - rx}
+                      y={cy - ry}
+                      width={rx * 2}
+                      height={ry * 2}
+                      fill="#f2bc97"
+                      style={{
+                        animation: "kedip 4.5s infinite",
+                        transformOrigin: `${cx}px ${cy - ry}px`,
+                        transform: "scaleY(0)",
+                      }}
+                    />
+                  </g>
                 ))}
-                {[0, 1, 2].map((i) => (
-                  <span
-                    key={`b-${i}`}
-                    className="absolute w-4 h-4 rounded-full bg-white/75"
-                    style={{
-                      left: zoomFocus === "right-flask" ? `${80 + i * 5}%` : `${11 + i * 5}%`,
-                      top: "62%",
-                      animation: `sparkRise ${1.0 + i * 0.2}s ${i * 0.15}s ease-out infinite`,
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+              </svg>
+            </div>
 
-          {/* Tombol Reset Zoom saat sedang di-zoom ke tabung */}
-          {zoomFocus !== "none" && (
-            <button
-              type="button"
-              onClick={() => setZoomFocus("none")}
-              className="absolute -bottom-3 z-40 px-4 py-1.5 rounded-full bg-slate-950/85 hover:bg-slate-900 text-white text-xs font-bold border border-white/30 shadow-xl flex items-center gap-1.5"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Zoom Karakter</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Balon Ucapan Reaktif */}
-      <p
-        key={jenis}
-        className="relative z-30 lg:absolute lg:right-[10%] lg:top-[22%] rounded-full lg:rounded-bl-none bg-white px-5 py-2.5 text-sm sm:text-base font-bold shadow-2xl mx-4"
-        style={{ color: TINTA, animation: "masuk .45s" }}
-      >
-        {L.ucap}
-      </p>
-
-      {/* Bar Bawah Hero: CTA Kiri + Pilihan Larutan Kanan */}
-      <div className="relative z-30 w-full max-w-7xl px-6 pb-8 pt-2 flex flex-col lg:flex-row items-center lg:items-end justify-between gap-6">
-        <div className="max-w-sm text-center lg:text-left">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-xs font-bold mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>Media Pembelajaran IPA SMP • MediaPipe 3D</span>
-          </span>
-          <p className="text-2xl sm:text-3xl font-bold leading-tight">
-            Ungkap rahasia dunia asam &amp; basa
-          </p>
-          <p className="mt-1.5 text-sm text-white/90">
-            Klik tabung reaksi karakter di atas untuk zoom &amp; tuang, atau langsung mulai praktikum pakai gerakan tanganmu!
-          </p>
-          <div className="mt-4 flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
-            <Link
-              href={mulai}
-              className="inline-block rounded-full bg-white px-7 py-3.5 text-base font-bold shadow-xl transition-transform hover:scale-105 active:scale-95"
-              style={{ color: TINTA }}
-            >
-              Mulai Eksperimen 🚀
-            </Link>
-            <a
-              href="#tentang"
-              className="inline-flex items-center gap-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 px-5 py-3.5 text-sm font-bold transition-all"
-            >
-              <span>Pelajari Fitur</span>
-              <ChevronDown className="w-4 h-4" />
-            </a>
-          </div>
-        </div>
-
-        {/* Pilihan Larutan Kanan */}
-        <div className="rounded-3xl bg-white/20 p-4 backdrop-blur-md border border-white/30 shadow-2xl">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-white/90">
-            Coba Tuang Larutan:
-          </p>
-          <div className="flex gap-2">
-            {(Object.keys(LARUTAN) as Jenis[]).map((k) => (
+            {/* 3 Hotspot Tabung / Labu Interaktif */}
+            {TABUNG.map((tb, i) => (
               <button
-                key={k}
+                key={tb.nama}
                 type="button"
-                onClick={() =>
-                  triggerReaction(
-                    k,
-                    k === "asam" ? "right-flask" : k === "basa" ? "left-tube" : "none"
-                  )
-                }
-                aria-pressed={jenis === k}
-                className={`w-24 rounded-2xl py-2.5 px-1 text-xs font-bold transition-all ${
-                  jenis === k
-                    ? "-translate-y-2 bg-white shadow-xl"
-                    : "bg-white/15 hover:bg-white/25"
-                }`}
-                style={jenis === k ? { color: TINTA } : undefined}
+                onClick={() => pilih(i)}
+                aria-label={`Buka ${tb.nama}`}
+                className="group absolute -translate-x-1/2 -translate-y-1/2 rounded-full cursor-pointer"
+                style={{
+                  left: `${(tb.x / 1254) * 100}%`,
+                  top: `${((tb.y - 60) / 1058) * 100}%`,
+                  width: `${(tb.w / 1254) * 100}%`,
+                  height: `${(tb.h / 1058) * 100}%`,
+                }}
               >
                 <span
-                  className="mx-auto mb-1 block h-7 w-7 rounded-full rounded-tl-none rotate-45 border-2 border-white shadow-sm"
-                  style={{ background: LARUTAN[k].cair }}
+                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-[#ffd23f] shadow-lg"
+                  style={{ animation: "denyut 1.4s infinite" }}
                 />
-                <div>{LARUTAN[k].nama}</div>
-                <div className="text-[10px] opacity-75">{LARUTAN[k].ph}</div>
+                <span className="absolute inset-0 rounded-full border-4 border-[#ffd23f] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" />
               </button>
             ))}
           </div>
         </div>
       </div>
+
+      {/* CTA Kiri Bawah */}
+      <div className="relative z-30 max-w-md p-6 lg:absolute lg:bottom-10 lg:left-10">
+        <span className="inline-block px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-bold mb-3">
+          ✨ Media Pembelajaran IPA SMP • MediaPipe 3D
+        </span>
+        <p className="text-4xl sm:text-5xl font-bold leading-tight">
+          Ungkap rahasia dunia molekuler
+        </p>
+        <p className="mt-2.5 text-base sm:text-lg text-white/90">
+          Tekan tabung atau labu yang mereka pegang untuk melihat reaksi asam-basa, lalu mulai praktikum pakai gerakan tanganmu!
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link
+            href={mulai}
+            className="inline-block rounded-full bg-[#ffd23f] px-8 py-4 text-lg font-bold text-[#2a1a4a] shadow-xl transition-transform hover:scale-105 active:scale-95"
+          >
+            Mulai Eksperimen 🚀
+          </Link>
+          <a
+            href="#tentang"
+            className="inline-block rounded-full bg-white/15 hover:bg-white/25 border border-white/30 px-6 py-4 text-sm font-bold transition-colors"
+          >
+            Kenali VIREXA ↓
+          </a>
+        </div>
+      </div>
+
+      {/* MODAL EKSPERIMEN MINI TABUNG REAKSI (INDIKATOR KOL UNGU + BUSA CO2) */}
+      {t && (
+        <div
+          role="dialog"
+          aria-label={t.nama}
+          className="fixed inset-0 z-50 grid place-items-center bg-[#1b0f4a]/80 p-4 backdrop-blur-sm"
+          style={{ animation: "muncul .4s both" }}
+        >
+          <div className="w-full max-w-md rounded-[2rem] bg-white p-5 text-center text-[#2a1a4a] shadow-2xl">
+            <div className="flex items-center justify-between">
+              <b className="text-xl">{t.nama}</b>
+              <button
+                type="button"
+                onClick={() => setBuka(null)}
+                className="rounded-full bg-slate-100 hover:bg-slate-200 px-4 py-2 text-sm font-semibold"
+              >
+                Tutup
+              </button>
+            </div>
+            <svg viewBox="0 0 300 360" className="mx-auto h-[40vh]" aria-hidden>
+              <g
+                key={isi.length}
+                style={{ animation: "kocok .7s .45s", transformOrigin: "150px 330px" }}
+              >
+                <path
+                  d="M125 90h50v70l80 140q12 36-28 40H73q-40-4-28-40l80-140z"
+                  fill="#eef2ff"
+                />
+                <path
+                  d="M87 230h126l42 70q12 36-28 40H73q-40-4-28-40z"
+                  style={{ fill: `rgb(${cair})`, transition: "fill 1s .4s" }}
+                />
+                {Array.from({ length: busa ? 36 : 7 }, (_, i) => (
+                  <circle
+                    key={i}
+                    cx={90 + ((i * 47) % 120)}
+                    cy={325 - (i % 4) * 14}
+                    r={4 + (i % 5) * (busa ? 3 : 1)}
+                    fill="#fff"
+                    opacity=".85"
+                    style={{
+                      animation: `naik ${0.8 + (i % 6) * 0.2}s ${0.5 + (i % 9) * 0.12}s ${busa ? 4 : "infinite"} both`,
+                    }}
+                  />
+                ))}
+                {busa &&
+                  Array.from({ length: 16 }, (_, i) => (
+                    <circle
+                      key={i}
+                      cx={125 + ((i * 29) % 52)}
+                      cy={110 - (i % 3) * 8}
+                      r={10 + (i % 4) * 4}
+                      fill="#fff"
+                      stroke={`rgb(${cair})`}
+                      style={{ animation: `naik 1.6s ${0.7 + i * 0.1}s both` }}
+                    />
+                  ))}
+                <path
+                  d="M125 90h50v70l80 140q12 36-28 40H73q-40-4-28-40l80-140zM115 90h70"
+                  fill="none"
+                  stroke="#2a1a4a"
+                  strokeWidth="7"
+                  strokeLinejoin="round"
+                />
+                {[95, 150, 200].map((x, i) => (
+                  <text
+                    key={x}
+                    x={x}
+                    y={300 - i * 12}
+                    fontSize="22"
+                    fontWeight="700"
+                    fill="#fff"
+                    style={{ animation: `naik 2.2s ${i * 0.5}s infinite both` }}
+                  >
+                    {busa ? "CO₂" : ph < 6.8 ? "H⁺" : ph > 7.2 ? "OH⁻" : "H₂O"}
+                  </text>
+                ))}
+              </g>
+              {isi.length > 1 && (
+                <circle
+                  key={`t${isi.length}`}
+                  cx="150"
+                  cy="40"
+                  r="11"
+                  fill="#7cc7ff"
+                  style={{ animation: "tetes .5s ease-in forwards" }}
+                />
+              )}
+            </svg>
+            <p className="text-3xl font-bold tabular-nums">pH {ph.toFixed(1)}</p>
+            <p aria-live="polite" className="min-h-12 text-sm">
+              {busa
+                ? "Berbusa! Cuka dan soda kue bereaksi menghasilkan gas CO₂."
+                : isi.length === 1
+                ? `Isinya ${t.isi}. Coba teteskan sesuatu.`
+                : ph < 6.95
+                ? "Sekarang larutannya asam."
+                : ph > 7.05
+                ? "Larutannya masih basa."
+                : "Larutannya netral."}
+            </p>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {(Object.keys(TETES) as Nama[]).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => tetes(n)}
+                  disabled={isi.length >= 6}
+                  className="rounded-2xl bg-[#5b3fe0] hover:bg-indigo-700 py-3 font-semibold text-white active:scale-95 disabled:opacity-40"
+                >
+                  + {n}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => pilih(buka!)}
+              className="mt-3 text-sm font-semibold underline"
+            >
+              Ulangi
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
