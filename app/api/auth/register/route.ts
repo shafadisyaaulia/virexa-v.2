@@ -4,19 +4,31 @@ import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 
+// Hanya Guru IPA yang dapat mendaftar akun email. Super Admin tidak dapat mendaftar publik.
 const registerSchema = z.object({
-  name: z.string().min(3, "Nama minimal 3 karakter"),
-  email: z.string().email("Email tidak valid"),
+  name: z.string().min(3, "Nama lengkap minimal 3 karakter"),
+  email: z.string().email("Format email tidak valid"),
   password: z.string().min(6, "Password minimal 6 karakter"),
-  role: z.enum(["student", "teacher"]).default("student"),
+  role: z.literal("teacher").default("teacher"),
   school: z.string().optional(),
-  grade: z.string().optional(),
 });
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const parsed = registerSchema.safeParse(body);
+
+    // Blokir ketat segala upaya pendaftaran Super Admin
+    if (body?.role === "admin") {
+      return NextResponse.json(
+        { error: "Pendaftaran akun Super Admin tidak diizinkan." },
+        { status: 403 }
+      );
+    }
+
+    const parsed = registerSchema.safeParse({
+      ...body,
+      role: "teacher",
+    });
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -25,44 +37,42 @@ export async function POST(req: Request) {
       );
     }
 
-    const { name, email, password, role, school, grade } = parsed.data;
+    const { name, email, password, school } = parsed.data;
 
     await connectDB();
 
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) {
       return NextResponse.json(
-        { error: "Email sudah terdaftar" },
+        { error: "Email sudah terdaftar. Silakan gunakan email lain atau langsung login." },
         { status: 409 }
       );
     }
 
     const hashed = await bcrypt.hash(password, 10);
 
-    // Guru dan Siswa langsung aktif agar dapat segera login untuk penelitian
-    const status = "active";
-
+    // Akun Guru baru berstatus pending hingga disetujui oleh Super Admin
     const user = await User.create({
-      name,
-      email: email.toLowerCase(),
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
       password: hashed,
-      role,
-      status,
-      school,
-      grade,
+      role: "teacher",
+      status: "pending",
+      school: school?.trim() || "SMP Negeri 8 Banda Aceh",
     });
 
     return NextResponse.json(
       {
-        message: "Akun berhasil dibuat. Silakan login dengan email dan password Anda.",
+        message:
+          "Pendaftaran Guru IPA berhasil! Akun Anda menunggu persetujuan Super Admin sebelum dapat digunakan login.",
         userId: user._id,
       },
       { status: 201 }
     );
   } catch (err) {
-    console.error(err);
+    console.error("Register error:", err);
     return NextResponse.json(
-      { error: "Terjadi kesalahan server" },
+      { error: "Terjadi kesalahan server saat mendaftarkan akun guru." },
       { status: 500 }
     );
   }

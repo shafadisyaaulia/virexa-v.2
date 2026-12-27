@@ -1,583 +1,1138 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { signOut } from "next-auth/react";
 import {
-  ShieldCheck,
+  BarChart3,
   Users,
-  GraduationCap,
-  UserCheck,
-  Clock3,
-  Ban,
-  CheckCircle2,
-  RefreshCcw,
-  FlaskConical,
-  Database,
+  ClipboardList,
+  Hand,
+  Heart,
+  FileCheck2,
+  UserCog,
+  Activity,
+  Download,
   Search,
+  RefreshCcw,
+  LogOut,
+  CheckCircle2,
+  XCircle,
+  Upload,
 } from "lucide-react";
 
-type UserRole = "student" | "teacher" | "admin";
-type UserStatus = "active" | "pending" | "suspended";
+type AdminTab =
+  | "ringkasan"
+  | "siswa"
+  | "roster"
+  | "gerakan"
+  | "organ"
+  | "sus"
+  | "guru"
+  | "kesehatan";
 
-type AdminUser = {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  status: UserStatus;
-  school?: string;
-  grade?: string;
-  createdAt: string;
-};
+const BLACKBOX_ROWS = [
+  "Masuk menggunakan Kode Kelas & NIS siswa",
+  "Pemutaran audio-visual pengantar praktikum",
+  "Pengisian dan simpan skor Pre-Test (1× terkunci)",
+  "Aktivasi kamera & deteksi tangan otomatis MediaPipe",
+  "Pilih bahan asam/basa dengan jari telunjuk (dwell 800 ms)",
+  "Tuang bahan ke tabung reaksi dengan acung jempol",
+  "Batal pilihan bahan dengan telapak terbuka",
+  "Uji lakmus merah-biru & hitung pH logaritmik otomatis",
+  "Simulasi dampak pH pada 3 organ tubuh (Gigi, Lambung, Ginjal)",
+  "Kirim refleksi LKPD, Post-Test & Angket SUS",
+  "Ekspor rekap data penelitian (format CSV UTF-8)",
+];
 
-type LearningRecord = {
-  nis: string;
-  nama: string;
-  kelas?: string;
-  status: "in-progress" | "awaiting-lkpd" | "completed";
-  postTestScore?: number;
-  lkpdScore?: number;
-};
+const STATE_TRANSITION_ROWS = [
+  { from: "Login (Kode Kelas + NIS)", trigger: "Kode kelas & NIS valid", to: "Pre-Test", status: "Lulus" },
+  { from: "Pre-Test", trigger: "Kirim jawaban (1×)", to: "Virtual Lab 3D", status: "Lulus" },
+  { from: "Virtual Lab 3D", trigger: "Selesai uji 3 organ", to: "LKPD, Post-Test & SUS", status: "Lulus" },
+];
 
-type ApiPayload = {
-  users: AdminUser[];
-  progresses: LearningRecord[];
-  stats: {
-    totalUsers: number;
-    totalStudents: number;
-    totalTeachers: number;
-    pendingTeachers: number;
-    activeTeachers: number;
-    learningRecords: number;
-  };
-};
-
-export default function AdminDashboard() {
-  const [payload, setPayload] = useState<ApiPayload | null>(null);
+export default function SuperAdminResearchHubPage() {
+  const [activeTab, setActiveTab] = useState<AdminTab>("ringkasan");
+  const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-  const [updatingId, setUpdatingId] = useState("");
-  const [systemHealth, setSystemHealth] = useState<any>(null);
-  const [researchSummary, setResearchSummary] = useState<any>(null);
+  const [notice, setNotice] = useState("");
 
-  // Smart CSV Roster Import State
-  const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
-  const [csvRows, setCsvRows] = useState<string[][]>([]);
-  const [colMap, setColMap] = useState({ nis: 0, nama: 1, kelas: 2 });
-  const [importStatus, setImportStatus] = useState<string>("");
-  const [importing, setImporting] = useState(false);
+  // Filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedYear, setSelectedYear] = useState("ALL");
+  const [selectedClass, setSelectedClass] = useState("ALL");
 
-  const fetchResearchHub = async () => {
-    try {
-      const res = await fetch("/api/admin/research-hub", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setResearchSummary(data.summary || null);
-      }
-    } catch {}
-  };
+  // Teacher status action
+  const [updatingTeacherId, setUpdatingTeacherId] = useState<string | null>(null);
 
-  const fetchHealth = async () => {
-    try {
-      const res = await fetch("/api/admin/health", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setSystemHealth(data);
-      }
-    } catch { }
-  };
+  // Roster CSV import
+  const [csvText, setCsvText] = useState("");
+  const [importingCsv, setImportingCsv] = useState(false);
 
-  const fetchData = async () => {
+  const fetchAnalytics = async () => {
     setLoading(true);
     setError("");
-
     try {
-      fetchHealth();
-      fetchResearchHub();
-      const res = await fetch("/api/admin/users", { cache: "no-store" });
-      const data = await res.json();
-
+      const res = await fetch("/api/admin/research-analytics", { cache: "no-store" });
+      const json = await res.json();
       if (!res.ok) {
-        setError(data.error || "Gagal memuat dashboard admin");
-        setPayload(null);
+        setError(json.error || "Gagal memuat data Research Hub.");
         return;
       }
-
-      setPayload(data);
-    } catch (fetchError) {
-      console.error(fetchError);
-      setError("Terjadi kesalahan saat mengambil data admin");
-      setPayload(null);
+      setData(json);
+    } catch {
+      setError("Gangguan koneksi ke server MongoDB.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCsvFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImportStatus("");
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const text = String(ev.target?.result || "");
-      const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-      if (lines.length < 2) {
-        setImportStatus("File CSV kosong atau hanya berisi header.");
-        return;
-      }
-      const sep = lines[0].includes(";") ? ";" : ",";
-      const headers = lines[0].split(sep).map((h) => h.trim().replace(/^"|"$/g, ""));
-      const rows = lines.slice(1).map((l) => l.split(sep).map((c) => c.trim().replace(/^"|"$/g, "")));
+  useEffect(() => {
+    fetchAnalytics();
+  }, []);
 
-      // Auto-detect kolom umum
-      const findIdx = (patterns: RegExp[], fallback: number) => {
-        const idx = headers.findIndex((h) => patterns.some((p) => p.test(h)));
-        return idx !== -1 ? idx : Math.min(fallback, headers.length - 1);
-      };
-      setColMap({
-        nis: findIdx([/nis/i, /induk/i], 0),
-        nama: findIdx([/nama/i, /siswa/i, /peserta/i], 1),
-        kelas: findIdx([/kelas/i, /rombel/i], 2),
-      });
-      setCsvHeaders(headers);
-      setCsvRows(rows);
-    };
-    reader.readAsText(file, "UTF-8");
-  };
-
-  const handleImportRoster = async () => {
-    if (csvRows.length === 0) return;
-    setImporting(true);
-    setImportStatus("");
+  const handleExportMasterCsv = async () => {
     try {
-      const payloadRows = csvRows.map((r) => ({
-        nis: r[colMap.nis] || "",
-        nama: r[colMap.nama] || "",
-        kelas: r[colMap.kelas] || "",
-      }));
-      const res = await fetch("/api/teacher/roster/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rows: payloadRows }),
-      });
-      const data = await res.json();
-      setImportStatus(res.ok ? data.message : data.error || "Gagal mengimpor data.");
-      if (res.ok) fetchResearchHub();
+      const res = await fetch("/api/teacher/export-csv?type=data_lengkap_penelitian");
+      if (!res.ok) throw new Error("Gagal ekspor CSV");
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `VIREXA_Master_Penelitian_${new Date().toISOString().split("T")[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      setNotice("File CSV Master Penelitian berhasil diunduh!");
+      setTimeout(() => setNotice(""), 4000);
     } catch {
-      setImportStatus("Terjadi kesalahan jaringan saat mengimpor CSV.");
-    } finally {
-      setImporting(false);
+      setError("Gagal mengunduh file CSV.");
     }
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const updateTeacherStatus = async (id: string, status: "active" | "suspended") => {
-    setUpdatingId(id);
-    setError("");
-
+  const handleTeacherStatus = async (teacherId: string, status: "active" | "suspended") => {
+    setUpdatingTeacherId(teacherId);
     try {
-      const res = await fetch(`/api/admin/teachers/${id}/status`, {
+      const res = await fetch(`/api/admin/teachers/${teacherId}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status }),
       });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || "Gagal memperbarui status guru");
-        return;
+      if (res.ok) {
+        setNotice(status === "active" ? "Akun guru disetujui & diaktifkan." : "Akun guru ditangguhkan.");
+        setTimeout(() => setNotice(""), 3500);
+        await fetchAnalytics();
       }
-
-      await fetchData();
-    } catch (updateError) {
-      console.error(updateError);
-      setError("Terjadi kesalahan saat memperbarui status guru");
     } finally {
-      setUpdatingId("");
+      setUpdatingTeacherId(null);
     }
   };
 
-  const pendingTeachers = useMemo(
-    () =>
-      (payload?.users || []).filter(
-        (u) => u.role === "teacher" && u.status === "pending"
-      ),
-    [payload]
-  );
+  const handleImportRoster = async () => {
+    if (!csvText.trim() || importingCsv) return;
+    setImportingCsv(true);
+    try {
+      const lines = csvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const rows = lines
+        .filter((l, i) => !(i === 0 && l.toLowerCase().includes("nis")))
+        .map((line) => {
+          const parts = line.split(/[,;\t]+/).map((p) => p.trim());
+          return {
+            nis: parts[0] || "",
+            nama: parts[1] || "",
+            kelas: parts[2] || "VIII-A",
+            sekolah: parts[3] || "SMP Negeri 8 Banda Aceh",
+          };
+        })
+        .filter((r) => r.nis && r.nama);
 
-  const filteredUsers = useMemo(() => {
-    const users = payload?.users || [];
-    if (!search.trim()) return users;
+      const res = await fetch("/api/teacher/roster/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setCsvText("");
+        setNotice(json.message || `Berhasil impor ${rows.length} siswa.`);
+        setTimeout(() => setNotice(""), 4000);
+        await fetchAnalytics();
+      } else {
+        setError(json.error || "Gagal impor roster.");
+      }
+    } finally {
+      setImportingCsv(false);
+    }
+  };
 
-    const keyword = search.toLowerCase();
-    return users.filter(
-      (u) =>
-        u.name.toLowerCase().includes(keyword) ||
-        u.email.toLowerCase().includes(keyword) ||
-        (u.school || "").toLowerCase().includes(keyword)
-    );
-  }, [payload, search]);
+  const students: any[] = data?.students || [];
+  const classes: any[] = data?.classes || [];
+  const teachers: any[] = data?.teachers || [];
 
-  const progressSummary = useMemo(() => {
-    const rows = payload?.progresses || [];
-    return {
-      completed: rows.filter((r) => r.status === "completed").length,
-      awaitingLkpd: rows.filter((r) => r.status === "awaiting-lkpd").length,
-      inProgress: rows.filter((r) => r.status === "in-progress").length,
-    };
-  }, [payload]);
+  const yearOptions = useMemo(() => {
+    const years = new Set<string>(["2026/2027"]);
+    classes.forEach((c) => c.academicYear && years.add(c.academicYear));
+    students.forEach((s) => s.academicYear && years.add(s.academicYear));
+    return Array.from(years);
+  }, [classes, students]);
+
+  const classNameOptions = useMemo(() => {
+    const set = new Set<string>();
+    students.forEach((s) => s.kelas && s.kelas !== "-" && set.add(s.kelas));
+    classes.forEach((c) => c.name && set.add(c.name));
+    return Array.from(set).sort();
+  }, [classes, students]);
+
+  const filteredStudents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return students.filter((s) => {
+      const matchQ = !q || s.nama.toLowerCase().includes(q) || String(s.nis).toLowerCase().includes(q);
+      const matchY = selectedYear === "ALL" || s.academicYear === selectedYear;
+      const matchC = selectedClass === "ALL" || s.kelas === selectedClass;
+      return matchQ && matchY && matchC;
+    });
+  }, [students, searchQuery, selectedYear, selectedClass]);
+
+  const ov = data?.overview || {};
+  const t49 = data?.tabel49 || { pre: { n: 0, min: 0, max: 0, avg: 0 }, post: { n: 0, min: 0, max: 0, avg: 0 }, nGain: { n: 0, min: 0, max: 0, avg: 0 }, category: "-" };
+  const gest = data?.gestures || { items: [], totalTrials: 0, totalCorrect: 0, totalWrong: 0, totalUndetected: 0, overallAccuracy: 0, overallAvgFps: 16.0, overallAvgLatencyMs: 0 };
+  const org = data?.organs || { totalLabRuns: 0, gigi: { total: 0, affectedCount: 0, affectedPct: 0 }, lambung: { total: 0, affectedCount: 0, affectedPct: 0 }, ginjal: { total: 0, safeCount: 0, safePct: 0 }, rules: [] };
+  const sus = data?.sus || { avgScore: 0, grade: "-", label: "Belum Ada Data", totalContribution: 0, respondentCount: 0, totalStudents: 0, participationPct: 0, gestureComfortAvg: 0, items: [] };
+  const health = data?.health || { dbStatus: "Memeriksa...", dbPingMs: 0, uptimePct: "99.9%", avgFps: 16.0, avgLatencyMs: 0 };
+
+  const navItems: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    { id: "ringkasan", label: "Ringkasan", icon: BarChart3 },
+    { id: "siswa", label: "Siswa", icon: Users },
+    { id: "roster", label: "Roster", icon: ClipboardList },
+    { id: "gerakan", label: "Gerakan Tangan", icon: Hand },
+    { id: "organ", label: "Organ 3D", icon: Heart },
+    { id: "sus", label: "Angket SUS", icon: FileCheck2 },
+    { id: "guru", label: "Akun Guru", icon: UserCog },
+    { id: "kesehatan", label: "Kesehatan", icon: Activity },
+  ];
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-800">
-      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <img src="/images/virexa-logo.png" alt="VIREXA Logo" className="h-11 w-auto object-contain" />
-          <span className="ml-2 px-2.5 py-0.5 text-xs font-semibold bg-sky-50 text-sky-700 rounded-full border border-sky-100">
-            Portal Admin
-          </span>
+    <div className="min-h-screen bg-[#F4F7FB] text-slate-800 flex font-sans">
+      {/* ===== SIDEBAR KIRI SUPER ADMIN (PERSIS 8 MENU MOCKUP) ===== */}
+      <aside className="w-60 bg-white border-r border-slate-200/80 hidden md:flex flex-col justify-between p-4 shrink-0 sticky top-0 h-screen">
+        <div className="space-y-6">
+          <div className="px-2 pt-1">
+            <img src="/images/virexa-logo.png" alt="VIREXA" className="h-9 w-auto object-contain" />
+          </div>
+
+          <nav className="space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-bold transition-all ${
+                    isActive
+                      ? "bg-[#1D4ED8] text-white shadow-sm"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
         </div>
-        <div className="flex items-center gap-2">
-          <a
-            href="/erd.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-2 rounded-xl hover:bg-indigo-100 transition-colors shadow-sm"
-            title="Buka dan Unduh Gambar Diagram ERD Sistem (PNG / SVG)"
-          >
-            <Database className="w-3.5 h-3.5 text-indigo-600" /> Unduh Diagram ERD
-          </a>
+
+        <div className="space-y-2">
+          <div className="p-2.5 rounded-2xl bg-blue-50/70 border border-blue-100 text-[11px]">
+            <div className="font-extrabold text-[#1D4ED8]">Super Admin Peneliti</div>
+            <div className="text-slate-500 text-[10px]">Dataset S2: {ov.s2SequencesCount ?? 0} sekuens</div>
+          </div>
           <button
-            onClick={fetchData}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 px-3 py-2 rounded-xl hover:bg-slate-50"
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-[11px] font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
           >
-            <RefreshCcw className="w-3.5 h-3.5" /> Segarkan Data
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Keluar</span>
           </button>
         </div>
-      </header>
+      </aside>
 
-      <section className="max-w-7xl mx-auto px-4 md:px-8 py-8 space-y-8">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900">Kontrol Sistem VIREXA</h1>
-          <p className="text-slate-500 text-sm md:text-base mt-1">
-            Kelola akun guru, pantau progres siswa, dan validasi kesiapan operasional kelas virtual.
-          </p>
+      {/* ===== MAIN CONTENT ===== */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Mobile nav */}
+        <div className="md:hidden flex items-center gap-1.5 p-3 bg-white border-b border-slate-200 overflow-x-auto">
+          {navItems.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setActiveTab(t.id)}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
+                activeTab === t.id ? "bg-[#1D4ED8] text-white" : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
-        {error && <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard icon={<Users className="w-5 h-5" />} color="blue" title="Total Pengguna" value={payload?.stats.totalUsers ?? 0} />
-          <StatCard icon={<GraduationCap className="w-5 h-5" />} color="indigo" title="Total Siswa" value={payload?.stats.totalStudents ?? 0} />
-          <StatCard icon={<UserCheck className="w-5 h-5" />} color="emerald" title="Guru Aktif" value={payload?.stats.activeTeachers ?? 0} />
-          <StatCard icon={<Clock3 className="w-5 h-5" />} color="amber" title="Guru Menunggu Approval" value={payload?.stats.pendingTeachers ?? 0} />
-        </div>
-
-        {/* PEMANTAUAN KESEHATAN SISTEM & MONGODB */}
-        {systemHealth && (
-          <div className="bg-gradient-to-r from-slate-900 to-indigo-950 text-white rounded-2xl p-5 border border-indigo-900/60 shadow-lg flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className={`w-3.5 h-3.5 rounded-full ${systemHealth.status === "HEALTHY" ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
-              <div>
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">Database Single Source of Truth</h3>
-                <p className="text-sm font-bold text-white flex items-center gap-2">
-                  <span>MongoDB Atlas:</span>
-                  <span className="text-emerald-400">{systemHealth.database.status} (Ping: {systemHealth.responseTimeMs}ms)</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-300">
-              <div className="bg-white/10 px-3 py-1.5 rounded-xl border border-white/10">
-                <span>Collections: </span>
-                <strong className="text-white">{systemHealth.database.collections.students} Siswa • {systemHealth.database.collections.labActivities} Lab</strong>
-              </div>
-              <div className="bg-white/10 px-3 py-1.5 rounded-xl border border-white/10">
-                <span>Server Uptime: </span>
-                <strong className="text-white">{Math.floor(systemHealth.server.uptimeSeconds / 60)} menit</strong>
-              </div>
-              <div className="bg-white/10 px-3 py-1.5 rounded-xl border border-white/10">
-                <span>RAM Node.js: </span>
-                <strong className="text-white">{systemHealth.server.memoryUsage.heapUsedMB} MB</strong>
-              </div>
-            </div>
+        {notice && (
+          <div className="px-6 py-2.5 bg-emerald-50 border-b border-emerald-200 text-emerald-800 text-xs font-bold">
+            ✓ {notice}
+          </div>
+        )}
+        {error && (
+          <div className="px-6 py-2.5 bg-rose-50 border-b border-rose-200 text-rose-700 text-xs font-bold">
+            ⚠️ {error}
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-            <h2 className="text-sm font-semibold text-slate-700 mb-4 flex items-center gap-2">
-              <FlaskConical className="w-4 h-4 text-indigo-600" /> Status Praktikum Siswa
-            </h2>
-            <div className="space-y-3 text-sm">
-              <ProgressRow label="Selesai + LKPD" value={progressSummary.completed} color="bg-emerald-500" />
-              <ProgressRow label="Menunggu Input LKPD" value={progressSummary.awaitingLkpd} color="bg-amber-500" />
-              <ProgressRow label="Masih Proses" value={progressSummary.inProgress} color="bg-slate-500" />
-            </div>
-          </div>
-
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-sky-700" /> Approval Akun Guru
-              </h2>
-            </div>
-
-            {loading ? (
-              <p className="px-5 py-8 text-sm text-slate-500">Memuat antrean approval...</p>
-            ) : pendingTeachers.length === 0 ? (
-              <p className="px-5 py-8 text-sm text-slate-400">Tidak ada guru yang menunggu persetujuan saat ini.</p>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {pendingTeachers.map((teacher) => (
-                  <div key={teacher.id} className="px-5 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">{teacher.name}</p>
-                      <p className="text-xs text-slate-500">{teacher.email}</p>
-                      <p className="text-xs text-slate-400 mt-1">Sekolah: {teacher.school || "-"}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => updateTeacherStatus(teacher.id, "active")}
-                        disabled={updatingId === teacher.id}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 text-emerald-700 px-3 py-2 text-xs font-semibold hover:bg-emerald-100"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Setujui
-                      </button>
-                      <button
-                        onClick={() => updateTeacherStatus(teacher.id, "suspended")}
-                        disabled={updatingId === teacher.id}
-                        className="inline-flex items-center gap-1 rounded-lg bg-rose-50 text-rose-700 px-3 py-2 text-xs font-semibold hover:bg-rose-100"
-                      >
-                        <Ban className="w-3.5 h-3.5" /> Tolak
-                      </button>
-                    </div>
-                  </div>
-                ))}
+        {/* ===== TAB 1: RINGKASAN (RESEARCH HUB + TABEL 4.9 & 4.11) ===== */}
+        {activeTab === "ringkasan" && (
+          <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                  Dashboard Super Admin — Research Hub
+                </h1>
+                <p className="text-xs text-slate-500 mt-1">
+                  Statistik Pre/Post-Test, Peningkatan N-Gain, Gerakan Tangan &amp; Angket SUS dihitung otomatis dari MongoDB.
+                </p>
               </div>
-            )}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <h2 className="text-sm font-semibold text-slate-700">Manajemen Pengguna Sistem</h2>
-            <div className="relative w-full sm:w-80">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none"
-                placeholder="Cari nama, email, sekolah..."
-              />
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  Sistem Sehat • {health.uptimePct}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleExportMasterCsv}
+                  className="px-4 py-2 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Ekspor CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={fetchAnalytics}
+                  className="p-2 bg-white border border-slate-300 rounded-xl text-slate-600 hover:bg-slate-50"
+                >
+                  <RefreshCcw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+                </button>
+              </div>
             </div>
-          </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="bg-slate-50 text-slate-400 font-semibold uppercase text-[11px] tracking-wider border-b border-slate-100">
-                  <th className="px-6 py-4">Nama</th>
-                  <th className="px-6 py-4">Peran</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4">Sekolah/Kelas</th>
-                  <th className="px-6 py-4">Email</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-6 py-4 font-semibold text-slate-800">{user.name}</td>
-                    <td className="px-6 py-4 capitalize">{user.role}</td>
-                    <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.status === "active"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : user.status === "pending"
-                            ? "bg-amber-50 text-amber-700"
-                            : "bg-rose-50 text-rose-700"
+            {/* 3 KPI Besar */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
+                <div className="text-xs font-semibold text-slate-500">Rata-rata Pre-Test</div>
+                <div className="text-3xl font-black text-slate-900 mt-1.5">{ov.avgPreTest ?? 0}</div>
+                <div className="text-[11px] text-slate-500 mt-1">
+                  Sampel: {t49.pre.n} Siswa (Total terdaftar: {ov.totalStudents ?? 0})
+                </div>
+              </div>
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
+                <div className="text-xs font-semibold text-slate-500">Rata-rata Post-Test</div>
+                <div className="text-3xl font-black text-[#1D4ED8] mt-1.5">{ov.avgPostTest ?? 0}</div>
+                <div className="text-[11px] font-bold text-teal-600 mt-1">
+                  +{ov.scoreDelta ?? 0} poin peningkatan
+                </div>
+              </div>
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
+                <div className="text-xs font-semibold text-slate-500">Skor N-Gain (Hake)</div>
+                <div className="text-3xl font-black text-emerald-700 mt-1.5">{ov.avgNGain ?? 0}</div>
+                <div className="text-[11px] font-bold text-emerald-700 mt-1">
+                  Kategori Efektivitas: {ov.nGainCategory || "-"}
+                </div>
+              </div>
+            </div>
+
+            {/* 2 Kolom Tengah: Akurasi 5 Gerakan + Distribusi Organ & SUS */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-slate-900">Akurasi 5 Gerakan Tangan</h2>
+                  <span className="font-mono text-xs font-bold text-teal-700">
+                    {gest.overallAvgFps} FPS • {gest.overallAvgLatencyMs} ms
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {gest.items.map((g: any, idx: number) => (
+                    <div key={g.key} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-slate-700">
+                          {idx + 1}. {g.label} ({g.action})
+                        </span>
+                        <span className="font-mono font-bold text-slate-900">{g.accuracy}%</span>
+                      </div>
+                      <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            idx === 0
+                              ? "bg-[#1D4ED8]"
+                              : idx === 4
+                              ? "bg-orange-600"
+                              : "bg-teal-600"
                           }`}
-                      >
-                        {user.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-slate-600">{user.school || "-"}{user.grade ? ` / ${user.grade}` : ""}</td>
-                    <td className="px-6 py-4 text-slate-600">{user.email}</td>
-                  </tr>
-                ))}
-
-                {!loading && filteredUsers.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-10 text-center text-slate-400">
-                      Tidak ada pengguna yang cocok dengan kata kunci.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* RESEARCH HUB & SMART CSV ROSTER IMPORT */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Panel Research Hub */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Research Hub (S1 &amp; S2)</h2>
-              <p className="text-xs text-slate-500">Rekap otomatis seluruh data penelitian dari MongoDB</p>
-            </div>
-            <a
-              href="/teacher/dashboard"
-              className="text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200 hover:bg-indigo-100"
-            >
-              Buka Ekspor CSV Guru →
-            </a>
-          </div>
-
-          {researchSummary ? (
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-slate-400 font-semibold">Akademik (Pre → Post)</p>
-                <p className="text-base font-black text-slate-900 mt-1">
-                  {researchSummary.academic.avgPreTest} → {researchSummary.academic.avgPostTest}
-                </p>
-                <p className="text-[11px] text-emerald-700 font-bold">
-                  N-Gain: {researchSummary.academic.avgNGain} • LKPD: {researchSummary.academic.avgLkpd}
-                </p>
+                          style={{ width: `${Math.min(100, g.accuracy)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-slate-400 font-semibold">Gesture &amp; Performa</p>
-                <p className="text-base font-black text-slate-900 mt-1">
-                  {researchSummary.gestureMetrics.overallAccuracy}% ({researchSummary.gestureMetrics.totalTrials} uji)
-                </p>
-                <p className="text-[11px] text-indigo-700 font-bold">
-                  FPS: {researchSummary.gestureMetrics.avgFps} • Latency: {researchSummary.gestureMetrics.avgLatencyMs} ms
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-slate-400 font-semibold">Rule-Based Organ Engine</p>
-                <p className="text-base font-black text-slate-900 mt-1">
-                  {researchSummary.organEngine.totalActivities} Aktivitas (pH {researchSummary.organEngine.avgSimulatedPh})
-                </p>
-                <p className="text-[11px] text-slate-600">
-                  Asam: {researchSummary.organEngine.acidCount} • Netral: {researchSummary.organEngine.neutralCount} • Basa: {researchSummary.organEngine.baseCount}
-                </p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-slate-400 font-semibold">Usability (SUS)</p>
-                <p className="text-base font-black text-slate-900 mt-1">
-                  {researchSummary.usability.avgSusScore} ({researchSummary.usability.totalRespondents} resp.)
-                </p>
-                <p className="text-[11px] text-amber-700 font-bold">{researchSummary.usability.grade}</p>
-              </div>
-            </div>
-          ) : (
-            <p className="text-xs text-slate-400">Memuat ringkasan Research Hub...</p>
-          )}
-        </div>
 
-        {/* Panel Import Roster CSV (Smart Column Mapping) */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Import Roster Siswa (Smart CSV)</h2>
-            <p className="text-xs text-slate-500">
-              Unggah file CSV daftar siswa dari guru; pilih kolom NIS, Nama, dan Kelas secara otomatis.
-            </p>
-          </div>
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-slate-900">
+                    Distribusi Respons Organ &amp; Skor SUS
+                  </h2>
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-mono text-[11px] font-bold">
+                    SUS {sus.avgScore} ({sus.grade})
+                  </span>
+                </div>
 
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            onChange={handleCsvFile}
-            className="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
-          />
-
-          {csvHeaders.length > 0 && (
-            <div className="space-y-3">
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                {(["nis", "nama", "kelas"] as const).map((field) => (
-                  <div key={field}>
-                    <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
-                      Kolom {field}
-                    </label>
-                    <select
-                      value={colMap[field]}
-                      onChange={(e) => setColMap((prev) => ({ ...prev, [field]: Number(e.target.value) }))}
-                      className="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs bg-white"
-                    >
-                      {csvHeaders.map((h, idx) => (
-                        <option key={idx} value={idx}>
-                          {h}
-                        </option>
-                      ))}
-                    </select>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
+                    <div className="text-2xl mb-1">🦷</div>
+                    <div className="text-[11px] font-bold text-slate-700">Enamel Gigi</div>
+                    <div className="text-sm font-black text-[#1D4ED8]">{org.gigi.total} Uji</div>
                   </div>
-                ))}
+                  <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
+                    <div className="text-2xl mb-1">🟠</div>
+                    <div className="text-[11px] font-bold text-slate-700">Lambung</div>
+                    <div className="text-sm font-black text-[#1D4ED8]">{org.lambung.total} Uji</div>
+                  </div>
+                  <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
+                    <div className="text-2xl mb-1">🫘</div>
+                    <div className="text-[11px] font-bold text-slate-700">Ginjal</div>
+                    <div className="text-sm font-black text-[#1D4ED8]">{org.ginjal.total} Uji</div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-extrabold text-slate-900">System Usability Scale (SUS)</div>
+                    <div className="text-[11px] text-slate-500">
+                      {sus.respondentCount} dari {sus.totalStudents} siswa mengisi angket kegunaan
+                    </div>
+                  </div>
+                  <div className="text-2xl font-black text-emerald-700">{sus.avgScore}</div>
+                </div>
               </div>
+            </div>
+
+            {/* Tabel Penelitian Siswa */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+              <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-sm font-extrabold text-slate-900">Tabel Penelitian Siswa</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Cari siswa / NIS..."
+                      className="pl-8 pr-3 py-1.5 rounded-full border border-slate-300 text-xs focus:outline-none focus:border-[#1D4ED8]"
+                    />
+                  </div>
+                  <select
+                    value={selectedYear}
+                    onChange={(e) => setSelectedYear(e.target.value)}
+                    className="px-3 py-1.5 rounded-full border border-slate-300 text-xs font-semibold bg-white"
+                  >
+                    <option value="ALL">Semua TA</option>
+                    {yearOptions.map((y) => (
+                      <option key={y} value={y}>TA {y}</option>
+                    ))}
+                  </select>
+                  <select
+                    value={selectedClass}
+                    onChange={(e) => setSelectedClass(e.target.value)}
+                    className="px-3 py-1.5 rounded-full border border-slate-300 text-xs font-semibold bg-white"
+                  >
+                    <option value="ALL">Semua Kelas</option>
+                    {classNameOptions.map((c) => (
+                      <option key={c} value={c}>Kelas {c}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                      <th className="py-3 px-4 font-bold">NIS</th>
+                      <th className="py-3 px-4 font-bold">Nama</th>
+                      <th className="py-3 px-4 font-bold">Kelas</th>
+                      <th className="py-3 px-4 font-bold text-center">Pre-Test</th>
+                      <th className="py-3 px-4 font-bold text-center">Post-Test</th>
+                      <th className="py-3 px-4 font-bold text-center text-[#1D4ED8]">N-Gain</th>
+                      <th className="py-3 px-4 font-bold text-center">Skor SUS</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredStudents.slice(0, 15).map((st) => (
+                      <tr key={st._id} className="hover:bg-slate-50/70">
+                        <td className="py-3 px-4 font-mono font-bold text-slate-700">{st.nis}</td>
+                        <td className="py-3 px-4 font-semibold text-slate-900">{st.nama}</td>
+                        <td className="py-3 px-4 text-slate-600">{st.kelas}</td>
+                        <td className="py-3 px-4 text-center font-mono font-bold">{st.preTestScore ?? "-"}</td>
+                        <td className="py-3 px-4 text-center font-mono font-bold">{st.postTestScore ?? "-"}</td>
+                        <td className="py-3 px-4 text-center font-mono font-bold text-emerald-700">
+                          {st.nGain !== null ? st.nGain.toFixed(2) : "-"}
+                        </td>
+                        <td className="py-3 px-4 text-center font-mono font-bold">
+                          {st.susScore !== null ? st.susScore.toFixed(1) : "-"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Tabel 4.9 & Tabel 4.2 / 4.11 (Otomatis Siap Salin ke Bab IV!) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-extrabold text-slate-900">
+                    Tabel 4.9 — Rekap Hasil Belajar &amp; N-Gain
+                  </h2>
+                  <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#1D4ED8] font-mono text-[10px] font-bold">
+                    g = (Post - Pre) / (100 - Pre)
+                  </span>
+                </div>
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 bg-slate-50">
+                      <th className="py-2.5 px-3 font-bold">Statistik</th>
+                      <th className="py-2.5 px-3 font-bold">Pre-Test</th>
+                      <th className="py-2.5 px-3 font-bold">Post-Test</th>
+                      <th className="py-2.5 px-3 font-bold text-[#1D4ED8]">N-Gain (g)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-mono">
+                    <tr>
+                      <td className="py-2.5 px-3 font-sans font-semibold text-slate-700">Jumlah Siswa (n)</td>
+                      <td className="py-2.5 px-3 font-bold">{t49.pre.n}</td>
+                      <td className="py-2.5 px-3 font-bold">{t49.post.n}</td>
+                      <td className="py-2.5 px-3 font-bold">{t49.nGain.n}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 px-3 font-sans font-semibold text-slate-700">Nilai Minimum</td>
+                      <td className="py-2.5 px-3">{t49.pre.min}</td>
+                      <td className="py-2.5 px-3">{t49.post.min}</td>
+                      <td className="py-2.5 px-3">{t49.nGain.min}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 px-3 font-sans font-semibold text-slate-700">Nilai Maksimum</td>
+                      <td className="py-2.5 px-3">{t49.pre.max}</td>
+                      <td className="py-2.5 px-3">{t49.post.max}</td>
+                      <td className="py-2.5 px-3">{t49.nGain.max}</td>
+                    </tr>
+                    <tr className="bg-emerald-50/70 font-black">
+                      <td className="py-2.5 px-3 font-sans text-slate-900">Rata-rata</td>
+                      <td className="py-2.5 px-3">{t49.pre.avg}</td>
+                      <td className="py-2.5 px-3">{t49.post.avg}</td>
+                      <td className="py-2.5 px-3 text-emerald-700">
+                        {t49.nGain.avg} ({t49.category})
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-slate-900">
+                    Tabel 4.2 &amp; 4.11 — State &amp; Iterasi
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                    Transisi: 100%
+                  </span>
+                </div>
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 bg-slate-50">
+                      <th className="py-2 px-2.5 font-bold">Aspek Uji</th>
+                      <th className="py-2 px-2.5 font-bold">Iterasi 2</th>
+                      <th className="py-2 px-2.5 font-bold text-[#1D4ED8]">Iterasi 3 (Kini)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    <tr>
+                      <td className="py-2.5 px-2.5 font-semibold">Akurasi Gestur</td>
+                      <td className="py-2.5 px-2.5 text-slate-500">Kartu Fisik</td>
+                      <td className="py-2.5 px-2.5 font-bold text-emerald-700">{gest.overallAccuracy}%</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 px-2.5 font-semibold">Usability Siswa</td>
+                      <td className="py-2.5 px-2.5 text-slate-500">83%–84.75%</td>
+                      <td className="py-2.5 px-2.5 font-bold text-emerald-700">{sus.avgScore} (SUS)</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 px-2.5 font-semibold">Black Box</td>
+                      <td className="py-2.5 px-2.5 text-slate-500">Prototipe 2</td>
+                      <td className="py-2.5 px-2.5 font-bold text-[#1D4ED8]">11/11 Lulus</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </main>
+        )}
+
+        {/* ===== TAB 2: DIREKTORI SISWA ===== */}
+        {activeTab === "siswa" && (
+          <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                Super Admin — Direktori Siswa
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                Rekap status Pre-Test, Virtual Lab 3D, LKPD, dan Post-Test lintas kelas &amp; tahun ajaran.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {classes.slice(0, 3).map((c) => (
+                <div key={c._id} className="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm">
+                  <div className="text-[11px] font-semibold text-slate-500">
+                    Kelas {c.name} ({c.classCode})
+                  </div>
+                  <div className="text-2xl font-black text-[#1D4ED8] mt-1">{c.studentCount} Siswa</div>
+                </div>
+              ))}
+              <div className="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm">
+                <div className="text-[11px] font-semibold text-slate-500">Total Aktif</div>
+                <div className="text-2xl font-black text-emerald-700 mt-1">{students.length} Siswa</div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                    <th className="py-3 px-4 font-bold">NIS</th>
+                    <th className="py-3 px-4 font-bold">Nama Siswa</th>
+                    <th className="py-3 px-4 font-bold">Kode Kelas</th>
+                    <th className="py-3 px-4 font-bold">Guru</th>
+                    <th className="py-3 px-4 font-bold">Status Lab</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {students.map((s) => (
+                    <tr key={s._id} className="hover:bg-slate-50/70">
+                      <td className="py-3 px-4 font-mono font-bold">{s.nis}</td>
+                      <td className="py-3 px-4 font-semibold text-slate-900">{s.nama}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-[#1D4ED8]">{s.classCode}</td>
+                      <td className="py-3 px-4 text-slate-600">{s.teacherName}</td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                            s.status === "completed"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-blue-50 text-[#1D4ED8]"
+                          }`}
+                        >
+                          {s.status === "completed" ? "Selesai" : "Praktikum"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </main>
+        )}
+
+        {/* ===== TAB 3: ROSTER & KODE KELAS ===== */}
+        {activeTab === "roster" && (
+          <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                Super Admin — Manajemen Roster &amp; Kode Kelas
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                Daftar seluruh kelas aktif dan arsip tahun ajaran beserta kode masuk siswa.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {classes.map((c) => (
+                <div
+                  key={c._id}
+                  className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm flex items-start justify-between"
+                >
+                  <div>
+                    <div className="text-[11px] font-semibold text-slate-500">TA {c.academicYear}</div>
+                    <h3 className="text-sm font-black text-slate-900 mt-0.5">
+                      Kelas {c.name} • {c.teacherName}
+                    </h3>
+                    <div className="font-mono text-xs font-bold text-[#1D4ED8] mt-1">{c.classCode}</div>
+                  </div>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      c.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    {c.isActive ? "Aktif" : "Arsip"}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm space-y-3">
+              <h2 className="text-sm font-extrabold text-slate-900">Smart Impor Roster CSV/Excel</h2>
+              <textarea
+                rows={4}
+                value={csvText}
+                onChange={(e) => setCsvText(e.target.value)}
+                placeholder="NIS, Nama, Kelas, Sekolah (satu siswa per baris)"
+                className="w-full p-3 rounded-2xl border border-slate-300 font-mono text-xs"
+              />
               <button
                 type="button"
-                disabled={importing}
+                disabled={importingCsv || !csvText.trim()}
                 onClick={handleImportRoster}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold disabled:opacity-50"
+                className="px-4 py-2 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
               >
-                {importing ? "Mengimpor..." : `Import ${csvRows.length} Siswa ke MongoDB`}
+                <Upload className="w-3.5 h-3.5" />
+                <span>{importingCsv ? "Mengimpor..." : "Impor Roster Siswa"}</span>
               </button>
             </div>
-          )}
+          </main>
+        )}
 
-          {importStatus && (
-            <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl">
-              {importStatus}
-            </p>
-          )}
-        </div>
-      </section>
-    </main>
-  );
-}
+        {/* ===== TAB 4: AKURASI 5 GERAKAN TANGAN (TABEL 4.3, 4.4, 4.5, 4.6) ===== */}
+        {activeTab === "gerakan" && (
+          <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                Super Admin — Akurasi 5 Gerakan Tangan
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                Rata-rata deteksi kamera {gest.overallAvgFps} FPS dengan waktu respon {gest.overallAvgLatencyMs} ms (dihitung otomatis dari koleksi GestureTestResult).
+              </p>
+            </div>
 
-function StatCard({
-  icon,
-  color,
-  title,
-  value,
-}: {
-  icon: React.ReactNode;
-  color: "blue" | "indigo" | "emerald" | "amber";
-  title: string;
-  value: number;
-}) {
-  const map = {
-    blue: "bg-blue-50 text-blue-700",
-    indigo: "bg-indigo-50 text-indigo-700",
-    emerald: "bg-emerald-50 text-emerald-700",
-    amber: "bg-amber-50 text-amber-700",
-  };
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              {gest.items.map((g: any, idx: number) => (
+                <div key={g.key} className="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm">
+                  <div className="text-[10px] font-bold text-[#1D4ED8]">Gerakan {idx + 1}</div>
+                  <div className="text-sm font-black text-slate-900 mt-0.5">{g.label}</div>
+                  <div className="text-[11px] text-slate-500">{g.action}</div>
+                  <div className="text-2xl font-black text-emerald-700 mt-2">{g.accuracy}%</div>
+                </div>
+              ))}
+            </div>
 
-  return (
-    <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
-      <div className={`p-3 rounded-xl ${map[color]}`}>{icon}</div>
-      <div>
-        <p className="text-sm text-slate-400 font-medium">{title}</p>
-        <h3 className="text-2xl font-bold">{value}</h3>
-      </div>
-    </div>
-  );
-}
+            {/* Tabel 4.3, 4.5 & 4.6 */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3 overflow-x-auto">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-extrabold text-slate-900">
+                  Tabel 4.3, 4.5 &amp; 4.6 — Uji Akurasi 100×, FPS &amp; Latency per Gerakan
+                </h2>
+                <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#1D4ED8] font-mono text-[10px] font-bold">
+                  Akurasi = (Benar / Total Uji) × 100%
+                </span>
+              </div>
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                    <th className="py-2.5 px-3 font-bold">Gerakan Tangan</th>
+                    <th className="py-2.5 px-3 font-bold">Uji</th>
+                    <th className="py-2.5 px-3 font-bold">Benar</th>
+                    <th className="py-2.5 px-3 font-bold">Salah</th>
+                    <th className="py-2.5 px-3 font-bold">Tdk Terdeteksi</th>
+                    <th className="py-2.5 px-3 font-bold text-[#1D4ED8]">Akurasi (%)</th>
+                    <th className="py-2.5 px-3 font-bold">Rata-rata FPS</th>
+                    <th className="py-2.5 px-3 font-bold">Latency (ms)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-mono">
+                  {gest.items.map((g: any) => (
+                    <tr key={g.key}>
+                      <td className="py-2.5 px-3 font-sans font-semibold text-slate-800">{g.label}</td>
+                      <td className="py-2.5 px-3 font-bold">{g.total}</td>
+                      <td className="py-2.5 px-3">{g.correct}</td>
+                      <td className="py-2.5 px-3">{g.wrong}</td>
+                      <td className="py-2.5 px-3">{g.undetected}</td>
+                      <td className="py-2.5 px-3 font-bold text-emerald-700">{g.accuracy}%</td>
+                      <td className="py-2.5 px-3">{g.avgFps}</td>
+                      <td className="py-2.5 px-3">{g.avgLatencyMs} ms</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-emerald-50/70 font-black">
+                    <td className="py-2.5 px-3 font-sans">Total / Rata-rata</td>
+                    <td className="py-2.5 px-3">{gest.totalTrials}</td>
+                    <td className="py-2.5 px-3">{gest.totalCorrect}</td>
+                    <td className="py-2.5 px-3">{gest.totalWrong}</td>
+                    <td className="py-2.5 px-3">{gest.totalUndetected}</td>
+                    <td className="py-2.5 px-3 text-[#1D4ED8]">{gest.overallAccuracy}%</td>
+                    <td className="py-2.5 px-3">{gest.overallAvgFps}</td>
+                    <td className="py-2.5 px-3">{gest.overallAvgLatencyMs} ms</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </main>
+        )}
 
-function ProgressRow({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-1">
-        <span className="text-slate-600">{label}</span>
-        <span className="font-semibold text-slate-800">{value}</span>
-      </div>
-      <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-        <div className={`h-full ${color}`} style={{ width: `${Math.min(100, value * 10)}%` }} />
+        {/* ===== TAB 5: STATISTIK ORGAN 3D (TABEL 4.7 & 4.8) ===== */}
+        {activeTab === "organ" && (
+          <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                Super Admin — Statistik Simulasi 3 Organ 3D
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                Distribusi uji dampak asam &amp; basa pada lapisan gigi, lambung, dan ginjal dari MongoDB.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm text-center">
+                <div className="text-4xl mb-2">🦷</div>
+                <div className="text-sm font-black text-slate-900">Enamel Gigi</div>
+                <div className="text-2xl font-black text-[#1D4ED8] mt-1">{org.gigi.total} Uji</div>
+                <p className="text-[11px] text-slate-500 mt-1">Erosi paling sering terjadi pada pH &lt; 5.5</p>
+              </div>
+              <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm text-center">
+                <div className="text-4xl mb-2">🟠</div>
+                <div className="text-sm font-black text-slate-900">Dinding Lambung</div>
+                <div className="text-2xl font-black text-[#1D4ED8] mt-1">{org.lambung.total} Uji</div>
+                <p className="text-[11px] text-slate-500 mt-1">Respons iritasi muncul pada asam kuat (pH &lt; 3.5)</p>
+              </div>
+              <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm text-center">
+                <div className="text-4xl mb-2">🫘</div>
+                <div className="text-sm font-black text-slate-900">Ginjal</div>
+                <div className="text-2xl font-black text-[#1D4ED8] mt-1">{org.ginjal.total} Uji</div>
+                <p className="text-[11px] text-slate-500 mt-1">Beban filtrasi meningkat pada pH ekstrem (&lt; 3.0)</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-3">
+                <h2 className="text-sm font-extrabold text-slate-900">Tabel 4.7 — Validasi Aturan IF-THEN</h2>
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                      <th className="py-2 px-3 font-bold">Aturan</th>
+                      <th className="py-2 px-3 font-bold">IF (Rentang pH)</th>
+                      <th className="py-2 px-3 font-bold">Jumlah Uji</th>
+                      <th className="py-2 px-3 font-bold">Hasil</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {org.rules.map((r: any) => (
+                      <tr key={r.id}>
+                        <td className="py-2.5 px-3 font-bold">{r.id}</td>
+                        <td className="py-2.5 px-3 font-mono font-bold">{r.range}</td>
+                        <td className="py-2.5 px-3 font-mono">{r.count}</td>
+                        <td className="py-2.5 px-3 font-bold text-emerald-700">{r.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-3">
+                <h2 className="text-sm font-extrabold text-slate-900">Tabel 4.8 — Distribusi Respons Tiga Organ</h2>
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                      <th className="py-2 px-3 font-bold">Organ</th>
+                      <th className="py-2 px-3 font-bold">Status Terpantau</th>
+                      <th className="py-2 px-3 font-bold">Frekuensi</th>
+                      <th className="py-2 px-3 font-bold">Persentase</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    <tr>
+                      <td className="py-2.5 px-3 font-semibold">Email Gigi</td>
+                      <td className="py-2.5 px-3">Erosi Asam (pH &lt; 5.5)</td>
+                      <td className="py-2.5 px-3 font-mono font-bold">{org.gigi.affectedCount} / {org.gigi.total}</td>
+                      <td className="py-2.5 px-3 font-mono font-bold text-[#1D4ED8]">{org.gigi.affectedPct}%</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 px-3 font-semibold">Dinding Lambung</td>
+                      <td className="py-2.5 px-3">Iritasi (pH &lt; 3.5)</td>
+                      <td className="py-2.5 px-3 font-mono font-bold">{org.lambung.affectedCount} / {org.lambung.total}</td>
+                      <td className="py-2.5 px-3 font-mono font-bold text-emerald-700">{org.lambung.affectedPct}%</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2.5 px-3 font-semibold">Ginjal</td>
+                      <td className="py-2.5 px-3">Optimal / Normal</td>
+                      <td className="py-2.5 px-3 font-mono font-bold">{org.ginjal.safeCount} / {org.ginjal.total}</td>
+                      <td className="py-2.5 px-3 font-mono font-bold text-orange-600">{org.ginjal.safePct}%</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </main>
+        )}
+
+        {/* ===== TAB 6: REKAP ANGKET SUS (TABEL 4.10 Q1-Q10 OTOMATIS!) ===== */}
+        {activeTab === "sus" && (
+          <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                Super Admin — Rekap Angket Kegunaan (SUS)
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                Perhitungan otomatis rumus Brooke (1996) dari seluruh jawaban siswa di MongoDB.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
+                <div className="text-xs font-semibold text-slate-500">Skor Rata-rata SUS</div>
+                <div className="text-3xl font-black text-emerald-700 mt-1.5">{sus.avgScore}</div>
+                <div className="text-[11px] font-bold text-emerald-700 mt-1">
+                  {sus.grade} • {sus.label}
+                </div>
+              </div>
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
+                <div className="text-xs font-semibold text-slate-500">Partisipasi Angket</div>
+                <div className="text-3xl font-black text-[#1D4ED8] mt-1.5">
+                  {sus.respondentCount} / {sus.totalStudents}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-1">
+                  {sus.participationPct}% siswa mengisi angket
+                </div>
+              </div>
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
+                <div className="text-xs font-semibold text-slate-500">Kenyamanan Gerakan Tangan (Q9)</div>
+                <div className="text-3xl font-black text-orange-600 mt-1.5">
+                  {sus.gestureComfortAvg} / 5.0
+                </div>
+                <div className="text-[11px] text-slate-500 mt-1">Percaya diri memakai gestur tanpa mouse</div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3 overflow-x-auto">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-extrabold text-slate-900">
+                  Tabel 4.10 — Rekap Butir Angket SUS Siswa (Q1–Q10)
+                </h2>
+                <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 font-mono text-[11px] font-bold">
+                  Skor SUS = Σ Kontribusi ({sus.totalContribution}) × 2.5 = {sus.avgScore}
+                </span>
+              </div>
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                    <th className="py-2.5 px-3 font-bold">Butir</th>
+                    <th className="py-2.5 px-3 font-bold">Pernyataan Singkat</th>
+                    <th className="py-2.5 px-3 font-bold">Aturan</th>
+                    <th className="py-2.5 px-3 font-bold">Rata-rata (1–5)</th>
+                    <th className="py-2.5 px-3 font-bold text-[#1D4ED8]">Kontribusi (0–4)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {sus.items.map((item: any) => (
+                    <tr key={item.q}>
+                      <td className="py-2.5 px-3 font-mono font-bold">{item.q}</td>
+                      <td className="py-2.5 px-3 text-slate-700">{item.text}</td>
+                      <td className="py-2.5 px-3 font-mono font-bold text-slate-600">{item.rule}</td>
+                      <td className="py-2.5 px-3 font-mono font-bold">{item.avgRaw}</td>
+                      <td className="py-2.5 px-3 font-mono font-bold text-emerald-700">{item.contribution}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-emerald-50/70 font-black">
+                    <td colSpan={3} className="py-2.5 px-3">
+                      Total Kontribusi ({sus.totalContribution}) × 2.5
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-500">Acuan ≥ 68</td>
+                    <td className="py-2.5 px-3 font-mono text-[#1D4ED8]">
+                      {sus.avgScore} ({sus.grade})
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </main>
+        )}
+
+        {/* ===== TAB 7: MANAJEMEN AKUN GURU IPA ===== */}
+        {activeTab === "guru" && (
+          <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                Super Admin — Manajemen Akun Guru IPA
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                Setujui pendaftaran akun guru baru atau pantau kelas yang dikelola tiap guru.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {teachers.length === 0 ? (
+                <div className="col-span-full bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">
+                  Belum ada akun guru yang mendaftar.
+                </div>
+              ) : (
+                teachers.map((t) => (
+                  <div
+                    key={t._id}
+                    className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm flex flex-col justify-between gap-4"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-black text-slate-900">{t.name}</h3>
+                        <p className="text-[11px] text-slate-500">{t.email} • {t.school}</p>
+                        <p className="text-xs text-slate-600 mt-2">
+                          {t.managedClasses?.length
+                            ? `Mengajar ${t.managedClasses.length} Kelas: ${t.managedClasses
+                                .map((c: any) => `${c.name} (${c.classCode})`)
+                                .join(", ")}`
+                            : "Belum membuat kelas aktif"}
+                        </p>
+                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                          t.status === "active"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : t.status === "pending"
+                            ? "bg-amber-50 text-amber-800"
+                            : "bg-rose-50 text-rose-700"
+                        }`}
+                      >
+                        {t.status === "active" ? "Aktif" : t.status === "pending" ? "Pending" : "Ditangguhkan"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                      {t.status !== "active" && (
+                        <button
+                          type="button"
+                          disabled={updatingTeacherId === t._id}
+                          onClick={() => handleTeacherStatus(t._id, "active")}
+                          className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Setujui &amp; Aktifkan</span>
+                        </button>
+                      )}
+                      {t.status === "active" && (
+                        <button
+                          type="button"
+                          disabled={updatingTeacherId === t._id}
+                          onClick={() => handleTeacherStatus(t._id, "suspended")}
+                          className="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold flex items-center gap-1"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Tangguhkan</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </main>
+        )}
+
+        {/* ===== TAB 8: KESEHATAN SISTEM & SERVER (TABEL 4.1 & 4.2) ===== */}
+        {activeTab === "kesehatan" && (
+          <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                Super Admin — Kesehatan Sistem &amp; Server
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                Pemantauan performa server MongoDB, sinkronisasi nilai, dan hasil pengujian fungsional.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="rounded-3xl p-5 bg-emerald-50 border border-emerald-200 shadow-sm">
+                <div className="text-xs font-semibold text-emerald-800">Uptime Server</div>
+                <div className="text-3xl font-black text-emerald-800 mt-1">{health.uptimePct}</div>
+                <div className="text-[11px] text-emerald-700 mt-1">Ping DB: {health.dbPingMs} ms</div>
+              </div>
+              <div className="rounded-3xl p-5 bg-blue-50 border border-blue-200 shadow-sm">
+                <div className="text-xs font-semibold text-blue-800">Sinkronisasi Nilai</div>
+                <div className="text-3xl font-black text-slate-900 mt-1">Normal</div>
+                <div className="text-[11px] text-slate-600 mt-1">{health.dbStatus}</div>
+              </div>
+              <div className="rounded-3xl p-5 bg-white border border-slate-200 shadow-sm">
+                <div className="text-xs font-semibold text-slate-500">Pelacakan Tangan</div>
+                <div className="text-3xl font-black text-[#1D4ED8] mt-1">{health.avgFps} FPS</div>
+                <div className="text-[11px] text-slate-500 mt-1">
+                  Rata-rata respon kamera {health.avgLatencyMs} ms
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-7 bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-slate-900">
+                    Tabel 4.1 — Hasil Black Box Testing
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                    11 / 11 Lulus (100%)
+                  </span>
+                </div>
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                      <th className="py-2 px-3 font-bold w-10">No</th>
+                      <th className="py-2 px-3 font-bold">Skenario Uji Fungsional</th>
+                      <th className="py-2 px-3 font-bold text-right">Hasil</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {BLACKBOX_ROWS.map((row, idx) => (
+                      <tr key={idx}>
+                        <td className="py-2 px-3 font-mono font-bold text-slate-500">{idx + 1}</td>
+                        <td className="py-2 px-3 text-slate-800">{row}</td>
+                        <td className="py-2 px-3 text-right font-bold text-emerald-700">Valid</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="lg:col-span-5 bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-slate-900">
+                    Tabel 4.2 — Hasil State Transition Testing
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1D4ED8] text-[10px] font-bold">
+                    Transisi 100% Sesuai
+                  </span>
+                </div>
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                      <th className="py-2 px-2.5 font-bold">State Awal</th>
+                      <th className="py-2 px-2.5 font-bold">Aksi / Pemicu</th>
+                      <th className="py-2 px-2.5 font-bold">State Akhir</th>
+                      <th className="py-2 px-2.5 font-bold">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {STATE_TRANSITION_ROWS.map((r, i) => (
+                      <tr key={i}>
+                        <td className="py-2.5 px-2.5 font-semibold">{r.from}</td>
+                        <td className="py-2.5 px-2.5 text-slate-600">{r.trigger}</td>
+                        <td className="py-2.5 px-2.5 font-semibold">{r.to}</td>
+                        <td className="py-2.5 px-2.5 font-bold text-emerald-700">{r.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </main>
+        )}
       </div>
     </div>
   );

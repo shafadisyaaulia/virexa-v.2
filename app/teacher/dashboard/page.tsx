@@ -1,37 +1,49 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { 
-  BarChart3, 
-  Users, 
-  Activity,
-  ClipboardSignature, 
-  Search, 
-  SlidersHorizontal, 
-  ArrowUpRight,
-  UserCheck,
-  RefreshCcw,
+import { useRouter } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
+import {
+  LayoutGrid,
   GraduationCap,
-  FlaskConical,
-  Award,
-  Download,
+  ClipboardCheck,
   FileSpreadsheet,
+  FlaskConical,
+  Plus,
+  Download,
+  Copy,
+  Check,
+  Search,
+  Archive,
+  RefreshCcw,
+  ArrowLeft,
+  ArrowRight,
+  LogOut,
+  Upload,
+  Eye,
+  X,
   CheckCircle2,
   AlertCircle,
-  Eye,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  Clock,
-  Sparkles,
-  X,
-  Database,
-  Plus,
-  Copy,
-  Archive,
-  KeyRound,
-  FolderOpen
 } from "lucide-react";
+
+type TeacherTab = "progres" | "kelas" | "lkpd" | "roster";
+
+type StudentRecord = {
+  _id: string;
+  nis: string;
+  nama: string;
+  kelas?: string;
+  sekolah?: string;
+  classCode?: string;
+  academicYear?: string;
+  stage: "identity" | "pre-test" | "materials" | "virtual-lab" | "post-test";
+  status: "in-progress" | "awaiting-lkpd" | "completed";
+  preTestScore?: number;
+  postTestScore?: number;
+  learningGain?: number;
+  lkpdScore?: number;
+  updatedAt?: string;
+};
 
 type ClassroomRecord = {
   _id: string;
@@ -43,21 +55,6 @@ type ClassroomRecord = {
   studentCount?: number;
 };
 
-type StudentRecord = {
-  _id: string;
-  nis: string;
-  nama: string;
-  kelas?: string;
-  sekolah?: string;
-  stage: "identity" | "pre-test" | "materials" | "virtual-lab" | "post-test";
-  status: "in-progress" | "awaiting-lkpd" | "completed";
-  preTestScore?: number;
-  postTestScore?: number;
-  learningGain?: number;
-  lkpdScore?: number;
-  updatedAt?: string;
-};
-
 type StudentDetailData = {
   student: StudentRecord;
   preTest: any;
@@ -67,73 +64,193 @@ type StudentDetailData = {
   sessions: any[];
 };
 
-const stageLabel: Record<StudentRecord["stage"], string> = {
-  identity: "Identitas",
-  "pre-test": "Pre-Test",
-  materials: "Materi",
-  "virtual-lab": "Virtual Lab",
-  "post-test": "Post-Test",
-};
+export default function TeacherDashboardPage() {
+  const router = useRouter();
+  const { data: session } = useSession();
 
-const stageOrder: StudentRecord["stage"][] = [
-  "identity",
-  "pre-test",
-  "materials",
-  "virtual-lab",
-  "post-test",
-];
-
-export default function TeacherDashboard() {
+  const [activeTab, setActiveTab] = useState<TeacherTab>("progres");
   const [students, setStudents] = useState<StudentRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [kelasFilter, setKelasFilter] = useState("Semua");
-  const [statusFilter, setStatusFilter] = useState("Semua");
-  const [sortBy, setSortBy] = useState<"nama" | "pre" | "post" | "gain" | "lkpd">("nama");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
-
-  // Modal State
-  const [selectedStudentForLkpd, setSelectedStudentForLkpd] = useState<StudentRecord | null>(null);
-  const [inputNilai, setInputNilai] = useState("");
-  const [inputFeedback, setInputFeedback] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  // Detail Modal State
-  const [detailStudentNis, setDetailStudentNis] = useState<string | null>(null);
-  const [detailData, setDetailData] = useState<StudentDetailData | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState(false);
-
-  // CSV Export State
-  const [exportingType, setExportingType] = useState<string | null>(null);
-  const [exportNotice, setExportNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
-  const [showExportMenu, setShowExportMenu] = useState(false);
-
-  // Kelola Kelas & Kode Akses State (Multi-Kelas & Multi-Tahun)
   const [classes, setClasses] = useState<ClassroomRecord[]>([]);
-  const [loadingClasses, setLoadingClasses] = useState(false);
-  const [showCreateClassForm, setShowCreateClassForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedClassCode, setSelectedClassCode] = useState<string>("ALL");
+
+  // Quick LKPD Grading
+  const [activeLkpdStudent, setActiveLkpdStudent] = useState<StudentRecord | null>(null);
+  const [activeLkpdDetail, setActiveLkpdDetail] = useState<StudentDetailData | null>(null);
+  const [loadingLkpdDetail, setLoadingLkpdDetail] = useState(false);
+  const [lkpdInputScore, setLkpdInputScore] = useState("");
+  const [lkpdInputFeedback, setLkpdInputFeedback] = useState("");
+  const [savingLkpd, setSavingLkpd] = useState(false);
+
+  // Create Class Form
   const [newClassName, setNewClassName] = useState("");
-  const [newClassSchool, setNewClassSchool] = useState("SMP Negeri 8 Banda Aceh");
   const [newAcademicYear, setNewAcademicYear] = useState("2026/2027");
+  const [newClassSchool, setNewClassSchool] = useState("SMP Negeri 8 Banda Aceh");
   const [newCustomCode, setNewCustomCode] = useState("");
   const [creatingClass, setCreatingClass] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  const fetchClasses = async () => {
-    setLoadingClasses(true);
+  // CSV Export Dropdown
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const [exportingType, setExportingType] = useState<string | null>(null);
+
+  // Detail Modal
+  const [detailModalData, setDetailModalData] = useState<StudentDetailData | null>(null);
+  const [loadingDetailModal, setLoadingDetailModal] = useState(false);
+
+  // Roster CSV Import
+  const [rosterCsvText, setRosterCsvText] = useState("");
+  const [importingRoster, setImportingRoster] = useState(false);
+
+  const showToast = (type: "success" | "error", text: string) => {
+    setNotice({ type, text });
+    setTimeout(() => setNotice(null), 4500);
+  };
+
+  const fetchAll = async () => {
+    setLoading(true);
     try {
-      const res = await fetch("/api/teacher/classes?includeArchived=true", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setClasses(Array.isArray(data.classes) ? data.classes : []);
+      const [stRes, clsRes] = await Promise.all([
+        fetch("/api/teacher/students", { cache: "no-store" }),
+        fetch("/api/teacher/classes?includeArchived=true", { cache: "no-store" }),
+      ]);
+      if (stRes.ok) {
+        const stData = await stRes.json();
+        const list: StudentRecord[] = Array.isArray(stData.students) ? stData.students : [];
+        setStudents(list);
+        if (!activeLkpdStudent && list.length > 0) {
+          const awaiting = list.find((s) => s.status === "awaiting-lkpd") || list[0];
+          loadStudentForLkpd(awaiting);
+        }
+      }
+      if (clsRes.ok) {
+        const clsData = await clsRes.json();
+        setClasses(Array.isArray(clsData.classes) ? clsData.classes : []);
       }
     } catch {
-      // silent
+      showToast("error", "Gagal memuat data dari server database.");
     } finally {
-      setLoadingClasses(false);
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const loadStudentForLkpd = async (st: StudentRecord) => {
+    setActiveLkpdStudent(st);
+    setLkpdInputScore(typeof st.lkpdScore === "number" ? String(st.lkpdScore) : "");
+    setLkpdInputFeedback("");
+    setLoadingLkpdDetail(true);
+    try {
+      const res = await fetch(`/api/teacher/students/${st.nis}/detail`, { cache: "no-store" });
+      if (res.ok) {
+        const d = await res.json();
+        setActiveLkpdDetail(d);
+        if (d?.lkpd?.teacherFeedback) setLkpdInputFeedback(d.lkpd.teacherFeedback);
+      } else {
+        setActiveLkpdDetail(null);
+      }
+    } catch {
+      setActiveLkpdDetail(null);
+    } finally {
+      setLoadingLkpdDetail(false);
+    }
+  };
+
+  const openDetailModal = async (nis: string) => {
+    setLoadingDetailModal(true);
+    try {
+      const res = await fetch(`/api/teacher/students/${nis}/detail`, { cache: "no-store" });
+      if (res.ok) {
+        setDetailModalData(await res.json());
+      }
+    } finally {
+      setLoadingDetailModal(false);
+    }
+  };
+
+  const filteredStudents = useMemo(() => {
+    const selectedCls = classes.find((c) => c.classCode === selectedClassCode);
+    return students.filter((s) => {
+      const q = searchQuery.trim().toLowerCase();
+      const matchSearch =
+        !q ||
+        s.nama.toLowerCase().includes(q) ||
+        s.nis.toLowerCase().includes(q);
+      const matchClass =
+        selectedClassCode === "ALL" ||
+        (s.classCode && s.classCode.toUpperCase() === selectedClassCode.toUpperCase()) ||
+        (selectedCls && s.kelas?.toLowerCase() === selectedCls.name.toLowerCase());
+      return matchSearch && matchClass;
+    });
+  }, [students, searchQuery, selectedClassCode, classes]);
+
+  const kpi = useMemo(() => {
+    const total = filteredStudents.length;
+    const selesaiLab = filteredStudents.filter(
+      (s) => s.status === "completed" || s.status === "awaiting-lkpd" || s.stage === "post-test"
+    ).length;
+    const menungguLkpd = filteredStudents.filter((s) => typeof s.lkpdScore !== "number").length;
+    const preScores = filteredStudents
+      .map((s) => s.preTestScore)
+      .filter((v): v is number => typeof v === "number");
+    const postScores = filteredStudents
+      .map((s) => s.postTestScore)
+      .filter((v): v is number => typeof v === "number");
+    const avgPre = preScores.length
+      ? preScores.reduce((a, b) => a + b, 0) / preScores.length
+      : 0;
+    const avgPost = postScores.length
+      ? postScores.reduce((a, b) => a + b, 0) / postScores.length
+      : 0;
+    return {
+      total,
+      selesaiLab,
+      labPct: total ? ((selesaiLab / total) * 100).toFixed(1) : "0.0",
+      menungguLkpd,
+      avgPost: avgPost.toFixed(1),
+      delta: (avgPost - avgPre).toFixed(1),
+    };
+  }, [filteredStudents]);
+
+  const handleSaveLkpd = async (goNext = false) => {
+    if (!activeLkpdStudent || !lkpdInputScore || savingLkpd) return;
+    setSavingLkpd(true);
+    try {
+      const res = await fetch(`/api/teacher/students/${activeLkpdStudent.nis}/lkpd`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lkpdScore: Number(lkpdInputScore),
+          teacherFeedback: lkpdInputFeedback,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast("error", err.error || "Gagal menyimpan nilai LKPD.");
+        return;
+      }
+      showToast("success", `Nilai LKPD ${activeLkpdStudent.nama} (${lkpdInputScore}) berhasil disimpan!`);
+      await fetchAll();
+
+      if (goNext) {
+        const idx = filteredStudents.findIndex((s) => s.nis === activeLkpdStudent.nis);
+        const nextSt = filteredStudents[idx + 1] || filteredStudents[0];
+        if (nextSt && nextSt.nis !== activeLkpdStudent.nis) {
+          loadStudentForLkpd(nextSt);
+        }
+      }
+    } catch {
+      showToast("error", "Gangguan koneksi saat menyimpan nilai LKPD.");
+    } finally {
+      setSavingLkpd(false);
     }
   };
 
@@ -147,261 +264,59 @@ export default function TeacherDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: newClassName.trim(),
-          school: newClassSchool.trim(),
           academicYear: newAcademicYear.trim(),
+          school: newClassSchool.trim(),
           classCode: newCustomCode.trim() || undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setExportNotice({ type: "error", text: data.error || "Gagal membuat kelas baru." });
+        showToast("error", data.error || "Gagal membuat kelas baru.");
         return;
       }
       setNewClassName("");
       setNewCustomCode("");
-      setShowCreateClassForm(false);
-      await fetchClasses();
-      setExportNotice({ type: "success", text: data.message || "Kelas baru berhasil dibuat!" });
-      setTimeout(() => setExportNotice(null), 5000);
+      await fetchAll();
+      showToast("success", data.message || "Kelas baru berhasil dibuat!");
     } catch {
-      setExportNotice({ type: "error", text: "Gangguan koneksi saat membuat kelas." });
+      showToast("error", "Gagal menghubungi server.");
     } finally {
       setCreatingClass(false);
     }
   };
 
-  const handleToggleClassActive = async (cls: ClassroomRecord) => {
-    try {
-      const res = await fetch("/api/teacher/classes", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: cls._id, isActive: !cls.isActive }),
-      });
-      if (res.ok) {
-        await fetchClasses();
-        setExportNotice({
-          type: "success",
-          text: cls.isActive
-            ? `Kelas ${cls.name} (${cls.academicYear}) diarsipkan. Kode tidak dapat dipakai siswa baru.`
-            : `Kelas ${cls.name} (${cls.academicYear}) diaktifkan kembali.`,
-        });
-        setTimeout(() => setExportNotice(null), 4000);
-      }
-    } catch {
-      // silent
+  const handleToggleClassArchive = async (cls: ClassroomRecord) => {
+    const res = await fetch("/api/teacher/classes", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: cls._id, isActive: !cls.isActive }),
+    });
+    if (res.ok) {
+      await fetchAll();
+      showToast(
+        "success",
+        cls.isActive ? `Kelas ${cls.name} diarsipkan.` : `Kelas ${cls.name} diaktifkan kembali.`
+      );
     }
   };
 
   const handleCopyCode = (code: string) => {
     navigator.clipboard?.writeText(code);
     setCopiedCode(code);
-    setTimeout(() => setCopiedCode(null), 2000);
+    setTimeout(() => setCopiedCode(null), 1800);
   };
 
-  const fetchStudents = async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const res = await fetch("/api/teacher/students", { cache: "no-store" });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || "Gagal memuat data siswa");
-        setStudents([]);
-        return;
-      }
-
-      setStudents(Array.isArray(data.students) ? data.students : []);
-    } catch (fetchError) {
-      console.error(fetchError);
-      setError("Terjadi kesalahan saat mengambil data siswa dari server database.");
-      setStudents([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchStudents();
-    fetchClasses();
-  }, []);
-
-  // Buka detail siswa
-  const openStudentDetail = async (nis: string) => {
-    setDetailStudentNis(nis);
-    setLoadingDetail(true);
-    setDetailData(null);
-    try {
-      const res = await fetch(`/api/teacher/students/${nis}/detail`, { cache: "no-store" });
-      const data = await res.json();
-      if (res.ok) {
-        setDetailData(data);
-      } else {
-        alert(data.error || "Gagal memuat detail siswa");
-        setDetailStudentNis(null);
-      }
-    } catch (err) {
-      alert("Terjadi gangguan koneksi saat mengambil detail siswa.");
-      setDetailStudentNis(null);
-    } finally {
-      setLoadingDetail(false);
-    }
-  };
-
-  // Ringkasan Statistik Berdasarkan Data Database Aktual
-  const ringkasan = useMemo(() => {
-    const total = students.length;
-    const selesai = students.filter((s) => s.status === "completed").length;
-    const butuhLkpd = students.filter((s) => s.status === "awaiting-lkpd").length;
-    const belumSelesai = total - selesai;
-
-    const preScores = students
-      .filter((s) => typeof s.preTestScore === "number")
-      .map((s) => s.preTestScore as number);
-    const avgPre = preScores.length
-      ? (preScores.reduce((a, b) => a + b, 0) / preScores.length).toFixed(1)
-      : "0.0";
-
-    const postScores = students
-      .filter((s) => typeof s.postTestScore === "number")
-      .map((s) => s.postTestScore as number);
-    const avgPost = postScores.length
-      ? (postScores.reduce((a, b) => a + b, 0) / postScores.length).toFixed(1)
-      : "0.0";
-
-    const gains = students
-      .filter((s) => typeof s.learningGain === "number")
-      .map((s) => s.learningGain as number);
-    const avgGain = gains.length
-      ? (gains.reduce((a, b) => a + b, 0) / gains.length).toFixed(2)
-      : "0.00";
-
-    const lkpdScores = students
-      .filter((s) => typeof s.lkpdScore === "number")
-      .map((s) => s.lkpdScore as number);
-    const avgLkpd = lkpdScores.length
-      ? (lkpdScores.reduce((a, b) => a + b, 0) / lkpdScores.length).toFixed(1)
-      : "0.0";
-
-    return {
-      total,
-      selesai,
-      belumSelesai,
-      butuhLkpd,
-      avgPre,
-      avgPost,
-      avgGain,
-      avgLkpd,
-    };
-  }, [students]);
-
-  const kelasOptions = useMemo(() => {
-    const allKelas = students.map((s) => s.kelas || "-");
-    return ["Semua", ...Array.from(new Set(allKelas)).filter(Boolean).sort()];
-  }, [students]);
-
-  const filteredAndSortedStudents = useMemo(() => {
-    let result = students.filter((s) => {
-      const matchQuery =
-        s.nama.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.nis.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchKelas = kelasFilter === "Semua" || (s.kelas || "-") === kelasFilter;
-      const matchStatus =
-        statusFilter === "Semua" ||
-        (statusFilter === "completed" && s.status === "completed") ||
-        (statusFilter === "awaiting-lkpd" && s.status === "awaiting-lkpd") ||
-        (statusFilter === "in-progress" && s.status === "in-progress");
-
-      return matchQuery && matchKelas && matchStatus;
-    });
-
-    result.sort((a, b) => {
-      let valA: any = a.nama;
-      let valB: any = b.nama;
-
-      if (sortBy === "pre") {
-        valA = a.preTestScore ?? -1;
-        valB = b.preTestScore ?? -1;
-      } else if (sortBy === "post") {
-        valA = a.postTestScore ?? -1;
-        valB = b.postTestScore ?? -1;
-      } else if (sortBy === "gain") {
-        valA = a.learningGain ?? -1;
-        valB = b.learningGain ?? -1;
-      } else if (sortBy === "lkpd") {
-        valA = a.lkpdScore ?? -1;
-        valB = b.lkpdScore ?? -1;
-      }
-
-      if (valA < valB) return sortOrder === "asc" ? -1 : 1;
-      if (valA > valB) return sortOrder === "asc" ? 1 : -1;
-      return 0;
-    });
-
-    return result;
-  }, [students, searchQuery, kelasFilter, statusFilter, sortBy, sortOrder]);
-
-  const totalPages = Math.ceil(filteredAndSortedStudents.length / itemsPerPage) || 1;
-  const paginatedStudents = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredAndSortedStudents.slice(start, start + itemsPerPage);
-  }, [filteredAndSortedStudents, currentPage]);
-
-  const handleSaveNilaiLkpd = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedStudentForLkpd || !inputNilai || saving) return;
-
-    setSaving(true);
-
-    try {
-      const res = await fetch(`/api/teacher/students/${selectedStudentForLkpd.nis}/lkpd`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          lkpdScore: Number(inputNilai),
-          teacherFeedback: inputFeedback 
-        }),
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || "Gagal menyimpan nilai LKPD");
-        return;
-      }
-
-      await fetchStudents();
-      setSelectedStudentForLkpd(null);
-      setInputNilai("");
-      setInputFeedback("");
-      setExportNotice({ type: "success", text: "Nilai LKPD berhasil disimpan dan status siswa diperbarui ke Selesai!" });
-      setTimeout(() => setExportNotice(null), 4000);
-    } catch (saveError) {
-      console.error(saveError);
-      setError("Terjadi kesalahan saat simpan nilai LKPD");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  // Ekspor CSV
   const handleExportCSV = async (type: string, label: string) => {
     setShowExportMenu(false);
     setExportingType(type);
-    setExportNotice(null);
-
     try {
-      const queryParams = new URLSearchParams({
+      const selectedCls = classes.find((c) => c.classCode === selectedClassCode);
+      const q = new URLSearchParams({
         type,
-        kelas: kelasFilter !== "Semua" ? kelasFilter : "",
+        kelas: selectedCls?.name || "",
       });
-
-      const res = await fetch(`/api/teacher/export-csv?${queryParams.toString()}`);
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || "Gagal menghasilkan file CSV");
-      }
-
+      const res = await fetch(`/api/teacher/export-csv?${q.toString()}`);
+      if (!res.ok) throw new Error("Gagal mengunduh CSV.");
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -411,740 +326,878 @@ export default function TeacherDashboard() {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-
-      setExportNotice({
-        type: "success",
-        text: `File CSV "${label}" berhasil diunduh dan siap dibuka di Microsoft Excel!`,
-      });
+      showToast("success", `CSV "${label}" berhasil diunduh!`);
     } catch (err: any) {
-      console.error(err);
-      setExportNotice({
-        type: "error",
-        text: err.message || "Data belum dapat diekspor. Silakan coba kembali.",
-      });
+      showToast("error", err?.message || "Gagal ekspor CSV.");
     } finally {
       setExportingType(null);
-      setTimeout(() => setExportNotice(null), 6000);
     }
   };
 
-  const stageProgress = (stage: StudentRecord["stage"]) => {
-    const activeIndex = stageOrder.indexOf(stage);
-    return stageOrder.map((item, idx) => ({
-      key: item,
-      done: idx <= activeIndex,
-    }));
+  const handleImportRoster = async () => {
+    if (!rosterCsvText.trim() || importingRoster) return;
+    setImportingRoster(true);
+    try {
+      const lines = rosterCsvText
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const rows = lines
+        .filter((l, i) => !(i === 0 && l.toLowerCase().includes("nis")))
+        .map((line) => {
+          const parts = line.split(/[,;\t]+/).map((p) => p.trim());
+          return {
+            nis: parts[0] || "",
+            nama: parts[1] || "",
+            kelas: parts[2] || "VIII-A",
+            sekolah: parts[3] || "SMP Negeri 8 Banda Aceh",
+          };
+        })
+        .filter((r) => r.nis && r.nama);
+
+      const res = await fetch("/api/teacher/roster/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast("error", data.error || "Gagal impor roster.");
+        return;
+      }
+      setRosterCsvText("");
+      showToast("success", data.message || `Berhasil mengimpor ${rows.length} siswa!`);
+    } catch {
+      showToast("error", "Gagal mengimpor data roster.");
+    } finally {
+      setImportingRoster(false);
+    }
   };
 
+  const activeClassCount = classes.filter((c) => c.isActive).length;
+  const activeClassObj = classes.find((c) => c.classCode === selectedClassCode);
+  const teacherDisplayName = session?.user?.name || "Guru IPA";
+  const teacherInitial = teacherDisplayName.charAt(0).toUpperCase();
+
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
-      
-      {/* 1. TOP NAVBAR */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/90 backdrop-blur px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <img 
-            src="/images/virexa-logo.png" 
-            alt="VIREXA Logo" 
-            className="h-10 w-auto object-contain" 
-          />
-          <span className="ml-2 px-2.5 py-0.5 text-xs font-bold bg-indigo-50 text-indigo-700 rounded-full border border-indigo-200">
-            Portal Guru & Peneliti S1
-          </span>
-        </div>
-
-        {/* Menu Ekspor CSV & Profil */}
-        <div className="flex items-center gap-2.5">
-          {/* Tombol Unduh Diagram ERD */}
-          <a
-            href="/erd.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs px-3.5 py-2 rounded-xl border border-indigo-200 transition-all shadow-sm"
-            title="Buka dan Unduh Gambar Diagram ERD (PNG / SVG)"
-          >
-            <Database className="w-4 h-4 text-indigo-600" />
-            <span className="hidden sm:inline">Unduh Diagram ERD</span>
-          </a>
-
-          {/* Tombol Ekspor CSV Dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setShowExportMenu(!showExportMenu)}
-              disabled={Boolean(exportingType)}
-              className="flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-md transition-all active:scale-95 disabled:opacity-50"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>{exportingType ? "Menyiapkan CSV..." : "Ekspor CSV Penelitian"}</span>
-            </button>
-
-            {showExportMenu && (
-              <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                <div className="px-3 py-2 border-b border-slate-100">
-                  <span className="text-[11px] font-black uppercase text-slate-400 tracking-wider">
-                    Pilih Format Data CSV
-                  </span>
-                  <p className="text-[10px] text-slate-500">Format UTF-8 BOM ramah Microsoft Excel</p>
-                </div>
-                
-                <div className="py-1 space-y-0.5">
-                  <button
-                    onClick={() => handleExportCSV("rekap_seluruh_siswa", "Rekap Seluruh Siswa")}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold hover:bg-indigo-50 hover:text-indigo-700 flex items-center justify-between transition-colors"
-                  >
-                    <span>1. Rekap Nilai Seluruh Siswa</span>
-                    <Download className="w-3.5 h-3.5 text-slate-400" />
-                  </button>
-                  <button
-                    onClick={() => handleExportCSV("hasil_pre_test", "Hasil Pre-Test")}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold hover:bg-blue-50 hover:text-blue-700 flex items-center justify-between transition-colors"
-                  >
-                    <span>2. Hasil Pre-Test Siswa</span>
-                    <Download className="w-3.5 h-3.5 text-slate-400" />
-                  </button>
-                  <button
-                    onClick={() => handleExportCSV("hasil_post_test", "Hasil Post-Test")}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold hover:bg-emerald-50 hover:text-emerald-700 flex items-center justify-between transition-colors"
-                  >
-                    <span>3. Hasil Post-Test Siswa</span>
-                    <Download className="w-3.5 h-3.5 text-slate-400" />
-                  </button>
-                  <button
-                    onClick={() => handleExportCSV("analisis_n_gain", "Analisis N-Gain")}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold hover:bg-purple-50 hover:text-purple-700 flex items-center justify-between transition-colors"
-                  >
-                    <span>4. Analisis N-Gain Hake</span>
-                    <Download className="w-3.5 h-3.5 text-slate-400" />
-                  </button>
-                  <button
-                    onClick={() => handleExportCSV("hasil_lkpd", "Hasil LKPD")}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold hover:bg-amber-50 hover:text-amber-700 flex items-center justify-between transition-colors"
-                  >
-                    <span>5. Hasil Lembar LKPD</span>
-                    <Download className="w-3.5 h-3.5 text-slate-400" />
-                  </button>
-                  <button
-                    onClick={() => handleExportCSV("aktivitas_virtual_lab", "Aktivitas Virtual Lab")}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold hover:bg-cyan-50 hover:text-cyan-700 flex items-center justify-between transition-colors"
-                  >
-                    <span>6. Aktivitas Virtual Lab 3D</span>
-                    <Download className="w-3.5 h-3.5 text-slate-400" />
-                  </button>
-                  <button
-                    onClick={() => handleExportCSV("data_lengkap_penelitian", "Master Data Penelitian")}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-indigo-900 bg-indigo-50/70 hover:bg-indigo-100 flex items-center justify-between transition-colors"
-                  >
-                    <span>7. Master Lengkap Penelitian S1</span>
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                  </button>
-                  <a
-                    href="/student/dataset-recording"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold hover:bg-teal-50 hover:text-teal-800 flex items-center justify-between transition-colors border-t border-slate-100"
-                  >
-                    <span>8. Unduh Dataset Foto Gestur (.ZIP)</span>
-                    <Download className="w-3.5 h-3.5 text-teal-600" />
-                  </a>
-                </div>
-              </div>
-            )}
+    <div className="min-h-screen bg-[#F4F7FB] text-slate-800 flex font-sans">
+      {/* ===== SIDEBAR KIRI BERSIH (PERSIS MOCKUP GURU) ===== */}
+      <aside className="w-60 bg-white border-r border-slate-200/80 hidden md:flex flex-col justify-between p-4 shrink-0 sticky top-0 h-screen">
+        <div className="space-y-6">
+          <div className="px-2 pt-1">
+            <img src="/images/virexa-logo.png" alt="VIREXA" className="h-9 w-auto object-contain" />
           </div>
 
-          <div className="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center text-white font-bold shadow-md shadow-indigo-100">
-            G
-          </div>
-        </div>
-      </header>
+          <nav className="space-y-1">
+            {(
+              [
+                { id: "progres", label: "Progres Siswa", icon: LayoutGrid },
+                { id: "kelas", label: "Kelola Kelas", icon: GraduationCap },
+                { id: "lkpd", label: "Penilaian LKPD", icon: ClipboardCheck },
+                { id: "roster", label: "Roster CSV/Excel", icon: FileSpreadsheet },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-bold transition-all ${
+                    isActive
+                      ? "bg-[#1D4ED8] text-white shadow-sm"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
 
-      {/* 2. NOTIFIKASI EKSPOR / SISTEM */}
-      {exportNotice && (
-        <div className={`px-6 py-3 text-xs font-semibold flex items-center justify-between border-b ${
-          exportNotice.type === "success" 
-            ? "bg-emerald-50 text-emerald-800 border-emerald-200" 
-            : "bg-rose-50 text-rose-800 border-rose-200"
-        }`}>
-          <div className="flex items-center gap-2">
-            {exportNotice.type === "success" ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <AlertCircle className="w-4 h-4 text-rose-600" />}
-            <span>{exportNotice.text}</span>
-          </div>
-          <button onClick={() => setExportNotice(null)} className="text-slate-500 hover:text-slate-800">
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-
-      {/* 3. MAIN CONTAINER */}
-      <main className="max-w-7xl mx-auto p-4 md:p-8 space-y-8">
-        
-        {/* BANNER JUDUL */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
-              Evaluasi Pembelajaran & Penelitian VIREXA
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Kelola beberapa kelas per tahun ajaran, bagikan kode akses kelas, dan pantau hasil belajar secara real-time.
-            </p>
-          </div>
-          <button
-            onClick={() => { fetchStudents(); fetchClasses(); }}
-            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 hover:border-indigo-300 text-slate-700 rounded-xl text-xs font-bold shadow-sm transition-all"
-          >
-            <RefreshCcw className="w-3.5 h-3.5" />
-            <span>Segarkan Data</span>
-          </button>
-        </div>
-
-        {/* PANEL KELOLA KELAS & KODE AKSES SISWA (MULTI-KELAS & MULTI-TAHUN) */}
-        <section className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 md:p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
-                <FolderOpen className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">
-                  Kelola Kelas & Kode Akses Praktikum
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Buat kode unik untuk setiap kelas dan tahun ajaran. Siswa cukup memasukkan kode kelas dari guru untuk bergabung.
-                </p>
-              </div>
-            </div>
             <button
               type="button"
-              onClick={() => setShowCreateClassForm((v) => !v)}
-              className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all self-start sm:self-auto"
+              onClick={() => router.push("/student/virtual-lab")}
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all"
             >
-              <Plus className="w-4 h-4" />
-              <span>{showCreateClassForm ? "Tutup Form" : "Buat Kelas Baru"}</span>
+              <FlaskConical className="w-4 h-4 shrink-0" />
+              <span>Pratinjau Lab 3D</span>
+            </button>
+          </nav>
+        </div>
+
+        {/* Profil Guru Bawah */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5 p-2.5 rounded-2xl border border-slate-200 bg-slate-50/70">
+            <div className="w-9 h-9 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center font-black text-xs shrink-0">
+              {teacherInitial}
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-900 truncate">{teacherDisplayName}</div>
+              <div className="text-[10px] text-slate-500">Guru IPA • {activeClassCount} Kelas Aktif</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-[11px] font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Keluar</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* ===== KONTEN UTAMA ===== */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Notifikasi Toast */}
+        {notice && (
+          <div
+            className={`px-6 py-3 text-xs font-bold flex items-center justify-between border-b ${
+              notice.type === "success"
+                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                : "bg-rose-50 text-rose-800 border-rose-200"
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              {notice.type === "success" ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-rose-600" />
+              )}
+              {notice.text}
+            </span>
+            <button onClick={() => setNotice(null)}>
+              <X className="w-4 h-4" />
             </button>
           </div>
+        )}
 
-          {showCreateClassForm && (
+        {/* Mobile Tab Switcher */}
+        <div className="md:hidden flex items-center gap-1.5 p-3 bg-white border-b border-slate-200 overflow-x-auto">
+          {(
+            [
+              { id: "progres", label: "Progres" },
+              { id: "kelas", label: "Kelola Kelas" },
+              { id: "lkpd", label: "LKPD" },
+              { id: "roster", label: "Roster" },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setActiveTab(t.id)}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
+                activeTab === t.id ? "bg-[#1D4ED8] text-white" : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* ===== TAB 1: PROGRES SISWA (MONITORING & PENILAIAN CEPAT LKPD) ===== */}
+        {activeTab === "progres" && (
+          <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
+            {/* Header */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                  Dashboard Guru — Monitoring &amp; LKPD
+                </h1>
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <select
+                    value={selectedClassCode}
+                    onChange={(e) => setSelectedClassCode(e.target.value)}
+                    className="px-3 py-1 rounded-full bg-white border border-slate-300 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1D4ED8]"
+                  >
+                    <option value="ALL">Semua Kelas ({students.length} Siswa)</option>
+                    {classes.map((c) => (
+                      <option key={c._id} value={c.classCode}>
+                        Kelas {c.name} • TA {c.academicYear} ({c.studentCount ?? 0} Siswa)
+                      </option>
+                    ))}
+                  </select>
+                  {activeClassObj && (
+                    <span className="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs font-bold text-[#1D4ED8]">
+                      Kode Kelas: <span className="font-mono">{activeClassObj.classCode}</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("kelas")}
+                  className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Kelola Kelas</span>
+                </button>
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowExportMenu((v) => !v)}
+                    disabled={Boolean(exportingType)}
+                    className="px-4 py-2 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{exportingType ? "Menyiapkan..." : "Ekspor CSV"}</span>
+                  </button>
+                  {showExportMenu && (
+                    <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50">
+                      {[
+                        ["rekap_seluruh_siswa", "Rekap Nilai Seluruh Siswa"],
+                        ["hasil_pre_test", "Hasil Pre-Test"],
+                        ["hasil_post_test", "Hasil Post-Test"],
+                        ["analisis_n_gain", "Analisis N-Gain Hake"],
+                        ["hasil_lkpd", "Hasil LKPD & Refleksi"],
+                        ["aktivitas_virtual_lab", "Aktivitas Virtual Lab 3D"],
+                        ["data_lengkap_penelitian", "Master Data Penelitian"],
+                      ].map(([key, label]) => (
+                        <button
+                          key={key}
+                          onClick={() => handleExportCSV(key, label)}
+                          className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold hover:bg-blue-50 hover:text-[#1D4ED8] transition-colors"
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={fetchAll}
+                  className="p-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-slate-600"
+                  title="Segarkan Data"
+                >
+                  <RefreshCcw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+                </button>
+              </div>
+            </div>
+
+            {/* 4 Kartu KPI */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
+                <div className="text-xs font-semibold text-slate-500">Total Siswa Terdaftar</div>
+                <div className="text-3xl font-black text-slate-900 mt-1.5">{kpi.total}</div>
+                <div className="text-[11px] font-bold text-teal-600 mt-1">
+                  {activeClassObj ? `Kelas ${activeClassObj.name} • Aktif` : `${activeClassCount} Kelas Aktif`}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
+                <div className="text-xs font-semibold text-slate-500">Selesai Virtual Lab</div>
+                <div className="text-3xl font-black text-[#1D4ED8] mt-1.5">
+                  {kpi.selesaiLab}/{kpi.total}
+                </div>
+                <div className="text-[11px] font-medium text-slate-500 mt-1">
+                  {kpi.labPct}% partisipasi
+                </div>
+              </div>
+
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
+                <div className="text-xs font-semibold text-slate-500">LKPD Menunggu Nilai</div>
+                <div className="text-3xl font-black text-orange-600 mt-1.5">{kpi.menungguLkpd}</div>
+                <div className="text-[11px] font-medium text-slate-500 mt-1">Perlu tinjauan guru</div>
+              </div>
+
+              <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
+                <div className="text-xs font-semibold text-slate-500">Rata-rata Post-Test</div>
+                <div className="text-3xl font-black text-emerald-700 mt-1.5">{kpi.avgPost}</div>
+                <div className="text-[11px] font-bold text-emerald-600 mt-1">
+                  +{kpi.delta} dari Pre-Test
+                </div>
+              </div>
+            </div>
+
+            {/* Split 2 Kolom: Tabel Progres Siswa + Panel Penilaian Cepat LKPD */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* Kiri: Tabel Progres */}
+              <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+                <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <h2 className="text-sm font-extrabold text-slate-900">Progres &amp; Detail Siswa</h2>
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Cari NIS atau nama siswa..."
+                      className="pl-8 pr-3 py-1.5 rounded-full border border-slate-300 text-xs focus:outline-none focus:border-[#1D4ED8] w-full sm:w-56"
+                    />
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-500 bg-slate-50/70">
+                        <th className="py-3 px-4 font-bold">NIS</th>
+                        <th className="py-3 px-4 font-bold">Nama Siswa</th>
+                        <th className="py-3 px-4 font-bold text-center">Pre / Post</th>
+                        <th className="py-3 px-4 font-bold">Status LKPD</th>
+                        <th className="py-3 px-4 font-bold text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredStudents.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="py-8 text-center text-slate-400">
+                            Belum ada data siswa pada kelas ini.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredStudents.map((st) => {
+                          const hasScore = typeof st.lkpdScore === "number";
+                          const isSelected = activeLkpdStudent?.nis === st.nis;
+                          return (
+                            <tr
+                              key={st._id}
+                              onClick={() => loadStudentForLkpd(st)}
+                              className={`cursor-pointer transition-colors ${
+                                isSelected ? "bg-blue-50/70" : "hover:bg-slate-50"
+                              }`}
+                            >
+                              <td className="py-3 px-4 font-mono font-bold text-slate-700">{st.nis}</td>
+                              <td className="py-3 px-4 font-semibold text-slate-900">
+                                {st.nama}
+                                <span className="block text-[10px] text-slate-400">{st.kelas || "-"}</span>
+                              </td>
+                              <td className="py-3 px-4 text-center font-mono font-bold text-slate-700">
+                                {st.preTestScore ?? "-"} / {st.postTestScore ?? "-"}
+                              </td>
+                              <td className="py-3 px-4">
+                                {hasScore ? (
+                                  <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px]">
+                                    Dinilai ({st.lkpdScore})
+                                  </span>
+                                ) : (
+                                  <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 font-bold text-[10px]">
+                                    Perlu Dinilai
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 text-right space-x-2">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    loadStudentForLkpd(st);
+                                  }}
+                                  className="text-[#1D4ED8] hover:underline font-bold"
+                                >
+                                  {hasScore ? "Edit Nilai" : "Nilai LKPD"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openDetailModal(st.nis);
+                                  }}
+                                  className="text-slate-500 hover:text-slate-800 font-semibold"
+                                >
+                                  Detail
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Kanan: Panel Penilaian Cepat LKPD */}
+              <div className="lg:col-span-4 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">Penilaian Cepat LKPD</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {activeLkpdStudent
+                        ? `${activeLkpdStudent.nama} • ${activeLkpdStudent.kelas || "-"}`
+                        : "Pilih siswa dari tabel"}
+                    </p>
+                  </div>
+                  {activeLkpdStudent && (
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        typeof activeLkpdStudent.lkpdScore === "number"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-amber-50 text-amber-800"
+                      }`}
+                    >
+                      {typeof activeLkpdStudent.lkpdScore === "number" ? "Selesai" : "Menunggu"}
+                    </span>
+                  )}
+                </div>
+
+                {activeLkpdStudent ? (
+                  <>
+                    <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 text-xs text-slate-700 space-y-1.5">
+                      <div className="text-[11px] font-bold text-slate-500">Refleksi Eksperimen Siswa:</div>
+                      {loadingLkpdDetail ? (
+                        <div className="text-slate-400 italic">Memuat jawaban LKPD...</div>
+                      ) : activeLkpdDetail?.lkpd?.reflectionAnswers?.length ? (
+                        <p className="leading-relaxed">
+                          &ldquo;
+                          {activeLkpdDetail.lkpd.reflectionAnswers
+                            .map((r: any) => r.answer || r.jawaban || String(r))
+                            .join(" — ")}
+                          &rdquo;
+                        </p>
+                      ) : (
+                        <p className="text-slate-400 italic">
+                          Siswa belum mengirim catatan refleksi LKPD.
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Skor LKPD (0–100)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={lkpdInputScore}
+                        onChange={(e) => setLkpdInputScore(e.target.value)}
+                        placeholder="Contoh: 90"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold focus:outline-none focus:border-[#1D4ED8]"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={savingLkpd || !lkpdInputScore}
+                      onClick={() => handleSaveLkpd(false)}
+                      className="w-full py-2.5 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-sm transition-colors disabled:opacity-50"
+                    >
+                      {savingLkpd ? "Menyimpan..." : "Simpan Nilai LKPD"}
+                    </button>
+                  </>
+                ) : (
+                  <div className="text-xs text-slate-400 py-6 text-center">
+                    Klik salah satu baris siswa di tabel untuk menilai LKPD secara cepat.
+                  </div>
+                )}
+              </div>
+            </div>
+          </main>
+        )}
+
+        {/* ===== TAB 2: KELOLA KELAS & KODE MASUK SISWA (PERSIS MOCKUP) ===== */}
+        {activeTab === "kelas" && (
+          <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                  Kelola Kelas &amp; Kode Masuk Siswa
+                </h1>
+                <p className="text-xs text-slate-500 mt-1">
+                  Setiap kelas memiliki kode unik per tahun ajaran agar data siswa tetap rapi bertahun-tahun.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("progres")}
+                className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold flex items-center gap-1.5"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Kembali ke Progres</span>
+              </button>
+            </div>
+
+            {/* Form Tambah Kelas Baru */}
             <form
               onSubmit={handleCreateClass}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-indigo-50/60 border border-indigo-100 rounded-2xl p-4"
+              className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-3"
             >
               <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">Nama Kelas *</label>
+                <h2 className="text-sm font-extrabold text-slate-900">
+                  Tambah Kelas Baru (Multi-Tahun Ajaran)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Buat kelas baru setiap semester atau tahun ajaran baru, lalu bagikan kodenya ke siswa.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <input
                   type="text"
                   required
                   value={newClassName}
                   onChange={(e) => setNewClassName(e.target.value)}
-                  placeholder="Contoh: VIII-A"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                  placeholder="Nama kelas (mis. 9A / VIII-A)"
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-48 focus:outline-none focus:border-[#1D4ED8]"
                 />
-              </div>
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">Tahun Ajaran *</label>
                 <input
                   type="text"
                   required
                   value={newAcademicYear}
                   onChange={(e) => setNewAcademicYear(e.target.value)}
-                  placeholder="2026/2027"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                  placeholder="TA 2026/2027"
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-36 focus:outline-none focus:border-[#1D4ED8]"
                 />
-              </div>
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">Sekolah</label>
                 <input
                   type="text"
                   value={newClassSchool}
                   onChange={(e) => setNewClassSchool(e.target.value)}
-                  placeholder="SMP Negeri 8 Banda Aceh"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                  placeholder="Nama Sekolah"
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-52 focus:outline-none focus:border-[#1D4ED8]"
                 />
-              </div>
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">Kode Kelas (Opsional)</label>
                 <input
                   type="text"
                   value={newCustomCode}
                   onChange={(e) => setNewCustomCode(e.target.value.toUpperCase())}
-                  placeholder="Otomatis jika kosong"
-                  className="w-full px-3 py-2 text-xs font-mono uppercase rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                  placeholder="Kode opsional (otomatis)"
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono uppercase w-44 focus:outline-none focus:border-[#1D4ED8]"
                 />
-              </div>
-              <div className="flex items-end">
                 <button
                   type="submit"
                   disabled={creatingClass}
-                  className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-sm transition-all disabled:opacity-50"
+                  className="px-5 py-2 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50"
                 >
-                  {creatingClass ? "Menyimpan..." : "Simpan Kelas"}
+                  <Plus className="w-4 h-4" />
+                  <span>{creatingClass ? "Membuat..." : "Buat Kelas Baru"}</span>
                 </button>
               </div>
             </form>
-          )}
 
-          {loadingClasses ? (
-            <div className="text-xs text-slate-400 py-4 text-center">Memuat daftar kelas...</div>
-          ) : classes.length === 0 ? (
-            <div className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-4 text-center">
-              Belum ada kelas khusus dibuat. Klik <strong>&ldquo;Buat Kelas Baru&rdquo;</strong> untuk membuat kode akses kelas (misalnya <code>VIII-A</code>, <code>VIII-B</code>) yang bisa dipakai siswa di kelas masing-masing.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {classes.map((cls) => (
-                <div
-                  key={cls._id}
-                  className={`p-4 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${
-                    cls.isActive
-                      ? "bg-white border-slate-200 hover:border-indigo-300 shadow-sm"
-                      : "bg-slate-50 border-slate-200 opacity-70"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-black text-slate-900">Kelas {cls.name}</h3>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          cls.isActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"
-                        }`}>
-                          {cls.isActive ? "Aktif" : "Arsip"}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        {cls.school} • TA {cls.academicYear}
-                      </p>
-                    </div>
-                    <span className="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-extrabold">
-                      {cls.studentCount ?? 0} Siswa
-                    </span>
-                  </div>
-
-                  {/* Kode Akses Kelas */}
-                  <div className="flex items-center justify-between bg-slate-900 text-white px-3 py-2 rounded-xl">
-                    <div className="flex items-center gap-2">
-                      <KeyRound className="w-3.5 h-3.5 text-amber-400" />
-                      <span className="font-mono text-xs font-black tracking-wider">{cls.classCode}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyCode(cls.classCode)}
-                      className="text-[10px] font-bold px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 flex items-center gap-1 transition-colors"
-                    >
-                      <Copy className="w-3 h-3" />
-                      <span>{copiedCode === cls.classCode ? "Tersalin!" : "Salin"}</span>
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setKelasFilter(cls.name);
-                        setCurrentPage(1);
-                      }}
-                      className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800"
-                    >
-                      Filter Siswa Kelas Ini →
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleClassActive(cls)}
-                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1"
-                    >
-                      <Archive className="w-3 h-3" />
-                      <span>{cls.isActive ? "Arsipkan" : "Aktifkan"}</span>
-                    </button>
-                  </div>
+            {/* Grid Kartu Kelas */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {classes.length === 0 ? (
+                <div className="col-span-full bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">
+                  Belum ada kelas yang dibuat. Isi form di atas untuk membuat kelas pertamamu!
                 </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* PEMBERITAHUAN GURU: PUSAT DATA TERSIMPAN DAN DAPAT DIUNDUH KAPAN SAJA */}
-        <div className="bg-gradient-to-r from-indigo-900 to-[#3B368A] text-white p-5 rounded-3xl shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-              <Database className="w-6 h-6 text-emerald-400" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-black">Pusat Data Penelitian &amp; Evaluasi Siswa VIREXA</h2>
-                <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[9.5px] font-black px-2 py-0.5 rounded-full">
-                  MongoDB Single Source of Truth
-                </span>
-              </div>
-              <p className="text-xs text-indigo-200 mt-1 max-w-3xl leading-relaxed">
-                Seluruh aktivitas praktikum dari ~20 siswa (Identitas, Pre-Test, Reagen Lab, Uji Lakmus, Organ Tubuh, LKPD, Post-Test, &amp; N-Gain) <strong>otomatis tersimpan secara terpusat di server database MongoDB</strong>. Guru tidak perlu mengambil data dari laptop siswa satu per satu; data dapat dipantau, dinilai, dan diekspor ke file CSV kapan saja (selama atau setelah praktikum selesai).
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* 4. KARTU STATISTIK LENGKAP PENELITIAN */}
-        <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
-          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
-            <span className="text-[11px] text-slate-400 font-bold uppercase">Total Siswa</span>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl font-black text-slate-900">{ringkasan.total}</span>
-              <span className="text-xs text-slate-400">anak</span>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
-            <span className="text-[11px] text-slate-400 font-bold uppercase">Selesai Lengkap</span>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl font-black text-emerald-600">{ringkasan.selesai}</span>
-              <span className="text-xs text-slate-400">siswa</span>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
-            <span className="text-[11px] text-slate-400 font-bold uppercase">Rata Pre-Test</span>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl font-black text-blue-600">{ringkasan.avgPre}</span>
-              <span className="text-xs text-slate-400">/ 100</span>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
-            <span className="text-[11px] text-slate-400 font-bold uppercase">Rata Post-Test</span>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl font-black text-emerald-600">{ringkasan.avgPost}</span>
-              <span className="text-xs text-slate-400">/ 100</span>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
-            <span className="text-[11px] text-slate-400 font-bold uppercase">Rata N-Gain</span>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl font-black text-violet-600">{ringkasan.avgGain}</span>
-              <span className="text-xs text-slate-400">Hake</span>
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
-            <span className="text-[11px] text-slate-400 font-bold uppercase">Rata Nilai LKPD</span>
-            <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl font-black text-amber-600">{ringkasan.avgLkpd}</span>
-              <span className="text-xs text-slate-400">/ 100</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 5. TABEL DATA SISWA, FILTER, SEARCH, SORT */}
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-          
-          {/* Baris Kontrol Filter & Search */}
-          <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
-            {/* Input Pencarian */}
-            <div className="relative w-full sm:w-64">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Cari Nama atau NIS..."
-                className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-500"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
-              />
-            </div>
-
-            {/* Filter Kelas, Status, dan Pengurutan */}
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={kelasFilter}
-                onChange={(e) => {
-                  setKelasFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl focus:outline-none"
-              >
-                {kelasOptions.map((k) => (
-                  <option key={k} value={k}>
-                    {k === "Semua" ? "Semua Kelas" : `Kelas ${k}`}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl focus:outline-none"
-              >
-                <option value="Semua">Semua Status</option>
-                <option value="completed">Selesai Lengkap</option>
-                <option value="awaiting-lkpd">Menunggu Nilai LKPD</option>
-                <option value="in-progress">Sedang Belajar</option>
-              </select>
-
-              <select
-                value={`${sortBy}-${sortOrder}`}
-                onChange={(e) => {
-                  const [b, o] = e.target.value.split("-") as [any, any];
-                  setSortBy(b);
-                  setSortOrder(o);
-                }}
-                className="px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl focus:outline-none"
-              >
-                <option value="nama-asc">Nama (A-Z)</option>
-                <option value="nama-desc">Nama (Z-A)</option>
-                <option value="post-desc">Nilai Post-Test Tertinggi</option>
-                <option value="gain-desc">N-Gain Tertinggi</option>
-                <option value="pre-asc">Pre-Test Terendah</option>
-              </select>
-            </div>
-          </div>
-
-          {error && (
-            <div className="px-5 py-3 text-xs text-red-600 bg-red-50 border-y border-red-100">{error}</div>
-          )}
-
-          {loading && (
-            <div className="px-5 py-8 text-xs text-slate-500 flex items-center justify-center gap-2">
-              <Activity className="h-4 w-4 animate-pulse text-indigo-600" /> Memuat data penelitian siswa dari MongoDB...
-            </div>
-          )}
-
-          {/* Tabel Rekap */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50 text-slate-500 font-extrabold uppercase text-[10px] tracking-wider border-b border-slate-200">
-                  <th className="px-4 py-3.5">No</th>
-                  <th className="px-4 py-3.5">Siswa</th>
-                  <th className="px-4 py-3.5">Kelas</th>
-                  <th className="px-4 py-3.5">Tahap Belajar</th>
-                  <th className="px-4 py-3.5 text-center">Pre-Test</th>
-                  <th className="px-4 py-3.5 text-center">Post-Test</th>
-                  <th className="px-4 py-3.5 text-center">N-Gain</th>
-                  <th className="px-4 py-3.5 text-center">Nilai LKPD</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-medium">
-                {paginatedStudents.map((student, idx) => (
-                  <tr key={student.nis} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-4 py-3.5 text-slate-400 font-bold">
-                      {(currentPage - 1) * itemsPerPage + idx + 1}
-                    </td>
-                    <td className="px-4 py-3.5">
+              ) : (
+                classes.map((cls) => (
+                  <div
+                    key={cls._id}
+                    className={`bg-white rounded-3xl border p-5 shadow-sm flex flex-col justify-between gap-4 ${
+                      cls.isActive ? "border-slate-200/90" : "border-slate-200 opacity-75"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-bold text-slate-900">{student.nama}</p>
-                        <p className="text-[10px] text-slate-400 font-mono">NIS: {student.nis}</p>
+                        <div className="text-[11px] font-bold text-[#1D4ED8]">
+                          TA {cls.academicYear}
+                        </div>
+                        <h3 className="text-lg font-black text-slate-900 mt-0.5">
+                          Kelas {cls.name}
+                        </h3>
+                        <p className="text-[11px] text-slate-400">{cls.school}</p>
                       </div>
-                    </td>
-                    <td className="px-4 py-3.5 text-slate-600">{student.kelas || "-"}</td>
-                    <td className="px-4 py-3.5 min-w-[170px]">
-                      <p className="text-[11px] font-bold text-slate-700 mb-1.5">{stageLabel[student.stage]}</p>
-                      <div className="flex items-center gap-1">
-                        {stageProgress(student.stage).map((item) => (
-                          <span
-                            key={`${student.nis}-${item.key}`}
-                            className={`h-2 w-2 rounded-full ${item.done ? "bg-indigo-500" : "bg-slate-200"}`}
-                            title={stageLabel[item.key]}
-                          />
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 text-center font-bold text-blue-600 bg-blue-50/20">
-                      {student.preTestScore ?? "-"}
-                    </td>
-                    <td className="px-4 py-3.5 text-center font-bold text-emerald-600 bg-emerald-50/20">
-                      {student.postTestScore ?? "-"}
-                    </td>
-                    <td className="px-4 py-3.5 text-center font-bold text-violet-600 bg-violet-50/20">
-                      {typeof student.learningGain === "number" ? student.learningGain.toFixed(2) : "-"}
-                    </td>
-                    <td className="px-4 py-3.5 text-center font-bold">
-                      {typeof student.lkpdScore === "number" ? (
-                        <span className="text-slate-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                          {student.lkpdScore}
-                        </span>
-                      ) : (
-                        <span className="text-slate-300 italic text-[11px]">Belum Diisi</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        student.status === "completed"
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : student.status === "awaiting-lkpd"
-                            ? "bg-amber-50 text-amber-700 border border-amber-200"
-                            : "bg-slate-100 text-slate-600 border border-slate-200"
-                      }`}>
-                        {student.status === "completed"
-                          ? "✓ Selesai"
-                          : student.status === "awaiting-lkpd"
-                            ? "⏳ Butuh LKPD"
-                            : "Proses"}
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          cls.isActive
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {cls.isActive ? "Aktif" : "Diarsipkan"}
                       </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-right space-x-1">
-                      <button
-                        onClick={() => openStudentDetail(student.nis)}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg transition-colors"
-                        title="Lihat detail lengkap observasi, tes, dan LKPD"
-                      >
-                        <Eye className="w-3 h-3 text-indigo-600" />
-                        <span>Detail</span>
-                      </button>
+                    </div>
 
-                      <button 
-                        onClick={() => {
-                          setSelectedStudentForLkpd(student);
-                          setInputNilai(student.lkpdScore?.toString() || "");
-                        }}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg transition-colors border border-indigo-200"
-                        title="Beri nilai lembar kerja LKPD"
-                      >
-                        <span>Nilai LKPD</span>
-                        <ArrowUpRight className="w-3 h-3" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                    <div className="rounded-2xl bg-blue-50/70 border border-blue-100 p-3.5 flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[10px] font-semibold text-slate-500">
+                          {cls.isActive ? "Kode Kelas Siswa" : "Kode Kelas Lama"}
+                        </div>
+                        <div className="font-mono text-base font-black text-[#1D4ED8] tracking-wide">
+                          {cls.classCode}
+                        </div>
+                      </div>
+                      {cls.isActive ? (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCode(cls.classCode)}
+                          className="px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 flex items-center gap-1 shadow-sm"
+                        >
+                          {copiedCode === cls.classCode ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-600" />
+                              <span>Tersalin</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" />
+                              <span>Salin Kode</span>
+                            </>
+                          )}
+                        </button>
+                      ) : (
+                        <span className="text-[11px] font-bold text-slate-400">Terkunci</span>
+                      )}
+                    </div>
 
-                {!loading && filteredAndSortedStudents.length === 0 && (
-                  <tr>
-                    <td colSpan={10} className="px-6 py-12 text-center text-slate-400">
-                      Tidak ada data siswa yang cocok dengan filter atau pencarian saat ini.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Baris Pagination */}
-          <div className="p-4 border-t border-slate-100 flex items-center justify-between bg-slate-50/40 text-xs">
-            <span className="text-slate-500 font-medium">
-              Menampilkan {paginatedStudents.length} dari {filteredAndSortedStudents.length} siswa
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="p-1.5 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-40"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="text-slate-700 font-bold">
-                {currentPage} / {totalPages}
-              </span>
-              <button
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
-                className="p-1.5 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-40"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <span className="text-slate-500 font-semibold">
+                        {cls.studentCount ?? 0} Siswa Terdaftar
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleClassArchive(cls)}
+                          className="text-slate-400 hover:text-slate-700 text-[11px] font-bold flex items-center gap-1"
+                        >
+                          <Archive className="w-3 h-3" />
+                          <span>{cls.isActive ? "Arsip" : "Aktifkan"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedClassCode(cls.classCode);
+                            setActiveTab("progres");
+                          }}
+                          className="text-[#1D4ED8] hover:underline font-bold flex items-center gap-0.5"
+                        >
+                          <span>Lihat Progres</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
-          </div>
-        </div>
+          </main>
+        )}
 
-      </main>
-
-      {/* 6. MODAL DETAIL EVALUASI SISWA */}
-      {detailStudentNis && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 max-h-[85vh] overflow-y-auto space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        {/* ===== TAB 3: PENILAIAN LKPD REFLEKSI SISWA (PERSIS MOCKUP) ===== */}
+        {activeTab === "lkpd" && (
+          <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
+            <div className="flex items-center justify-between gap-4">
               <div>
-                <h3 className="text-base font-black text-slate-900">
-                  Detail Evaluasi Siswa: {detailData?.student.nama || detailStudentNis}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  NIS: {detailStudentNis} • Kelas: {detailData?.student.kelas || "-"} • Sekolah: {detailData?.student.sekolah || "-"}
+                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                  Penilaian LKPD Refleksi Siswa
+                </h1>
+                <p className="text-xs text-slate-500 mt-1">
+                  Periksa jawaban refleksi praktikum siswa dan berikan skor 0–100 secara berurutan.
                 </p>
               </div>
               <button
-                onClick={() => setDetailStudentNis(null)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+                type="button"
+                onClick={() => setActiveTab("progres")}
+                className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold flex items-center gap-1.5"
               >
-                <X className="w-5 h-5" />
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Kembali ke Progres</span>
               </button>
             </div>
 
-            {loadingDetail ? (
-              <div className="py-12 flex flex-col items-center justify-center text-xs text-slate-500 gap-2">
-                <Activity className="w-6 h-6 animate-pulse text-indigo-600" />
-                <span>Mengambil riwayat lengkap siswa dari MongoDB...</span>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* Antrean LKPD Masuk */}
+              <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-slate-900">Antrean LKPD Masuk</h2>
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold">
+                    {kpi.menungguLkpd} Belum Dinilai
+                  </span>
+                </div>
+
+                <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+                  {filteredStudents.map((st) => {
+                    const isSelected = activeLkpdStudent?.nis === st.nis;
+                    const hasScore = typeof st.lkpdScore === "number";
+                    return (
+                      <button
+                        key={st._id}
+                        type="button"
+                        onClick={() => loadStudentForLkpd(st)}
+                        className={`w-full text-left p-3.5 rounded-2xl border-2 transition-all flex items-center justify-between gap-2 ${
+                          isSelected
+                            ? "border-[#1D4ED8] bg-blue-50/40"
+                            : "border-slate-200 hover:border-slate-300 bg-white"
+                        }`}
+                      >
+                        <div>
+                          <div className="text-xs font-extrabold text-slate-900">{st.nama}</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">
+                            NIS {st.nis} • {st.kelas || "-"}
+                          </div>
+                        </div>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                            hasScore
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-amber-50 text-amber-800"
+                          }`}
+                        >
+                          {hasScore ? `Skor ${st.lkpdScore}` : "Menunggu"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            ) : detailData ? (
-              <div className="space-y-4 text-xs">
-                {/* Rangkuman Nilai Akademik */}
-                <div className="grid grid-cols-4 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
-                  <div className="text-center">
-                    <span className="text-[10px] text-slate-400 block font-bold">Pre-Test</span>
-                    <span className="text-base font-black text-blue-600">{detailData.student.preTestScore ?? "-"}</span>
-                  </div>
-                  <div className="text-center">
-                    <span className="text-[10px] text-slate-400 block font-bold">Post-Test</span>
-                    <span className="text-base font-black text-emerald-600">{detailData.student.postTestScore ?? "-"}</span>
-                  </div>
-                  <div className="text-center">
-                    <span className="text-[10px] text-slate-400 block font-bold">N-Gain</span>
-                    <span className="text-base font-black text-violet-600">
-                      {typeof detailData.student.learningGain === "number" ? detailData.student.learningGain.toFixed(2) : "-"}
-                    </span>
-                  </div>
-                  <div className="text-center">
-                    <span className="text-[10px] text-slate-400 block font-bold">LKPD</span>
-                    <span className="text-base font-black text-amber-600">{detailData.student.lkpdScore ?? "-"}</span>
-                  </div>
-                </div>
 
-                {/* Riwayat Eksperimen Virtual Lab */}
-                <div className="border border-slate-200 rounded-2xl p-3.5 space-y-2">
-                  <h4 className="font-bold text-slate-900 flex items-center gap-1.5">
-                    <FlaskConical className="w-4 h-4 text-indigo-600" />
-                    <span>Aktivitas Praktikum Kimia Virtual</span>
-                  </h4>
-                  {detailData.labActivities.length > 0 ? (
-                    detailData.labActivities.map((lab: any, i: number) => (
-                      <div key={i} className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1">
-                        <div className="flex justify-between font-bold">
-                          <span>Sesi: {lab.sessionId}</span>
-                          <span className="text-emerald-600">pH Terukur: {lab.simulatedPH}</span>
-                        </div>
-                        <p className="text-[11px] text-slate-600">
-                          Reagen: {(lab.selectedReagents || []).map((r: any) => r.nama).join(", ")}
+              {/* Lembar Jawaban Detail */}
+              <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-5">
+                {activeLkpdStudent ? (
+                  <>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-extrabold text-slate-900">
+                          Lembar Jawaban: {activeLkpdStudent.nama}
+                        </h2>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          NIS {activeLkpdStudent.nis} • Kelas {activeLkpdStudent.kelas || "-"}
                         </p>
-                        <div className="flex gap-3 text-[10px] text-slate-500 pt-1">
-                          <span>Email Gigi: {lab.organResponses?.gigiHealth}%</span>
-                          <span>Dinding Lambung: {lab.organResponses?.lambungHealth}%</span>
-                          <span>Ginjal: {lab.organResponses?.ginjalHealth}%</span>
-                        </div>
                       </div>
-                    ))
-                  ) : (
-                    <p className="text-slate-400 italic">Belum ada catatan aktivitas lab tercatat.</p>
-                  )}
-                </div>
-
-                {/* Catatan Lembar LKPD */}
-                <div className="border border-slate-200 rounded-2xl p-3.5 space-y-2">
-                  <h4 className="font-bold text-slate-900 flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-amber-600" />
-                    <span>Catatan LKPD & Refleksi</span>
-                  </h4>
-                  {detailData.lkpd ? (
-                    <div className="space-y-1.5">
-                      <p className="text-slate-700">
-                        Status Pengumpulan: <strong className="text-slate-900">{detailData.lkpd.submissionStatus}</strong>
-                      </p>
-                      {detailData.lkpd.teacherFeedback && (
-                        <p className="p-2 bg-amber-50 rounded-xl text-amber-900 text-[11px] border border-amber-200">
-                          Feedback Guru: {detailData.lkpd.teacherFeedback}
-                        </p>
+                      {activeLkpdDetail?.labActivities?.[0]?.simulatedPH !== undefined && (
+                        <span className="px-3 py-1 rounded-full bg-blue-50 text-[#1D4ED8] font-mono text-xs font-black">
+                          pH {Number(activeLkpdDetail.labActivities[0].simulatedPH).toFixed(1)}
+                        </span>
                       )}
                     </div>
+
+                    <div className="space-y-3">
+                      {loadingLkpdDetail ? (
+                        <div className="p-4 rounded-2xl bg-slate-50 text-xs text-slate-400">
+                          Memuat jawaban refleksi siswa...
+                        </div>
+                      ) : activeLkpdDetail?.lkpd?.reflectionAnswers?.length ? (
+                        activeLkpdDetail.lkpd.reflectionAnswers.map((ans: any, idx: number) => (
+                          <div
+                            key={idx}
+                            className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1"
+                          >
+                            <div className="text-[11px] font-bold text-[#1D4ED8]">
+                              Jawaban {idx + 1} {ans.question ? `— ${ans.question}` : ""}:
+                            </div>
+                            <p className="text-xs text-slate-800 leading-relaxed">
+                              &ldquo;{ans.answer || ans.jawaban || String(ans)}&rdquo;
+                            </p>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
+                          Belum ada jawaban refleksi tertulis dari siswa ini.
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                          Nilai Akhir LKPD (0–100)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={lkpdInputScore}
+                          onChange={(e) => setLkpdInputScore(e.target.value)}
+                          placeholder="0 - 100"
+                          className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-black focus:outline-none focus:border-[#1D4ED8]"
+                        />
+                      </div>
+                      <div className="flex items-end">
+                        <button
+                          type="button"
+                          disabled={savingLkpd || !lkpdInputScore}
+                          onClick={() => handleSaveLkpd(true)}
+                          className="w-full py-3 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-sm transition-colors disabled:opacity-50"
+                        >
+                          {savingLkpd ? "Menyimpan..." : "Simpan & Lanjut Siswa Berikutnya"}
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="py-12 text-center text-xs text-slate-400">
+                    Pilih siswa di daftar kiri untuk menilai LKPD.
+                  </div>
+                )}
+              </div>
+            </div>
+          </main>
+        )}
+
+        {/* ===== TAB 4: ROSTER CSV/EXCEL ===== */}
+        {activeTab === "roster" && (
+          <main className="p-5 sm:p-8 max-w-4xl w-full space-y-6 animate-claude-reveal">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                Impor Roster Siswa (CSV / Excel)
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                Tempel daftar siswa dari Excel (format: <code>NIS, Nama, Kelas, Sekolah</code>) untuk mencegah siswa salah mengetik NIS teman.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+              <textarea
+                rows={8}
+                value={rosterCsvText}
+                onChange={(e) => setRosterCsvText(e.target.value)}
+                placeholder={"202609001, Nadia Putri Pratama, 9A, SMP Negeri 8 Banda Aceh\n202609002, Bagas Pratama Wijaya, 9A, SMP Negeri 8 Banda Aceh"}
+                className="w-full p-4 rounded-2xl border border-slate-300 font-mono text-xs focus:outline-none focus:border-[#1D4ED8]"
+              />
+              <button
+                type="button"
+                disabled={importingRoster || !rosterCsvText.trim()}
+                onClick={handleImportRoster}
+                className="px-5 py-2.5 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50"
+              >
+                <Upload className="w-4 h-4" />
+                <span>{importingRoster ? "Mengimpor..." : "Simpan Roster ke Database"}</span>
+              </button>
+            </div>
+          </main>
+        )}
+      </div>
+
+      {/* MODAL DETAIL EVALUASI SISWA */}
+      {(detailModalData || loadingDetailModal) && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 max-h-[85vh] overflow-y-auto space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <Eye className="w-4 h-4 text-[#1D4ED8]" />
+                <span>Detail Evaluasi Siswa</span>
+              </h3>
+              <button onClick={() => setDetailModalData(null)}>
+                <X className="w-5 h-5 text-slate-400 hover:text-slate-700" />
+              </button>
+            </div>
+            {loadingDetailModal ? (
+              <div className="py-10 text-center text-xs text-slate-400">Memuat data siswa...</div>
+            ) : detailModalData ? (
+              <div className="space-y-4 text-xs">
+                <div className="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                  <div><strong>Nama:</strong> {detailModalData.student.nama}</div>
+                  <div><strong>NIS:</strong> {detailModalData.student.nis}</div>
+                  <div><strong>Kelas:</strong> {detailModalData.student.kelas || "-"}</div>
+                  <div><strong>Status:</strong> {detailModalData.student.status}</div>
+                  <div><strong>Pre-Test:</strong> {detailModalData.student.preTestScore ?? "-"}</div>
+                  <div><strong>Post-Test:</strong> {detailModalData.student.postTestScore ?? "-"}</div>
+                  <div><strong>N-Gain:</strong> {detailModalData.student.learningGain ?? "-"}</div>
+                  <div><strong>Nilai LKPD:</strong> {detailModalData.student.lkpdScore ?? "-"}</div>
+                </div>
+                <div>
+                  <h4 className="font-bold text-slate-800 mb-1.5">
+                    Riwayat Aktivitas Virtual Lab ({detailModalData.labActivities?.length || 0})
+                  </h4>
+                  {detailModalData.labActivities?.length ? (
+                    <div className="space-y-2">
+                      {detailModalData.labActivities.map((a: any, i: number) => (
+                        <div key={i} className="p-3 rounded-xl border border-slate-200 bg-white">
+                          <strong>pH {Number(a.simulatedPH ?? 7).toFixed(1)}</strong> —{" "}
+                          {Array.isArray(a.reagentSequence)
+                            ? a.reagentSequence.map((r: any) => r.reagen || r).join(" + ")
+                            : "Eksperimen Asam-Basa"}
+                        </div>
+                      ))}
+                    </div>
                   ) : (
-                    <p className="text-slate-400 italic">Siswa belum mengumpulkan lembar LKPD.</p>
+                    <div className="text-slate-400 italic">Belum ada aktivitas praktikum.</div>
                   )}
                 </div>
               </div>
@@ -1152,73 +1205,6 @@ export default function TeacherDashboard() {
           </div>
         </div>
       )}
-
-      {/* 7. MODAL INPUT NILAI LKPD */}
-      {selectedStudentForLkpd && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-            <div>
-              <h3 className="text-base font-extrabold text-slate-900">Input Nilai LKPD Siswa</h3>
-              <p className="text-slate-500 text-xs mt-0.5">
-                Masukkan nilai evaluasi LKPD untuk: <strong className="text-slate-800">{selectedStudentForLkpd.nama}</strong> ({selectedStudentForLkpd.nis})
-              </p>
-            </div>
-            
-            <form onSubmit={handleSaveNilaiLkpd} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1.5">
-                  Skor Nilai LKPD (0 - 100)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  required
-                  placeholder="Contoh: 85"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 text-sm font-bold"
-                  value={inputNilai}
-                  onChange={(e) => setInputNilai(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1.5">
-                  Catatan / Masukan Guru (Opsional)
-                </label>
-                <textarea
-                  placeholder="Contoh: Pengamatan kertas lakmus dan interpretasi asam basa sangat cermat."
-                  rows={3}
-                  className="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 text-xs"
-                  value={inputFeedback}
-                  onChange={(e) => setInputFeedback(e.target.value)}
-                />
-              </div>
-
-              <div className="flex items-center gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedStudentForLkpd(null);
-                    setInputNilai("");
-                    setInputFeedback("");
-                  }}
-                  className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="flex-1 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md transition-colors disabled:opacity-50"
-                >
-                  {saving ? "Menyimpan..." : "Simpan Nilai & Selesaikan"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShieldCheck, ArrowRight } from "lucide-react";
 import { signIn } from "next-auth/react";
 
 export default function LoginPage() {
@@ -26,7 +26,7 @@ export default function LoginPage() {
 
     if (!result || result.error) {
       setLoading(false);
-      setError(result?.error || "Email atau password salah");
+      setError(result?.error || "Email atau password tidak sesuai.");
       return;
     }
 
@@ -48,10 +48,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-virexa-bg px-6">
-      <div className="w-full max-w-md rounded-xl2 bg-white p-8 shadow-sm">
-        {/* Menggunakan Logo Baru VIREXA */}
-        <Link href="/" className="flex items-center justify-center gap-2">
+    <main className="flex min-h-screen items-center justify-center bg-[#F4F7FB] px-6 py-10">
+      <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-sm border border-slate-200/80 animate-claude-reveal">
+        <Link href="/" className="flex items-center justify-center">
           <img
             src="/images/virexa-logo.png"
             alt="VIREXA Logo"
@@ -59,30 +58,30 @@ export default function LoginPage() {
           />
         </Link>
 
-        <h1 className="mt-6 text-center font-display text-2xl font-bold text-virexa-navy">
-          Masuk ke Lab Virtualmu
+        <h1 className="mt-5 text-center font-display text-2xl font-bold text-slate-900">
+          Portal Guru &amp; Super Admin
         </h1>
-        <p className="mt-1 text-center text-sm text-slate-500">
-          Lanjutkan misi sains kamu di VIREXA.
+        <p className="mt-1 text-center text-xs text-slate-500">
+          Masuk dengan email terdaftar untuk memantau kelas, LKPD, dan data penelitian.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-7 space-y-4">
           <div>
-            <label className="text-sm font-medium text-slate-700">Email</label>
+            <label className="text-xs font-bold text-slate-700">Email</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-virexa-blue focus:outline-none"
-              placeholder="kamu@email.com"
+              className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-[#1D4ED8] focus:outline-none"
+              placeholder="nama@sekolah.sch.id"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-slate-700">Password</label>
-              <Link href="/forgot-password" className="text-xs font-medium text-virexa-blue hover:underline">
+              <label className="text-xs font-bold text-slate-700">Password</label>
+              <Link href="/forgot-password" className="text-xs font-semibold text-[#1D4ED8] hover:underline">
                 Lupa password?
               </Link>
             </div>
@@ -91,31 +90,48 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-virexa-blue focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:border-[#1D4ED8] focus:outline-none"
               placeholder="••••••••"
             />
           </div>
 
           {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>
+            <p className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700">
+              {error}
+            </p>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-virexa-blue py-2.5 font-semibold text-white transition hover:bg-virexa-blue-dark disabled:opacity-60 shadow-md shadow-indigo-100"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] py-3 text-sm font-bold text-white transition hover:bg-blue-800 disabled:opacity-60 shadow-sm"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Masuk
+            <span>Masuk ke Dashboard</span>
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-500">
-          Belum punya akun?{" "}
-          <Link href="/register" className="font-semibold text-virexa-blue hover:underline">
-            Daftar di sini
+        <div className="mt-6 pt-5 border-t border-slate-100 space-y-3 text-center">
+          <p className="text-xs text-slate-500">
+            Guru IPA belum punya akun?{" "}
+            <Link href="/register" className="font-bold text-[#1D4ED8] hover:underline">
+              Daftar Akun Guru
+            </Link>
+          </p>
+
+          <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span>Super Admin tidak membuka pendaftaran — login khusus akun pengelola.</span>
+          </div>
+
+          <Link
+            href="/student/identity"
+            className="inline-flex items-center justify-center gap-1.5 w-full py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-colors"
+          >
+            <span>Siswa? Masuk dengan Kode Kelas &amp; NIS</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
-        </p>
+        </div>
       </div>
     </main>
   );
