@@ -91,23 +91,28 @@ export default function SuperAdminResearchHubPage() {
     fetchAnalytics();
   }, []);
 
-  const handleExportMasterCsv = async () => {
+  const handleExportMasterExcel = async () => {
     try {
-      const res = await fetch("/api/teacher/export-csv?type=data_lengkap_penelitian");
-      if (!res.ok) throw new Error("Gagal ekspor CSV");
+      const q = new URLSearchParams();
+      if (selectedClass !== "ALL") q.set("kelas", selectedClass);
+      if (selectedYear !== "ALL") q.set("tahun", selectedYear);
+      const res = await fetch(`/api/teacher/export-excel?${q.toString()}`);
+      if (!res.ok) throw new Error("Gagal membuat Excel");
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
+      const kelasSlug = selectedClass !== "ALL" ? selectedClass.replace(/\s+/g, "_") : "Semua_Kelas";
+      const dateSlug = new Date().toISOString().split("T")[0];
       a.href = url;
-      a.download = `VIREXA_Master_Penelitian_${new Date().toISOString().split("T")[0]}.csv`;
+      a.download = `VIREXA_Hasil_Penelitian_${kelasSlug}_${dateSlug}.xlsx`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-      setNotice("File CSV Master Penelitian berhasil diunduh!");
-      setTimeout(() => setNotice(""), 4000);
+      setNotice(`File Excel 7-Sheet (${kelasSlug}, ${dateSlug}) berhasil diunduh!`);
+      setTimeout(() => setNotice(""), 4500);
     } catch {
-      setError("Gagal mengunduh file CSV.");
+      setError("Gagal mengunduh file Excel penelitian.");
     }
   };
 
@@ -307,11 +312,11 @@ export default function SuperAdminResearchHubPage() {
                 </span>
                 <button
                   type="button"
-                  onClick={handleExportMasterCsv}
+                  onClick={handleExportMasterExcel}
                   className="px-4 py-2 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Ekspor CSV</span>
+                  <span>Unduh Excel (7 Sheet)</span>
                 </button>
                 <button
                   type="button"

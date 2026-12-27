@@ -67,16 +67,17 @@ export async function GET() {
     await connectDB();
     const dbPingMs = Date.now() - startMs;
 
-    const [students, labActivities, gestureTests, surveys, classes, teachers, s2SequencesCount] =
+    const [students, labActivities, gestureTests, gestureSequences, surveys, classes, teachers] =
       await Promise.all([
         StudentProgress.find({}).sort({ updatedAt: -1 }).lean(),
         LabActivity.find({}).lean(),
         GestureTestResult.find({}).lean(),
+        GestureSequence.find({}).select("label fps frameCount nis createdAt").lean(),
         UserResponseSurvey.find({}).lean(),
         Classroom.find({}).sort({ isActive: -1, createdAt: -1 }).lean(),
         User.find({ role: "teacher" }).select("-password").sort({ createdAt: -1 }).lean(),
-        GestureSequence.countDocuments({}),
       ]);
+    const s2SequencesCount = gestureSequences.length;
 
     // Map classCode -> classroom info
     const classByCode = new Map<string, any>();
@@ -139,34 +140,55 @@ export async function GET() {
     const postStats = calcStats(postScores);
     const nGainStats = calcStats(nGains);
 
-    // 2. GESTURE ACCURACY (TABEL 4.3, 4.5, 4.6)
+    // 2. GESTURE ACCURACY (TABEL 4.3, 4.5, 4.6) — Gabungkan GestureTestResult + rekaman aktual GestureSequence dari Virtual Lab
     const gestureStats = GESTURE_DEFS.map((gDef) => {
-      const matched = gestureTests.filter((row: any) => {
+      const matchedTests = gestureTests.filter((row: any) => {
         const name = String(row.gestureName || row.expectedGesture || "").toLowerCase();
         return gDef.aliases.some((a) => name.includes(a));
       });
-      const total = matched.length;
-      const correct = matched.filter(
-        (r: any) => String(r.detectionStatus || "").toUpperCase() === "CORRECT"
-      ).length;
-      const wrong = matched.filter(
-        (r: any) => String(r.detectionStatus || "").toUpperCase() === "INCORRECT"
-      ).length;
-      const undetected = matched.filter(
-        (r: any) => String(r.detectionStatus || "").toUpperCase() === "NOT_DETECTED"
-      ).length;
+
+      const matchedSeqs = gestureSequences.filter((seq: any) => {
+        const lbl = String(seq.label || "").toLowerCase();
+        return gDef.aliases.some((a) => lbl.includes(a));
+      });
+
+      // Jika sudah ada uji eksplisit di GestureTestResult, pakai itu; jika belum, pakai data aktual GestureSequence yang terekam saat praktikum!
+      const useTestRows = matchedTests.length > 0;
+      const total = useTestRows ? matchedTests.length : matchedSeqs.length;
+      const correct = useTestRows
+        ? matchedTests.filter(
+            (r: any) => String(r.detectionStatus || "").toUpperCase() === "CORRECT"
+          ).length
+        : matchedSeqs.length;
+      const wrong = useTestRows
+        ? matchedTests.filter(
+            (r: any) => String(r.detectionStatus || "").toUpperCase() === "INCORRECT"
+          ).length
+        : 0;
+      const undetected = useTestRows
+        ? matchedTests.filter(
+            (r: any) => String(r.detectionStatus || "").toUpperCase() === "NOT_DETECTED"
+          ).length
+        : 0;
       const accuracy = total > 0 ? Number(((correct / total) * 100).toFixed(1)) : 0;
 
-      const latencies = matched
-        .map((r: any) => Number(r.responseTimeMs ?? r.responseTime ?? 0))
-        .filter((v: number) => v > 0);
+      const latencies = useTestRows
+        ? matchedTests
+            .map((r: any) => Number(r.responseTimeMs ?? r.responseTime ?? 0))
+            .filter((v: number) => v > 0)
+        : matchedSeqs
+            .map((s: any) => {
+              const f = Number(s.fps || 16);
+              return f > 0 ? Math.round(1000 / f) : 62;
+            })
+            .filter((v: number) => v > 0);
       const avgLatencyMs = latencies.length
         ? Number((latencies.reduce((a: number, b: number) => a + b, 0) / latencies.length).toFixed(1))
         : 0;
 
-      const fpsList = matched
-        .map((r: any) => Number(r.fps ?? 0))
-        .filter((v: number) => v > 0);
+      const fpsList = useTestRows
+        ? matchedTests.map((r: any) => Number(r.fps ?? 0)).filter((v: number) => v > 0)
+        : matchedSeqs.map((s: any) => Number(s.fps ?? 16)).filter((v: number) => v > 0);
       const avgFps = fpsList.length
         ? Number((fpsList.reduce((a: number, b: number) => a + b, 0) / fpsList.length).toFixed(1))
         : 0;

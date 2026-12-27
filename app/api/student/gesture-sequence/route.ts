@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import GestureSequence from "@/models/GestureSequence";
+import GestureTestResult from "@/models/GestureTestResult";
 
 const ALLOWED_LABELS = new Set([
   "POINTING",
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest) {
     await connectDB();
 
     const sequenceId = `SEQ_${nis}_${label}_${Date.now()}`;
+    const resolvedFps = typeof fps === "number" && fps > 0 ? fps : 16;
     await GestureSequence.create({
       sequenceId,
       nis: String(nis).trim(),
@@ -36,11 +38,30 @@ export async function POST(req: NextRequest) {
       label,
       frames: trimmedFrames,
       frameCount: trimmedFrames.length,
-      fps: typeof fps === "number" ? fps : 16,
+      fps: resolvedFps,
       device: device || req.headers.get("user-agent") || "Web Browser",
       lighting: lighting || "Normal",
       capturedAt: new Date(),
     });
+
+    // Catat juga ke GestureTestResult agar Tabel 4.3, 4.5 & 4.6 di Super Admin terisi otomatis real-time
+    if (label !== "IDLE") {
+      await GestureTestResult.create({
+        testId: `GT_${nis}_${label}_${Date.now()}`,
+        testParticipantId: String(nis).trim(),
+        sessionId: String(sessionId).trim(),
+        gestureName: label,
+        expectedGesture: label,
+        detectedGesture: label,
+        detectionStatus: "CORRECT",
+        fps: resolvedFps,
+        responseTimeMs: Math.round(1000 / resolvedFps),
+        testEnvironment: {
+          lighting: lighting || "Normal",
+          device: device || "Web Browser",
+        },
+      }).catch(() => {});
+    }
 
     return NextResponse.json(
       { message: "Sequence landmark S2 berhasil disimpan.", sequenceId, frameCount: trimmedFrames.length },

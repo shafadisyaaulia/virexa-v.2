@@ -306,6 +306,35 @@ export default function TeacherDashboardPage() {
     setTimeout(() => setCopiedCode(null), 1800);
   };
 
+  const handleExportExcel = async () => {
+    setShowExportMenu(false);
+    setExportingType("excel");
+    try {
+      const selectedCls = classes.find((c) => c.classCode === selectedClassCode);
+      const q = new URLSearchParams();
+      if (selectedCls?.name) q.set("kelas", selectedCls.name);
+      if (selectedCls?.academicYear) q.set("tahun", selectedCls.academicYear);
+      const res = await fetch(`/api/teacher/export-excel?${q.toString()}`);
+      if (!res.ok) throw new Error("Gagal membuat file Excel.");
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const kelasSlug = selectedCls?.name ? selectedCls.name.replace(/\s+/g, "_") : "Semua_Kelas";
+      const dateSlug = new Date().toISOString().split("T")[0];
+      a.href = url;
+      a.download = `VIREXA_Hasil_Penelitian_${kelasSlug}_${dateSlug}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      showToast("success", `Excel 7-Sheet (${kelasSlug}, ${dateSlug}) berhasil diunduh!`);
+    } catch (err: any) {
+      showToast("error", err?.message || "Gagal mengunduh Excel.");
+    } finally {
+      setExportingType(null);
+    }
+  };
+
   const handleExportCSV = async (type: string, label: string) => {
     setShowExportMenu(false);
     setExportingType(type);
@@ -548,6 +577,12 @@ export default function TeacherDashboardPage() {
                   </button>
                   {showExportMenu && (
                     <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50">
+                      <button
+                        onClick={handleExportExcel}
+                        className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 mb-1 transition-colors"
+                      >
+                        ★ Unduh Excel Lengkap (7 Sheet .xlsx)
+                      </button>
                       {[
                         ["rekap_seluruh_siswa", "Rekap Nilai Seluruh Siswa"],
                         ["hasil_pre_test", "Hasil Pre-Test"],
