@@ -337,6 +337,81 @@ export async function GET() {
       };
     });
 
+    // 6. DETAIL DATA MENTAH UNTUK DRILL-DOWN DI SUPER ADMIN
+    const recentGestureLogs = (gestureTests.length > 0 ? gestureTests : gestureSequences)
+      .slice(-50)
+      .reverse()
+      .map((row: any, idx: number) => ({
+        id: String(row._id || idx),
+        source: gestureTests.length > 0 ? "GestureTestResult" : "GestureSequence",
+        nis: row.nis || row.testParticipantId || "-",
+        gestureName: row.gestureName || row.expectedGesture || row.label || "-",
+        detectedGesture: row.detectedGesture || row.label || "-",
+        status: row.detectionStatus || "CORRECT",
+        fps: Number(row.fps || 16),
+        latencyMs: Number(
+          row.responseTimeMs ??
+            row.responseTime ??
+            (Number(row.fps || 16) > 0 ? Math.round(1000 / Number(row.fps || 16)) : 62)
+        ),
+        frameCount: Number(row.frameCount || 0),
+        createdAt: row.createdAt || null,
+      }));
+
+    const recentLabLogs = labActivities
+      .slice(-40)
+      .reverse()
+      .map((act: any, idx: number) => {
+        const ph = Number(act.simulatedPH ?? act.phResult ?? 7.0);
+        const reagents = Array.isArray(act.selectedReagents)
+          ? act.selectedReagents
+          : Array.isArray(act.reagentsUsed)
+          ? act.reagentsUsed
+          : [];
+        const ruleId = ph < 5.5 ? "R1 (pH < 5.5)" : ph <= 7.5 ? "R2 (5.5–7.5)" : "R3 (pH > 7.5)";
+        return {
+          id: String(act._id || idx),
+          nis: act.nis || "-",
+          reagents,
+          ph: Number(ph.toFixed(2)),
+          litmusRed: act.litmusResult?.red || (ph > 7.05 ? "Berubah Biru" : "Tetap Merah"),
+          litmusBlue: act.litmusResult?.blue || (ph < 6.95 ? "Berubah Merah" : "Tetap Biru"),
+          ruleId,
+          gigi: ph < 5.5 ? "Risiko Erosi (< 5.5)" : "Aman",
+          lambung: ph < 3.5 ? "Asam Kuat / Sensitif" : ph > 8 ? "Menetralkan" : "Stabil",
+          ginjal: ph < 3.0 ? "Beban Filtrasi Tinggi" : "Optimal / Normal",
+          createdAt: act.createdAt || act.completedAt || null,
+        };
+      });
+
+    const surveyResponses = surveys
+      .slice(-50)
+      .reverse()
+      .map((s: any, idx: number) => {
+        const ans = Array.isArray(s.answers) ? s.answers : [];
+        const score = typeof s.susScore === "number" ? s.susScore : 0;
+        const g = getSusGrade(score);
+        return {
+          id: String(s._id || idx),
+          nis: s.nis || "-",
+          answers: ans,
+          susScore: score,
+          grade: g.grade,
+          label: g.label,
+          createdAt: s.createdAt || null,
+        };
+      });
+
+    const collectionCounts = [
+      { name: "StudentProgress", count: students.length, desc: "Progres, Pre-Test, Post-Test, N-Gain & LKPD siswa" },
+      { name: "LabActivity", count: labActivities.length, desc: "Log eksperimen Virtual Lab, pH, lakmus & respons organ" },
+      { name: "GestureTestResult", count: gestureTests.length, desc: "Log uji akurasi 5 gerakan tangan, FPS & latency" },
+      { name: "GestureSequence", count: gestureSequences.length, desc: "Dataset sekuens 21×3 landmark tangan (riset S2)" },
+      { name: "UserResponseSurvey", count: surveys.length, desc: "Jawaban mentah Q1–Q10 & skor Angket SUS" },
+      { name: "Classroom", count: classes.length, desc: "Daftar kelas aktif & arsip lintas tahun ajaran" },
+      { name: "User (Guru)", count: teachers.length, desc: "Akun guru IPA terdaftar (aktif / pending / ditangguhkan)" },
+    ];
+
     return NextResponse.json(
       {
         overview: {
@@ -388,6 +463,12 @@ export async function GET() {
         students: studentRows,
         classes: classesWithCount,
         teachers: teachersWithClasses,
+        details: {
+          recentGestureLogs,
+          recentLabLogs,
+          surveyResponses,
+          collectionCounts,
+        },
         health: {
           dbStatus: "Terhubung (MongoDB Atlas)",
           dbPingMs,

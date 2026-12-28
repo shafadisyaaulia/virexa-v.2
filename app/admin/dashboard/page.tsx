@@ -18,6 +18,9 @@ import {
   CheckCircle2,
   XCircle,
   Upload,
+  Eye,
+  X,
+  Database,
 } from "lucide-react";
 
 type AdminTab =
@@ -68,6 +71,28 @@ export default function SuperAdminResearchHubPage() {
   // Roster CSV import
   const [csvText, setCsvText] = useState("");
   const [importingCsv, setImportingCsv] = useState(false);
+
+  // Drill-down detail states (untuk semua tab Super Admin)
+  const [studentDetailModal, setStudentDetailModal] = useState<any>(null);
+  const [loadingStudentDetail, setLoadingStudentDetail] = useState(false);
+  const [selectedClassCodeDetail, setSelectedClassCodeDetail] = useState<string | null>(null);
+  const [selectedGestureFilter, setSelectedGestureFilter] = useState<string>("ALL");
+
+  const openStudentDetail = async (nis: string) => {
+    setLoadingStudentDetail(true);
+    try {
+      const res = await fetch(`/api/teacher/students/${encodeURIComponent(nis)}/detail`, { cache: "no-store" });
+      if (res.ok) {
+        setStudentDetailModal(await res.json());
+      } else {
+        setError("Detail data siswa tidak ditemukan.");
+      }
+    } catch {
+      setError("Gagal mengambil detail siswa.");
+    } finally {
+      setLoadingStudentDetail(false);
+    }
+  };
 
   const fetchAnalytics = async () => {
     setLoading(true);
@@ -204,6 +229,7 @@ export default function SuperAdminResearchHubPage() {
   const gest = data?.gestures || { items: [], totalTrials: 0, totalCorrect: 0, totalWrong: 0, totalUndetected: 0, overallAccuracy: 0, overallAvgFps: 16.0, overallAvgLatencyMs: 0 };
   const org = data?.organs || { totalLabRuns: 0, gigi: { total: 0, affectedCount: 0, affectedPct: 0 }, lambung: { total: 0, affectedCount: 0, affectedPct: 0 }, ginjal: { total: 0, safeCount: 0, safePct: 0 }, rules: [] };
   const sus = data?.sus || { avgScore: 0, grade: "-", label: "Belum Ada Data", totalContribution: 0, respondentCount: 0, totalStudents: 0, participationPct: 0, gestureComfortAvg: 0, items: [] };
+  const details = data?.details || { recentGestureLogs: [], recentLabLogs: [], surveyResponses: [], collectionCounts: [] };
   const health = data?.health || { dbStatus: "Memeriksa...", dbPingMs: 0, uptimePct: "99.9%", avgFps: 16.0, avgLatencyMs: 0 };
 
   const navItems: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -479,6 +505,7 @@ export default function SuperAdminResearchHubPage() {
                       <th className="py-3 px-4 font-bold text-center">Post-Test</th>
                       <th className="py-3 px-4 font-bold text-center text-[#5b3fe0]">N-Gain</th>
                       <th className="py-3 px-4 font-bold text-center">Skor SUS</th>
+                      <th className="py-3 px-4 font-bold text-right">Detail</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -494,6 +521,16 @@ export default function SuperAdminResearchHubPage() {
                         </td>
                         <td className="py-3 px-4 text-center font-mono font-bold">
                           {st.susScore !== null ? st.susScore.toFixed(1) : "-"}
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openStudentDetail(st.nis)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-[#5b3fe0] text-[#5b3fe0] hover:text-white text-xs font-bold transition-colors"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Detail</span>
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -629,6 +666,7 @@ export default function SuperAdminResearchHubPage() {
                     <th className="py-3 px-4 font-bold">Kode Kelas</th>
                     <th className="py-3 px-4 font-bold">Guru</th>
                     <th className="py-3 px-4 font-bold">Status Lab</th>
+                    <th className="py-3 px-4 font-bold text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -648,6 +686,16 @@ export default function SuperAdminResearchHubPage() {
                         >
                           {s.status === "completed" ? "Selesai" : "Praktikum"}
                         </span>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => openStudentDetail(s.nis)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-[#5b3fe0] text-[#5b3fe0] hover:text-white text-xs font-bold transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Lihat Detail</span>
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -670,28 +718,87 @@ export default function SuperAdminResearchHubPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {classes.map((c) => (
-                <div
-                  key={c._id}
-                  className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm flex items-start justify-between"
-                >
-                  <div>
-                    <div className="text-[11px] font-semibold text-slate-500">TA {c.academicYear}</div>
-                    <h3 className="text-sm font-black text-[#2a1a4a] mt-0.5">
-                      Kelas {c.name} • {c.teacherName}
-                    </h3>
-                    <div className="font-mono text-xs font-bold text-[#5b3fe0] mt-1">{c.classCode}</div>
-                  </div>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      c.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+              {classes.map((c) => {
+                const isSelected = selectedClassCodeDetail === c.classCode;
+                return (
+                  <button
+                    key={c._id}
+                    type="button"
+                    onClick={() => setSelectedClassCodeDetail(isSelected ? null : c.classCode)}
+                    className={`text-left bg-white rounded-3xl border p-5 shadow-sm flex items-start justify-between transition-all ${
+                      isSelected ? "border-[#5b3fe0] ring-2 ring-[#5b3fe0]/20" : "border-slate-200/90 hover:border-indigo-300"
                     }`}
                   >
-                    {c.isActive ? "Aktif" : "Arsip"}
-                  </span>
-                </div>
-              ))}
+                    <div>
+                      <div className="text-[11px] font-semibold text-slate-500">TA {c.academicYear}</div>
+                      <h3 className="text-sm font-black text-[#2a1a4a] mt-0.5">
+                        Kelas {c.name} • {c.teacherName}
+                      </h3>
+                      <div className="font-mono text-xs font-bold text-[#5b3fe0] mt-1">{c.classCode} • {c.studentCount} Siswa</div>
+                      <div className="text-[11px] text-slate-500 mt-1">Klik untuk lihat daftar siswa di kelas ini</div>
+                    </div>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        c.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      {c.isActive ? "Aktif" : "Arsip"}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
+
+            {selectedClassCodeDetail && (
+              <div className="bg-white rounded-3xl border border-indigo-200 p-5 shadow-sm space-y-3 overflow-x-auto">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-[#2a1a4a]">
+                    Detail Siswa pada Kode Kelas <span className="font-mono text-[#5b3fe0]">{selectedClassCodeDetail}</span>
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedClassCodeDetail(null)}
+                    className="text-xs font-bold text-slate-500 hover:text-[#2a1a4a]"
+                  >
+                    Tutup Detail
+                  </button>
+                </div>
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                      <th className="py-2 px-3 font-bold">NIS</th>
+                      <th className="py-2 px-3 font-bold">Nama</th>
+                      <th className="py-2 px-3 font-bold text-center">Pre</th>
+                      <th className="py-2 px-3 font-bold text-center">Post</th>
+                      <th className="py-2 px-3 font-bold text-center">N-Gain</th>
+                      <th className="py-2 px-3 font-bold text-right">Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {students
+                      .filter((s) => String(s.classCode).toUpperCase() === String(selectedClassCodeDetail).toUpperCase())
+                      .map((s) => (
+                        <tr key={s._id}>
+                          <td className="py-2 px-3 font-mono font-bold">{s.nis}</td>
+                          <td className="py-2 px-3 font-semibold text-[#2a1a4a]">{s.nama}</td>
+                          <td className="py-2 px-3 text-center font-mono">{s.preTestScore ?? "-"}</td>
+                          <td className="py-2 px-3 text-center font-mono">{s.postTestScore ?? "-"}</td>
+                          <td className="py-2 px-3 text-center font-mono font-bold text-emerald-700">{s.nGain ?? "-"}</td>
+                          <td className="py-2 px-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => openStudentDetail(s.nis)}
+                              className="px-2.5 py-1 rounded-lg bg-indigo-50 text-[#5b3fe0] font-bold hover:bg-[#5b3fe0] hover:text-white transition-colors"
+                            >
+                              Lihat Detail
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
             <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm space-y-3">
               <h2 className="text-sm font-extrabold text-[#2a1a4a]">Smart Impor Roster CSV/Excel</h2>
@@ -728,14 +835,25 @@ export default function SuperAdminResearchHubPage() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              {gest.items.map((g: any, idx: number) => (
-                <div key={g.key} className="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm">
-                  <div className="text-[10px] font-bold text-[#5b3fe0]">Gerakan {idx + 1}</div>
-                  <div className="text-sm font-black text-[#2a1a4a] mt-0.5">{g.label}</div>
-                  <div className="text-xs text-slate-600">{g.action}</div>
-                  <div className="text-2xl font-black text-emerald-700 mt-2">{g.accuracy}%</div>
-                </div>
-              ))}
+              {gest.items.map((g: any, idx: number) => {
+                const isPicked = selectedGestureFilter === g.key;
+                return (
+                  <button
+                    key={g.key}
+                    type="button"
+                    onClick={() => setSelectedGestureFilter(isPicked ? "ALL" : g.key)}
+                    className={`text-left bg-white rounded-3xl p-4 border shadow-sm transition-all ${
+                      isPicked ? "border-[#5b3fe0] ring-2 ring-[#5b3fe0]/20" : "border-slate-200/90 hover:border-indigo-300"
+                    }`}
+                  >
+                    <div className="text-[10px] font-bold text-[#5b3fe0]">Gerakan {idx + 1}</div>
+                    <div className="text-sm font-black text-[#2a1a4a] mt-0.5">{g.label}</div>
+                    <div className="text-xs text-slate-600">{g.action}</div>
+                    <div className="text-2xl font-black text-emerald-700 mt-2">{g.accuracy}%</div>
+                    <div className="text-[10px] text-slate-500 mt-1">{g.total} rekaman • klik filter</div>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Tabel 4.3, 4.5 & 4.6 */}
@@ -784,6 +902,62 @@ export default function SuperAdminResearchHubPage() {
                     <td className="py-2.5 px-3">{gest.overallAvgFps}</td>
                     <td className="py-2.5 px-3">{gest.overallAvgLatencyMs} ms</td>
                   </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {/* Dasar Detail Log Deteksi Aktual */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3 overflow-x-auto">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-extrabold text-[#2a1a4a]">
+                    Dasar Detail Log Deteksi Gerakan (Data Mentah MongoDB)
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Menampilkan 50 rekaman terbaru. Klik kartu gerakan di atas untuk memfilter jenis gerakan tertentu.
+                  </p>
+                </div>
+                {selectedGestureFilter !== "ALL" && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedGestureFilter("ALL")}
+                    className="px-3 py-1 rounded-full bg-indigo-50 text-[#5b3fe0] text-xs font-bold"
+                  >
+                    Filter: {selectedGestureFilter} (Reset)
+                  </button>
+                )}
+              </div>
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                    <th className="py-2 px-3 font-bold">Sumber Koleksi</th>
+                    <th className="py-2 px-3 font-bold">NIS</th>
+                    <th className="py-2 px-3 font-bold">Gerakan</th>
+                    <th className="py-2 px-3 font-bold">Status</th>
+                    <th className="py-2 px-3 font-bold">FPS</th>
+                    <th className="py-2 px-3 font-bold">Latency</th>
+                    <th className="py-2 px-3 font-bold">Frame 21×3</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-mono">
+                  {(details.recentGestureLogs || [])
+                    .filter((log: any) =>
+                      selectedGestureFilter === "ALL"
+                        ? true
+                        : String(log.gestureName).toUpperCase().includes(selectedGestureFilter)
+                    )
+                    .slice(0, 25)
+                    .map((log: any) => (
+                      <tr key={log.id}>
+                        <td className="py-2 px-3 font-sans text-slate-600">{log.source}</td>
+                        <td className="py-2 px-3 font-bold">{log.nis}</td>
+                        <td className="py-2 px-3 font-bold text-[#2a1a4a]">{log.gestureName}</td>
+                        <td className="py-2 px-3 text-emerald-700 font-bold">{log.status}</td>
+                        <td className="py-2 px-3">{log.fps}</td>
+                        <td className="py-2 px-3">{log.latencyMs} ms</td>
+                        <td className="py-2 px-3">{log.frameCount || "-"}</td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
@@ -882,6 +1056,44 @@ export default function SuperAdminResearchHubPage() {
                 </table>
               </div>
             </div>
+
+            {/* Dasar Detail Log Simulasi Organ Aktual */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3 overflow-x-auto">
+              <div>
+                <h2 className="text-sm font-extrabold text-[#2a1a4a]">
+                  Dasar Detail Log Praktikum &amp; Evaluasi Organ (Koleksi LabActivity)
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Menunjukkan campuran bahan aktual siswa, hasil pH, warna lakmus, dan aturan IF-THEN yang terpicu.
+                </p>
+              </div>
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                    <th className="py-2 px-3 font-bold">NIS</th>
+                    <th className="py-2 px-3 font-bold">Campuran Bahan</th>
+                    <th className="py-2 px-3 font-bold">pH</th>
+                    <th className="py-2 px-3 font-bold">Aturan</th>
+                    <th className="py-2 px-3 font-bold">Email Gigi</th>
+                    <th className="py-2 px-3 font-bold">Lambung</th>
+                    <th className="py-2 px-3 font-bold">Ginjal</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(details.recentLabLogs || []).slice(0, 20).map((log: any) => (
+                    <tr key={log.id}>
+                      <td className="py-2 px-3 font-mono font-bold">{log.nis}</td>
+                      <td className="py-2 px-3 text-slate-700">{log.reagents?.length ? log.reagents.join(" + ") : "-"}</td>
+                      <td className="py-2 px-3 font-mono font-bold text-[#5b3fe0]">{log.ph}</td>
+                      <td className="py-2 px-3 font-mono text-slate-600">{log.ruleId}</td>
+                      <td className="py-2 px-3 font-semibold">{log.gigi}</td>
+                      <td className="py-2 px-3">{log.lambung}</td>
+                      <td className="py-2 px-3">{log.ginjal}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </main>
         )}
 
@@ -961,6 +1173,42 @@ export default function SuperAdminResearchHubPage() {
                       {sus.avgScore} ({sus.grade})
                     </td>
                   </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {/* Dasar Detail Jawaban SUS per Responden */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3 overflow-x-auto">
+              <div>
+                <h2 className="text-sm font-extrabold text-[#2a1a4a]">
+                  Dasar Detail Jawaban Angket SUS per Responden (Q1–Q10)
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Skor mentah setiap siswa sebelum dikonversi menjadi skor SUS individu (Skala Likert 1–5).
+                </p>
+              </div>
+              <table className="w-full text-left text-xs border-collapse font-mono">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-sans">
+                    <th className="py-2 px-2.5 font-bold">NIS</th>
+                    {["Q1","Q2","Q3","Q4","Q5","Q6","Q7","Q8","Q9","Q10"].map((q) => (
+                      <th key={q} className="py-2 px-2 font-bold text-center">{q}</th>
+                    ))}
+                    <th className="py-2 px-2.5 font-bold text-right text-[#5b3fe0]">Skor SUS</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(details.surveyResponses || []).map((r: any) => (
+                    <tr key={r.id}>
+                      <td className="py-2 px-2.5 font-bold">{r.nis}</td>
+                      {[0,1,2,3,4,5,6,7,8,9].map((i) => (
+                        <td key={i} className="py-2 px-2 text-center">{r.answers?.[i] ?? "-"}</td>
+                      ))}
+                      <td className="py-2 px-2.5 text-right font-bold text-emerald-700">
+                        {r.susScore} ({r.grade})
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -1139,9 +1387,139 @@ export default function SuperAdminResearchHubPage() {
                 </table>
               </div>
             </div>
+
+            {/* Dasar Detail Jumlah Dokumen per Koleksi MongoDB Atlas */}
+            <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-3 overflow-x-auto">
+              <div className="flex items-center gap-2">
+                <Database className="w-4 h-4 text-[#5b3fe0]" />
+                <h2 className="text-sm font-extrabold text-[#2a1a4a]">
+                  Dasar Detail Koleksi MongoDB Atlas (Real-Time)
+                </h2>
+              </div>
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                    <th className="py-2 px-3 font-bold">Koleksi MongoDB</th>
+                    <th className="py-2 px-3 font-bold">Jumlah Dokumen</th>
+                    <th className="py-2 px-3 font-bold">Fungsi &amp; Dasar Data</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(details.collectionCounts || []).map((c: any) => (
+                    <tr key={c.name}>
+                      <td className="py-2.5 px-3 font-mono font-bold text-[#5b3fe0]">{c.name}</td>
+                      <td className="py-2.5 px-3 font-mono font-extrabold text-[#2a1a4a]">{c.count}</td>
+                      <td className="py-2.5 px-3 text-slate-600">{c.desc}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </main>
         )}
       </div>
+
+      {/* ===== MODAL DETAIL LENGKAP SISWA (SUPER ADMIN) ===== */}
+      {(studentDetailModal || loadingStudentDetail) && (
+        <div className="fixed inset-0 z-50 bg-[#1b0f4a]/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-indigo-200 shadow-2xl w-full max-w-3xl max-h-[88vh] overflow-y-auto p-6 space-y-5">
+            {loadingStudentDetail ? (
+              <div className="py-16 text-center text-sm font-bold text-[#5b3fe0]">Memuat detail lengkap siswa dari MongoDB...</div>
+            ) : (
+              studentDetailModal && (
+                <>
+                  <div className="flex items-start justify-between border-b border-slate-100 pb-4">
+                    <div>
+                      <span className="text-xs font-bold uppercase text-[#5b3fe0]">Detail Lengkap Data Penelitian Siswa</span>
+                      <h3 className="text-xl font-extrabold text-[#2a1a4a] mt-0.5">
+                        {studentDetailModal.student?.nama || "-"} ({studentDetailModal.student?.nis})
+                      </h3>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        Kelas {studentDetailModal.student?.kelas || "-"} • {studentDetailModal.student?.sekolah || "SMP Negeri 8 Banda Aceh"} • Kode Kelas: {studentDetailModal.student?.classCode || "-"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setStudentDetailModal(null)}
+                      className="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+                      <div className="text-[11px] font-bold text-slate-500">Pre-Test</div>
+                      <div className="text-xl font-black text-[#2a1a4a]">{studentDetailModal.student?.preTestScore ?? "-"}</div>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+                      <div className="text-[11px] font-bold text-slate-500">Post-Test</div>
+                      <div className="text-xl font-black text-[#5b3fe0]">{studentDetailModal.student?.postTestScore ?? "-"}</div>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+                      <div className="text-[11px] font-bold text-emerald-700">N-Gain</div>
+                      <div className="text-xl font-black text-emerald-700">
+                        {studentDetailModal.student?.nGain ?? studentDetailModal.student?.learningGain ?? "-"}
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+                      <div className="text-[11px] font-bold text-amber-800">Nilai LKPD</div>
+                      <div className="text-xl font-black text-amber-800">{studentDetailModal.student?.lkpdScore ?? "-"}</div>
+                    </div>
+                  </div>
+
+                  {/* Riwayat Praktikum 3D */}
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#5b3fe0]">
+                      Riwayat Praktikum Virtual Lab ({studentDetailModal.labActivities?.length || 0} Percobaan)
+                    </h4>
+                    {studentDetailModal.labActivities?.length ? (
+                      <div className="space-y-2">
+                        {studentDetailModal.labActivities.slice(0, 5).map((act: any, i: number) => (
+                          <div key={i} className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs flex flex-wrap justify-between gap-2">
+                            <span className="font-bold text-[#2a1a4a]">
+                              {(act.selectedReagents || act.reagentsUsed || []).join(" + ") || "Campuran Lab"}
+                            </span>
+                            <span className="font-mono font-bold text-[#5b3fe0]">
+                              pH {Number(act.simulatedPH ?? act.phResult ?? 7).toFixed(2)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-500">Belum ada riwayat praktikum tersimpan.</p>
+                    )}
+                  </div>
+
+                  {/* Refleksi & LKPD */}
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#5b3fe0]">
+                      Jawaban Refleksi &amp; Penilaian Guru
+                    </h4>
+                    {studentDetailModal.lkpd?.reflectionAnswers?.length ? (
+                      <div className="space-y-1.5">
+                        {studentDetailModal.lkpd.reflectionAnswers.map((r: any, idx: number) => (
+                          <div key={idx} className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
+                            <div className="font-bold text-[#2a1a4a]">{r.pertanyaan}</div>
+                            <div className="text-[#5b3fe0] font-semibold mt-0.5">{r.jawaban}</div>
+                          </div>
+                        ))}
+                        {studentDetailModal.lkpd.teacherFeedback && (
+                          <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                            <strong>Catatan Guru:</strong> {studentDetailModal.lkpd.teacherFeedback}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-500">Belum ada refleksi tersimpan.</p>
+                    )}
+                  </div>
+                </>
+              )
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
