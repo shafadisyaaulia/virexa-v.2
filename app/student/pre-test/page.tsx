@@ -134,7 +134,15 @@ export default function PreTestPage() {
                   identity: true,
                   preTest: true,
                   virtualLab: Boolean(p.virtualLabCompleted),
-                  jurnalRefleksi: Boolean(p.lkpdScore !== undefined),
+                  jurnalRefleksi: Boolean(
+                  p.lkpdSubmitted ||
+                    p.lkpdScore !== undefined ||
+                    p.currentStage === "post-test" ||
+                    p.stage === "post-test" ||
+                    p.status === "awaiting-lkpd" ||
+                    p.status === "completed" ||
+                    parsed.jurnalRefleksiSelesai
+                ),
                   postTest: p.postTestScore !== undefined,
                 }));
                 localStorage.setItem("virexa_student_session", JSON.stringify({

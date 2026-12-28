@@ -94,7 +94,15 @@ export default function IdentityPage() {
                 identity: true,
                 preTest: p.preTestScore !== undefined,
                 virtualLab: Boolean(p.virtualLabCompleted),
-                jurnalRefleksi: Boolean(p.lkpdScore !== undefined),
+                jurnalRefleksi: Boolean(
+                  p.lkpdSubmitted ||
+                    p.lkpdScore !== undefined ||
+                    p.currentStage === "post-test" ||
+                    p.stage === "post-test" ||
+                    p.status === "awaiting-lkpd" ||
+                    p.status === "completed" ||
+                    parsed.jurnalRefleksiSelesai
+                ),
                 postTest: p.postTestScore !== undefined,
               });
             }

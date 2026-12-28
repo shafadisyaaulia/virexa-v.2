@@ -409,15 +409,18 @@ export default function TeacherDashboardPage() {
   const teacherInitial = teacherDisplayName.charAt(0).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB] text-slate-800 flex font-sans">
-      {/* ===== SIDEBAR KIRI BERSIH (PERSIS MOCKUP GURU) ===== */}
-      <aside className="w-60 bg-white border-r border-slate-200/80 hidden md:flex flex-col justify-between p-4 shrink-0 sticky top-0 h-screen">
-        <div className="space-y-6">
-          <div className="px-2 pt-1">
-            <img src="/images/virexa-logo.png" alt="VIREXA" className="h-9 w-auto object-contain" />
+    <div className="min-h-screen bg-[#f6f5fc] text-[#1e1b4b] flex font-sans antialiased">
+      {/* ===== SIDEBAR KIRI VIREXA ===== */}
+      <aside className="w-64 bg-[#2a1a4a] text-white hidden md:flex flex-col justify-between p-5 shrink-0 sticky top-0 h-screen shadow-xl">
+        <div className="space-y-7">
+          <div className="flex items-center justify-between px-1">
+            <span className="inline-flex items-center rounded-full bg-white px-3.5 py-1.5 shadow-sm">
+              <img src="/images/virexa-logo.png" alt="VIREXA" className="h-7 w-auto object-contain" />
+            </span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#ffd23f]">Guru</span>
           </div>
 
-          <nav className="space-y-1">
+          <nav className="space-y-1.5">
             {(
               [
                 { id: "progres", label: "Progres Siswa", icon: LayoutGrid },
@@ -433,13 +436,13 @@ export default function TeacherDashboardPage() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-bold transition-all ${
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all ${
                     isActive
-                      ? "bg-[#1D4ED8] text-white shadow-sm"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      ? "bg-[#5b3fe0] text-white shadow-md shadow-black/20"
+                      : "text-white/75 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-[#ffd23f]" : "text-white/60"}`} />
                   <span>{item.label}</span>
                 </button>
               );
@@ -448,32 +451,32 @@ export default function TeacherDashboardPage() {
             <button
               type="button"
               onClick={() => router.push("/student/virtual-lab")}
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all"
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold text-white/75 hover:bg-white/10 hover:text-white transition-all"
             >
-              <FlaskConical className="w-4 h-4 shrink-0" />
+              <FlaskConical className="w-4 h-4 shrink-0 text-white/60" />
               <span>Pratinjau Lab 3D</span>
             </button>
           </nav>
         </div>
 
         {/* Profil Guru Bawah */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2.5 p-2.5 rounded-2xl border border-slate-200 bg-slate-50/70">
-            <div className="w-9 h-9 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center font-black text-xs shrink-0">
+        <div className="space-y-2.5 pt-4 border-t border-white/10">
+          <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/10 border border-white/10">
+            <div className="w-10 h-10 rounded-full bg-[#ffd23f] text-[#2a1a4a] flex items-center justify-center font-extrabold text-sm shrink-0">
               {teacherInitial}
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-slate-900 truncate">{teacherDisplayName}</div>
-              <div className="text-[10px] text-slate-500">Guru IPA • {activeClassCount} Kelas Aktif</div>
+              <div className="text-sm font-bold text-white truncate">{teacherDisplayName}</div>
+              <div className="text-xs text-white/70">Guru IPA • {activeClassCount} Kelas Aktif</div>
             </div>
           </div>
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-[11px] font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-white/75 hover:bg-rose-500/20 hover:text-rose-200 transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Keluar</span>
+            <LogOut className="w-4 h-4" />
+            <span>Keluar Akun</span>
           </button>
         </div>
       </aside>
@@ -517,7 +520,7 @@ export default function TeacherDashboardPage() {
               key={t.id}
               onClick={() => setActiveTab(t.id)}
               className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
-                activeTab === t.id ? "bg-[#1D4ED8] text-white" : "bg-slate-100 text-slate-600"
+                activeTab === t.id ? "bg-[#5b3fe0] text-white" : "bg-slate-100 text-slate-600"
               }`}
             >
               {t.label}
@@ -531,14 +534,14 @@ export default function TeacherDashboardPage() {
             {/* Header */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
                   Dashboard Guru — Monitoring &amp; LKPD
                 </h1>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
                   <select
                     value={selectedClassCode}
                     onChange={(e) => setSelectedClassCode(e.target.value)}
-                    className="px-3 py-1 rounded-full bg-white border border-slate-300 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#1D4ED8]"
+                    className="px-3 py-1 rounded-full bg-white border border-slate-300 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#5b3fe0]"
                   >
                     <option value="ALL">Semua Kelas ({students.length} Siswa)</option>
                     {classes.map((c) => (
@@ -548,7 +551,7 @@ export default function TeacherDashboardPage() {
                     ))}
                   </select>
                   {activeClassObj && (
-                    <span className="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs font-bold text-[#1D4ED8]">
+                    <span className="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs font-bold text-[#5b3fe0]">
                       Kode Kelas: <span className="font-mono">{activeClassObj.classCode}</span>
                     </span>
                   )}
@@ -570,7 +573,7 @@ export default function TeacherDashboardPage() {
                     type="button"
                     onClick={() => setShowExportMenu((v) => !v)}
                     disabled={Boolean(exportingType)}
-                    className="px-4 py-2 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                    className="px-4 py-2 bg-[#5b3fe0] hover:bg-[#492fd1] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{exportingType ? "Menyiapkan..." : "Ekspor CSV"}</span>
@@ -595,7 +598,7 @@ export default function TeacherDashboardPage() {
                         <button
                           key={key}
                           onClick={() => handleExportCSV(key, label)}
-                          className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold hover:bg-blue-50 hover:text-[#1D4ED8] transition-colors"
+                          className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold hover:bg-blue-50 hover:text-[#5b3fe0] transition-colors"
                         >
                           {label}
                         </button>
@@ -619,7 +622,7 @@ export default function TeacherDashboardPage() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
                 <div className="text-xs font-semibold text-slate-500">Total Siswa Terdaftar</div>
-                <div className="text-3xl font-black text-slate-900 mt-1.5">{kpi.total}</div>
+                <div className="text-3xl font-black text-[#2a1a4a] mt-1.5">{kpi.total}</div>
                 <div className="text-[11px] font-bold text-teal-600 mt-1">
                   {activeClassObj ? `Kelas ${activeClassObj.name} • Aktif` : `${activeClassCount} Kelas Aktif`}
                 </div>
@@ -627,7 +630,7 @@ export default function TeacherDashboardPage() {
 
               <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
                 <div className="text-xs font-semibold text-slate-500">Selesai Virtual Lab</div>
-                <div className="text-3xl font-black text-[#1D4ED8] mt-1.5">
+                <div className="text-3xl font-black text-[#5b3fe0] mt-1.5">
                   {kpi.selesaiLab}/{kpi.total}
                 </div>
                 <div className="text-[11px] font-medium text-slate-500 mt-1">
@@ -655,7 +658,7 @@ export default function TeacherDashboardPage() {
               {/* Kiri: Tabel Progres */}
               <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
                 <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <h2 className="text-sm font-extrabold text-slate-900">Progres &amp; Detail Siswa</h2>
+                  <h2 className="text-sm font-extrabold text-[#2a1a4a]">Progres &amp; Detail Siswa</h2>
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
@@ -663,7 +666,7 @@ export default function TeacherDashboardPage() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Cari NIS atau nama siswa..."
-                      className="pl-8 pr-3 py-1.5 rounded-full border border-slate-300 text-xs focus:outline-none focus:border-[#1D4ED8] w-full sm:w-56"
+                      className="pl-8 pr-3 py-1.5 rounded-full border border-slate-300 text-xs focus:outline-none focus:border-[#5b3fe0] w-full sm:w-56"
                     />
                   </div>
                 </div>
@@ -699,7 +702,7 @@ export default function TeacherDashboardPage() {
                               }`}
                             >
                               <td className="py-3 px-4 font-mono font-bold text-slate-700">{st.nis}</td>
-                              <td className="py-3 px-4 font-semibold text-slate-900">
+                              <td className="py-3 px-4 font-semibold text-[#2a1a4a]">
                                 {st.nama}
                                 <span className="block text-[10px] text-slate-400">{st.kelas || "-"}</span>
                               </td>
@@ -724,7 +727,7 @@ export default function TeacherDashboardPage() {
                                     e.stopPropagation();
                                     loadStudentForLkpd(st);
                                   }}
-                                  className="text-[#1D4ED8] hover:underline font-bold"
+                                  className="text-[#5b3fe0] hover:underline font-bold"
                                 >
                                   {hasScore ? "Edit Nilai" : "Nilai LKPD"}
                                 </button>
@@ -752,7 +755,7 @@ export default function TeacherDashboardPage() {
               <div className="lg:col-span-4 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">Penilaian Cepat LKPD</h3>
+                    <h3 className="text-sm font-extrabold text-[#2a1a4a]">Penilaian Cepat LKPD</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
                       {activeLkpdStudent
                         ? `${activeLkpdStudent.nama} • ${activeLkpdStudent.kelas || "-"}`
@@ -804,7 +807,7 @@ export default function TeacherDashboardPage() {
                         value={lkpdInputScore}
                         onChange={(e) => setLkpdInputScore(e.target.value)}
                         placeholder="Contoh: 90"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold focus:outline-none focus:border-[#1D4ED8]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold focus:outline-none focus:border-[#5b3fe0]"
                       />
                     </div>
 
@@ -812,7 +815,7 @@ export default function TeacherDashboardPage() {
                       type="button"
                       disabled={savingLkpd || !lkpdInputScore}
                       onClick={() => handleSaveLkpd(false)}
-                      className="w-full py-2.5 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-sm transition-colors disabled:opacity-50"
+                      className="w-full py-2.5 bg-[#5b3fe0] hover:bg-[#492fd1] text-white rounded-xl text-xs font-bold shadow-sm transition-colors disabled:opacity-50"
                     >
                       {savingLkpd ? "Menyimpan..." : "Simpan Nilai LKPD"}
                     </button>
@@ -832,7 +835,7 @@ export default function TeacherDashboardPage() {
           <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
                   Kelola Kelas &amp; Kode Masuk Siswa
                 </h1>
                 <p className="text-xs text-slate-500 mt-1">
@@ -855,7 +858,7 @@ export default function TeacherDashboardPage() {
               className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-3"
             >
               <div>
-                <h2 className="text-sm font-extrabold text-slate-900">
+                <h2 className="text-sm font-extrabold text-[#2a1a4a]">
                   Tambah Kelas Baru (Multi-Tahun Ajaran)
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -869,7 +872,7 @@ export default function TeacherDashboardPage() {
                   value={newClassName}
                   onChange={(e) => setNewClassName(e.target.value)}
                   placeholder="Nama kelas (mis. 9A / VIII-A)"
-                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-48 focus:outline-none focus:border-[#1D4ED8]"
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-48 focus:outline-none focus:border-[#5b3fe0]"
                 />
                 <input
                   type="text"
@@ -877,26 +880,26 @@ export default function TeacherDashboardPage() {
                   value={newAcademicYear}
                   onChange={(e) => setNewAcademicYear(e.target.value)}
                   placeholder="TA 2026/2027"
-                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-36 focus:outline-none focus:border-[#1D4ED8]"
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-36 focus:outline-none focus:border-[#5b3fe0]"
                 />
                 <input
                   type="text"
                   value={newClassSchool}
                   onChange={(e) => setNewClassSchool(e.target.value)}
                   placeholder="Nama Sekolah"
-                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-52 focus:outline-none focus:border-[#1D4ED8]"
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-52 focus:outline-none focus:border-[#5b3fe0]"
                 />
                 <input
                   type="text"
                   value={newCustomCode}
                   onChange={(e) => setNewCustomCode(e.target.value.toUpperCase())}
                   placeholder="Kode opsional (otomatis)"
-                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono uppercase w-44 focus:outline-none focus:border-[#1D4ED8]"
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono uppercase w-44 focus:outline-none focus:border-[#5b3fe0]"
                 />
                 <button
                   type="submit"
                   disabled={creatingClass}
-                  className="px-5 py-2 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                  className="px-5 py-2 bg-[#5b3fe0] hover:bg-[#492fd1] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{creatingClass ? "Membuat..." : "Buat Kelas Baru"}</span>
@@ -920,10 +923,10 @@ export default function TeacherDashboardPage() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-[11px] font-bold text-[#1D4ED8]">
+                        <div className="text-[11px] font-bold text-[#5b3fe0]">
                           TA {cls.academicYear}
                         </div>
-                        <h3 className="text-lg font-black text-slate-900 mt-0.5">
+                        <h3 className="text-lg font-black text-[#2a1a4a] mt-0.5">
                           Kelas {cls.name}
                         </h3>
                         <p className="text-[11px] text-slate-400">{cls.school}</p>
@@ -944,7 +947,7 @@ export default function TeacherDashboardPage() {
                         <div className="text-[10px] font-semibold text-slate-500">
                           {cls.isActive ? "Kode Kelas Siswa" : "Kode Kelas Lama"}
                         </div>
-                        <div className="font-mono text-base font-black text-[#1D4ED8] tracking-wide">
+                        <div className="font-mono text-base font-black text-[#5b3fe0] tracking-wide">
                           {cls.classCode}
                         </div>
                       </div>
@@ -990,7 +993,7 @@ export default function TeacherDashboardPage() {
                             setSelectedClassCode(cls.classCode);
                             setActiveTab("progres");
                           }}
-                          className="text-[#1D4ED8] hover:underline font-bold flex items-center gap-0.5"
+                          className="text-[#5b3fe0] hover:underline font-bold flex items-center gap-0.5"
                         >
                           <span>Lihat Progres</span>
                           <ArrowRight className="w-3 h-3" />
@@ -1009,7 +1012,7 @@ export default function TeacherDashboardPage() {
           <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
                   Penilaian LKPD Refleksi Siswa
                 </h1>
                 <p className="text-xs text-slate-500 mt-1">
@@ -1030,7 +1033,7 @@ export default function TeacherDashboardPage() {
               {/* Antrean LKPD Masuk */}
               <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-slate-900">Antrean LKPD Masuk</h2>
+                  <h2 className="text-sm font-extrabold text-[#2a1a4a]">Antrean LKPD Masuk</h2>
                   <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold">
                     {kpi.menungguLkpd} Belum Dinilai
                   </span>
@@ -1047,13 +1050,13 @@ export default function TeacherDashboardPage() {
                         onClick={() => loadStudentForLkpd(st)}
                         className={`w-full text-left p-3.5 rounded-2xl border-2 transition-all flex items-center justify-between gap-2 ${
                           isSelected
-                            ? "border-[#1D4ED8] bg-blue-50/40"
+                            ? "border-[#5b3fe0] bg-blue-50/40"
                             : "border-slate-200 hover:border-slate-300 bg-white"
                         }`}
                       >
                         <div>
-                          <div className="text-xs font-extrabold text-slate-900">{st.nama}</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">
+                          <div className="text-xs font-extrabold text-[#2a1a4a]">{st.nama}</div>
+                          <div className="text-xs text-slate-600 mt-0.5">
                             NIS {st.nis} • {st.kelas || "-"}
                           </div>
                         </div>
@@ -1078,7 +1081,7 @@ export default function TeacherDashboardPage() {
                   <>
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h2 className="text-base font-extrabold text-slate-900">
+                        <h2 className="text-base font-extrabold text-[#2a1a4a]">
                           Lembar Jawaban: {activeLkpdStudent.nama}
                         </h2>
                         <p className="text-xs text-slate-500 mt-0.5">
@@ -1086,7 +1089,7 @@ export default function TeacherDashboardPage() {
                         </p>
                       </div>
                       {activeLkpdDetail?.labActivities?.[0]?.simulatedPH !== undefined && (
-                        <span className="px-3 py-1 rounded-full bg-blue-50 text-[#1D4ED8] font-mono text-xs font-black">
+                        <span className="px-3 py-1 rounded-full bg-blue-50 text-[#5b3fe0] font-mono text-xs font-black">
                           pH {Number(activeLkpdDetail.labActivities[0].simulatedPH).toFixed(1)}
                         </span>
                       )}
@@ -1103,7 +1106,7 @@ export default function TeacherDashboardPage() {
                             key={idx}
                             className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1"
                           >
-                            <div className="text-[11px] font-bold text-[#1D4ED8]">
+                            <div className="text-[11px] font-bold text-[#5b3fe0]">
                               Jawaban {idx + 1} {ans.question ? `— ${ans.question}` : ""}:
                             </div>
                             <p className="text-xs text-slate-800 leading-relaxed">
@@ -1130,7 +1133,7 @@ export default function TeacherDashboardPage() {
                           value={lkpdInputScore}
                           onChange={(e) => setLkpdInputScore(e.target.value)}
                           placeholder="0 - 100"
-                          className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-black focus:outline-none focus:border-[#1D4ED8]"
+                          className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-black focus:outline-none focus:border-[#5b3fe0]"
                         />
                       </div>
                       <div className="flex items-end">
@@ -1138,7 +1141,7 @@ export default function TeacherDashboardPage() {
                           type="button"
                           disabled={savingLkpd || !lkpdInputScore}
                           onClick={() => handleSaveLkpd(true)}
-                          className="w-full py-3 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold shadow-sm transition-colors disabled:opacity-50"
+                          className="w-full py-3 bg-[#5b3fe0] hover:bg-[#492fd1] text-white rounded-xl text-xs font-bold shadow-sm transition-colors disabled:opacity-50"
                         >
                           {savingLkpd ? "Menyimpan..." : "Simpan & Lanjut Siswa Berikutnya"}
                         </button>
@@ -1159,7 +1162,7 @@ export default function TeacherDashboardPage() {
         {activeTab === "roster" && (
           <main className="p-5 sm:p-8 max-w-4xl w-full space-y-6 animate-claude-reveal">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
                 Impor Roster Siswa (CSV / Excel)
               </h1>
               <p className="text-xs text-slate-500 mt-1">
@@ -1173,13 +1176,13 @@ export default function TeacherDashboardPage() {
                 value={rosterCsvText}
                 onChange={(e) => setRosterCsvText(e.target.value)}
                 placeholder={"202609001, Nadia Putri Pratama, 9A, SMP Negeri 8 Banda Aceh\n202609002, Bagas Pratama Wijaya, 9A, SMP Negeri 8 Banda Aceh"}
-                className="w-full p-4 rounded-2xl border border-slate-300 font-mono text-xs focus:outline-none focus:border-[#1D4ED8]"
+                className="w-full p-4 rounded-2xl border border-slate-300 font-mono text-xs focus:outline-none focus:border-[#5b3fe0]"
               />
               <button
                 type="button"
                 disabled={importingRoster || !rosterCsvText.trim()}
                 onClick={handleImportRoster}
-                className="px-5 py-2.5 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50"
+                className="px-5 py-2.5 bg-[#5b3fe0] hover:bg-[#492fd1] text-white rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50"
               >
                 <Upload className="w-4 h-4" />
                 <span>{importingRoster ? "Mengimpor..." : "Simpan Roster ke Database"}</span>
@@ -1194,8 +1197,8 @@ export default function TeacherDashboardPage() {
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 max-h-[85vh] overflow-y-auto space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <Eye className="w-4 h-4 text-[#1D4ED8]" />
+              <h3 className="text-base font-extrabold text-[#2a1a4a] flex items-center gap-2">
+                <Eye className="w-4 h-4 text-[#5b3fe0]" />
                 <span>Detail Evaluasi Siswa</span>
               </h3>
               <button onClick={() => setDetailModalData(null)}>

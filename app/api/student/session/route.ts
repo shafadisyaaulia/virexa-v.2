@@ -3,6 +3,7 @@ import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import LearningSession from "@/models/LearningSession";
 import StudentProgress from "@/models/StudentProgress";
+import LKPD from "@/models/LKPD";
 
 const sessionSchema = z.object({
   action: z.enum(["start", "end"]),
@@ -99,9 +100,27 @@ export async function GET(req: Request) {
 
     await connectDB();
     const query = nis ? { nis } : { activeSessionId: sessionId };
-    const progress = await StudentProgress.findOne(query).lean();
+    const progress: any = await StudentProgress.findOne(query).lean();
+    let enrichedProgress = progress;
 
-    return NextResponse.json({ success: true, progress }, { status: 200 });
+    if (progress?.nis) {
+      const lkpdDoc = await LKPD.findOne({ nis: progress.nis })
+        .select("_id submissionStatus submittedAt")
+        .lean();
+      enrichedProgress = {
+        ...progress,
+        lkpdSubmitted: Boolean(
+          lkpdDoc ||
+            progress.lkpdScore !== undefined ||
+            progress.currentStage === "post-test" ||
+            progress.stage === "post-test" ||
+            progress.status === "awaiting-lkpd" ||
+            progress.status === "completed"
+        ),
+      };
+    }
+
+    return NextResponse.json({ success: true, progress: enrichedProgress }, { status: 200 });
   } catch (error: any) {
     console.error("Error fetching student progress:", error);
     return NextResponse.json(

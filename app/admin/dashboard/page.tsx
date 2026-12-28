@@ -218,12 +218,15 @@ export default function SuperAdminResearchHubPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB] text-slate-800 flex font-sans">
-      {/* ===== SIDEBAR KIRI SUPER ADMIN (PERSIS 8 MENU MOCKUP) ===== */}
-      <aside className="w-60 bg-white border-r border-slate-200/80 hidden md:flex flex-col justify-between p-4 shrink-0 sticky top-0 h-screen">
+    <div className="min-h-screen bg-[#f6f5fc] text-[#1e1b4b] flex font-sans antialiased">
+      {/* ===== SIDEBAR KIRI SUPER ADMIN VIREXA ===== */}
+      <aside className="w-64 bg-[#2a1a4a] text-white hidden md:flex flex-col justify-between p-5 shrink-0 sticky top-0 h-screen shadow-xl">
         <div className="space-y-6">
-          <div className="px-2 pt-1">
-            <img src="/images/virexa-logo.png" alt="VIREXA" className="h-9 w-auto object-contain" />
+          <div className="flex items-center justify-between px-1">
+            <span className="inline-flex items-center rounded-full bg-white px-3.5 py-1.5 shadow-sm">
+              <img src="/images/virexa-logo.png" alt="VIREXA" className="h-7 w-auto object-contain" />
+            </span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#ffd23f]">Admin</span>
           </div>
 
           <nav className="space-y-1">
@@ -235,13 +238,13 @@ export default function SuperAdminResearchHubPage() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-xs font-bold transition-all ${
+                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-semibold transition-all ${
                     isActive
-                      ? "bg-[#1D4ED8] text-white shadow-sm"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      ? "bg-[#5b3fe0] text-white shadow-md shadow-black/20"
+                      : "text-white/75 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-[#ffd23f]" : "text-white/60"}`} />
                   <span>{item.label}</span>
                 </button>
               );
@@ -249,18 +252,18 @@ export default function SuperAdminResearchHubPage() {
           </nav>
         </div>
 
-        <div className="space-y-2">
-          <div className="p-2.5 rounded-2xl bg-blue-50/70 border border-blue-100 text-[11px]">
-            <div className="font-extrabold text-[#1D4ED8]">Super Admin Peneliti</div>
-            <div className="text-slate-500 text-[10px]">Dataset S2: {ov.s2SequencesCount ?? 0} sekuens</div>
+        <div className="space-y-2.5 pt-4 border-t border-white/10">
+          <div className="p-3 rounded-2xl bg-white/10 border border-white/10">
+            <div className="text-xs font-extrabold text-[#ffd23f]">Super Admin Peneliti</div>
+            <div className="text-white/75 text-xs mt-0.5">Dataset S2: {ov.s2SequencesCount ?? 0} sekuens</div>
           </div>
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-[11px] font-bold text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-white/75 hover:bg-rose-500/20 hover:text-rose-200 transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Keluar</span>
+            <LogOut className="w-4 h-4" />
+            <span>Keluar Akun</span>
           </button>
         </div>
       </aside>
@@ -274,7 +277,7 @@ export default function SuperAdminResearchHubPage() {
               key={t.id}
               onClick={() => setActiveTab(t.id)}
               className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
-                activeTab === t.id ? "bg-[#1D4ED8] text-white" : "bg-slate-100 text-slate-600"
+                activeTab === t.id ? "bg-[#5b3fe0] text-white" : "bg-slate-100 text-slate-600"
               }`}
             >
               {t.label}
@@ -298,7 +301,7 @@ export default function SuperAdminResearchHubPage() {
           <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
                   Dashboard Super Admin — Research Hub
                 </h1>
                 <p className="text-xs text-slate-500 mt-1">
@@ -313,7 +316,7 @@ export default function SuperAdminResearchHubPage() {
                 <button
                   type="button"
                   onClick={handleExportMasterExcel}
-                  className="px-4 py-2 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                  className="px-4 py-2 bg-[#5b3fe0] hover:bg-[#492fd1] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Unduh Excel (7 Sheet)</span>
@@ -332,14 +335,14 @@ export default function SuperAdminResearchHubPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
                 <div className="text-xs font-semibold text-slate-500">Rata-rata Pre-Test</div>
-                <div className="text-3xl font-black text-slate-900 mt-1.5">{ov.avgPreTest ?? 0}</div>
-                <div className="text-[11px] text-slate-500 mt-1">
+                <div className="text-3xl font-black text-[#2a1a4a] mt-1.5">{ov.avgPreTest ?? 0}</div>
+                <div className="text-xs text-slate-600 mt-1">
                   Sampel: {t49.pre.n} Siswa (Total terdaftar: {ov.totalStudents ?? 0})
                 </div>
               </div>
               <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
                 <div className="text-xs font-semibold text-slate-500">Rata-rata Post-Test</div>
-                <div className="text-3xl font-black text-[#1D4ED8] mt-1.5">{ov.avgPostTest ?? 0}</div>
+                <div className="text-3xl font-black text-[#5b3fe0] mt-1.5">{ov.avgPostTest ?? 0}</div>
                 <div className="text-[11px] font-bold text-teal-600 mt-1">
                   +{ov.scoreDelta ?? 0} poin peningkatan
                 </div>
@@ -357,7 +360,7 @@ export default function SuperAdminResearchHubPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-slate-900">Akurasi 5 Gerakan Tangan</h2>
+                  <h2 className="text-sm font-extrabold text-[#2a1a4a]">Akurasi 5 Gerakan Tangan</h2>
                   <span className="font-mono text-xs font-bold text-teal-700">
                     {gest.overallAvgFps} FPS • {gest.overallAvgLatencyMs} ms
                   </span>
@@ -369,13 +372,13 @@ export default function SuperAdminResearchHubPage() {
                         <span className="font-semibold text-slate-700">
                           {idx + 1}. {g.label} ({g.action})
                         </span>
-                        <span className="font-mono font-bold text-slate-900">{g.accuracy}%</span>
+                        <span className="font-mono font-bold text-[#2a1a4a]">{g.accuracy}%</span>
                       </div>
                       <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
                             idx === 0
-                              ? "bg-[#1D4ED8]"
+                              ? "bg-[#5b3fe0]"
                               : idx === 4
                               ? "bg-orange-600"
                               : "bg-teal-600"
@@ -390,7 +393,7 @@ export default function SuperAdminResearchHubPage() {
 
               <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-slate-900">
+                  <h2 className="text-sm font-extrabold text-[#2a1a4a]">
                     Distribusi Respons Organ &amp; Skor SUS
                   </h2>
                   <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-mono text-[11px] font-bold">
@@ -402,24 +405,24 @@ export default function SuperAdminResearchHubPage() {
                   <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
                     <div className="text-2xl mb-1">🦷</div>
                     <div className="text-[11px] font-bold text-slate-700">Enamel Gigi</div>
-                    <div className="text-sm font-black text-[#1D4ED8]">{org.gigi.total} Uji</div>
+                    <div className="text-sm font-black text-[#5b3fe0]">{org.gigi.total} Uji</div>
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
                     <div className="text-2xl mb-1">🟠</div>
                     <div className="text-[11px] font-bold text-slate-700">Lambung</div>
-                    <div className="text-sm font-black text-[#1D4ED8]">{org.lambung.total} Uji</div>
+                    <div className="text-sm font-black text-[#5b3fe0]">{org.lambung.total} Uji</div>
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
                     <div className="text-2xl mb-1">🫘</div>
                     <div className="text-[11px] font-bold text-slate-700">Ginjal</div>
-                    <div className="text-sm font-black text-[#1D4ED8]">{org.ginjal.total} Uji</div>
+                    <div className="text-sm font-black text-[#5b3fe0]">{org.ginjal.total} Uji</div>
                   </div>
                 </div>
 
                 <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 flex items-center justify-between">
                   <div>
-                    <div className="text-xs font-extrabold text-slate-900">System Usability Scale (SUS)</div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-xs font-extrabold text-[#2a1a4a]">System Usability Scale (SUS)</div>
+                    <div className="text-xs text-slate-600">
                       {sus.respondentCount} dari {sus.totalStudents} siswa mengisi angket kegunaan
                     </div>
                   </div>
@@ -431,7 +434,7 @@ export default function SuperAdminResearchHubPage() {
             {/* Tabel Penelitian Siswa */}
             <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
               <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-sm font-extrabold text-slate-900">Tabel Penelitian Siswa</h2>
+                <h2 className="text-sm font-extrabold text-[#2a1a4a]">Tabel Penelitian Siswa</h2>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -440,7 +443,7 @@ export default function SuperAdminResearchHubPage() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Cari siswa / NIS..."
-                      className="pl-8 pr-3 py-1.5 rounded-full border border-slate-300 text-xs focus:outline-none focus:border-[#1D4ED8]"
+                      className="pl-8 pr-3 py-1.5 rounded-full border border-slate-300 text-xs focus:outline-none focus:border-[#5b3fe0]"
                     />
                   </div>
                   <select
@@ -474,7 +477,7 @@ export default function SuperAdminResearchHubPage() {
                       <th className="py-3 px-4 font-bold">Kelas</th>
                       <th className="py-3 px-4 font-bold text-center">Pre-Test</th>
                       <th className="py-3 px-4 font-bold text-center">Post-Test</th>
-                      <th className="py-3 px-4 font-bold text-center text-[#1D4ED8]">N-Gain</th>
+                      <th className="py-3 px-4 font-bold text-center text-[#5b3fe0]">N-Gain</th>
                       <th className="py-3 px-4 font-bold text-center">Skor SUS</th>
                     </tr>
                   </thead>
@@ -482,7 +485,7 @@ export default function SuperAdminResearchHubPage() {
                     {filteredStudents.slice(0, 15).map((st) => (
                       <tr key={st._id} className="hover:bg-slate-50/70">
                         <td className="py-3 px-4 font-mono font-bold text-slate-700">{st.nis}</td>
-                        <td className="py-3 px-4 font-semibold text-slate-900">{st.nama}</td>
+                        <td className="py-3 px-4 font-semibold text-[#2a1a4a]">{st.nama}</td>
                         <td className="py-3 px-4 text-slate-600">{st.kelas}</td>
                         <td className="py-3 px-4 text-center font-mono font-bold">{st.preTestScore ?? "-"}</td>
                         <td className="py-3 px-4 text-center font-mono font-bold">{st.postTestScore ?? "-"}</td>
@@ -503,10 +506,10 @@ export default function SuperAdminResearchHubPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-extrabold text-slate-900">
+                  <h2 className="text-sm font-extrabold text-[#2a1a4a]">
                     Tabel 4.9 — Rekap Hasil Belajar &amp; N-Gain
                   </h2>
-                  <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#1D4ED8] font-mono text-[10px] font-bold">
+                  <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#5b3fe0] font-mono text-[10px] font-bold">
                     g = (Post - Pre) / (100 - Pre)
                   </span>
                 </div>
@@ -516,7 +519,7 @@ export default function SuperAdminResearchHubPage() {
                       <th className="py-2.5 px-3 font-bold">Statistik</th>
                       <th className="py-2.5 px-3 font-bold">Pre-Test</th>
                       <th className="py-2.5 px-3 font-bold">Post-Test</th>
-                      <th className="py-2.5 px-3 font-bold text-[#1D4ED8]">N-Gain (g)</th>
+                      <th className="py-2.5 px-3 font-bold text-[#5b3fe0]">N-Gain (g)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-mono">
@@ -539,7 +542,7 @@ export default function SuperAdminResearchHubPage() {
                       <td className="py-2.5 px-3">{t49.nGain.max}</td>
                     </tr>
                     <tr className="bg-emerald-50/70 font-black">
-                      <td className="py-2.5 px-3 font-sans text-slate-900">Rata-rata</td>
+                      <td className="py-2.5 px-3 font-sans text-[#2a1a4a]">Rata-rata</td>
                       <td className="py-2.5 px-3">{t49.pre.avg}</td>
                       <td className="py-2.5 px-3">{t49.post.avg}</td>
                       <td className="py-2.5 px-3 text-emerald-700">
@@ -552,7 +555,7 @@ export default function SuperAdminResearchHubPage() {
 
               <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-slate-900">
+                  <h2 className="text-sm font-extrabold text-[#2a1a4a]">
                     Tabel 4.2 &amp; 4.11 — State &amp; Iterasi
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
@@ -564,7 +567,7 @@ export default function SuperAdminResearchHubPage() {
                     <tr className="border-b border-slate-200 text-slate-500 bg-slate-50">
                       <th className="py-2 px-2.5 font-bold">Aspek Uji</th>
                       <th className="py-2 px-2.5 font-bold">Iterasi 2</th>
-                      <th className="py-2 px-2.5 font-bold text-[#1D4ED8]">Iterasi 3 (Kini)</th>
+                      <th className="py-2 px-2.5 font-bold text-[#5b3fe0]">Iterasi 3 (Kini)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -581,7 +584,7 @@ export default function SuperAdminResearchHubPage() {
                     <tr>
                       <td className="py-2.5 px-2.5 font-semibold">Black Box</td>
                       <td className="py-2.5 px-2.5 text-slate-500">Prototipe 2</td>
-                      <td className="py-2.5 px-2.5 font-bold text-[#1D4ED8]">11/11 Lulus</td>
+                      <td className="py-2.5 px-2.5 font-bold text-[#5b3fe0]">11/11 Lulus</td>
                     </tr>
                   </tbody>
                 </table>
@@ -594,7 +597,7 @@ export default function SuperAdminResearchHubPage() {
         {activeTab === "siswa" && (
           <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
                 Super Admin — Direktori Siswa
               </h1>
               <p className="text-xs text-slate-500 mt-1">
@@ -608,7 +611,7 @@ export default function SuperAdminResearchHubPage() {
                   <div className="text-[11px] font-semibold text-slate-500">
                     Kelas {c.name} ({c.classCode})
                   </div>
-                  <div className="text-2xl font-black text-[#1D4ED8] mt-1">{c.studentCount} Siswa</div>
+                  <div className="text-2xl font-black text-[#5b3fe0] mt-1">{c.studentCount} Siswa</div>
                 </div>
               ))}
               <div className="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm">
@@ -632,15 +635,15 @@ export default function SuperAdminResearchHubPage() {
                   {students.map((s) => (
                     <tr key={s._id} className="hover:bg-slate-50/70">
                       <td className="py-3 px-4 font-mono font-bold">{s.nis}</td>
-                      <td className="py-3 px-4 font-semibold text-slate-900">{s.nama}</td>
-                      <td className="py-3 px-4 font-mono font-bold text-[#1D4ED8]">{s.classCode}</td>
+                      <td className="py-3 px-4 font-semibold text-[#2a1a4a]">{s.nama}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-[#5b3fe0]">{s.classCode}</td>
                       <td className="py-3 px-4 text-slate-600">{s.teacherName}</td>
                       <td className="py-3 px-4">
                         <span
                           className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
                             s.status === "completed"
                               ? "bg-emerald-50 text-emerald-700"
-                              : "bg-blue-50 text-[#1D4ED8]"
+                              : "bg-blue-50 text-[#5b3fe0]"
                           }`}
                         >
                           {s.status === "completed" ? "Selesai" : "Praktikum"}
@@ -658,7 +661,7 @@ export default function SuperAdminResearchHubPage() {
         {activeTab === "roster" && (
           <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
                 Super Admin — Manajemen Roster &amp; Kode Kelas
               </h1>
               <p className="text-xs text-slate-500 mt-1">
@@ -674,10 +677,10 @@ export default function SuperAdminResearchHubPage() {
                 >
                   <div>
                     <div className="text-[11px] font-semibold text-slate-500">TA {c.academicYear}</div>
-                    <h3 className="text-sm font-black text-slate-900 mt-0.5">
+                    <h3 className="text-sm font-black text-[#2a1a4a] mt-0.5">
                       Kelas {c.name} • {c.teacherName}
                     </h3>
-                    <div className="font-mono text-xs font-bold text-[#1D4ED8] mt-1">{c.classCode}</div>
+                    <div className="font-mono text-xs font-bold text-[#5b3fe0] mt-1">{c.classCode}</div>
                   </div>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
@@ -691,7 +694,7 @@ export default function SuperAdminResearchHubPage() {
             </div>
 
             <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm space-y-3">
-              <h2 className="text-sm font-extrabold text-slate-900">Smart Impor Roster CSV/Excel</h2>
+              <h2 className="text-sm font-extrabold text-[#2a1a4a]">Smart Impor Roster CSV/Excel</h2>
               <textarea
                 rows={4}
                 value={csvText}
@@ -703,7 +706,7 @@ export default function SuperAdminResearchHubPage() {
                 type="button"
                 disabled={importingCsv || !csvText.trim()}
                 onClick={handleImportRoster}
-                className="px-4 py-2 bg-[#1D4ED8] hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+                className="px-4 py-2 bg-[#5b3fe0] hover:bg-[#492fd1] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>{importingCsv ? "Mengimpor..." : "Impor Roster Siswa"}</span>
@@ -716,7 +719,7 @@ export default function SuperAdminResearchHubPage() {
         {activeTab === "gerakan" && (
           <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
                 Super Admin — Akurasi 5 Gerakan Tangan
               </h1>
               <p className="text-xs text-slate-500 mt-1">
@@ -727,9 +730,9 @@ export default function SuperAdminResearchHubPage() {
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {gest.items.map((g: any, idx: number) => (
                 <div key={g.key} className="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-sm">
-                  <div className="text-[10px] font-bold text-[#1D4ED8]">Gerakan {idx + 1}</div>
-                  <div className="text-sm font-black text-slate-900 mt-0.5">{g.label}</div>
-                  <div className="text-[11px] text-slate-500">{g.action}</div>
+                  <div className="text-[10px] font-bold text-[#5b3fe0]">Gerakan {idx + 1}</div>
+                  <div className="text-sm font-black text-[#2a1a4a] mt-0.5">{g.label}</div>
+                  <div className="text-xs text-slate-600">{g.action}</div>
                   <div className="text-2xl font-black text-emerald-700 mt-2">{g.accuracy}%</div>
                 </div>
               ))}
@@ -738,10 +741,10 @@ export default function SuperAdminResearchHubPage() {
             {/* Tabel 4.3, 4.5 & 4.6 */}
             <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3 overflow-x-auto">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-extrabold text-slate-900">
+                <h2 className="text-sm font-extrabold text-[#2a1a4a]">
                   Tabel 4.3, 4.5 &amp; 4.6 — Uji Akurasi 100×, FPS &amp; Latency per Gerakan
                 </h2>
-                <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#1D4ED8] font-mono text-[10px] font-bold">
+                <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#5b3fe0] font-mono text-[10px] font-bold">
                   Akurasi = (Benar / Total Uji) × 100%
                 </span>
               </div>
@@ -753,7 +756,7 @@ export default function SuperAdminResearchHubPage() {
                     <th className="py-2.5 px-3 font-bold">Benar</th>
                     <th className="py-2.5 px-3 font-bold">Salah</th>
                     <th className="py-2.5 px-3 font-bold">Tdk Terdeteksi</th>
-                    <th className="py-2.5 px-3 font-bold text-[#1D4ED8]">Akurasi (%)</th>
+                    <th className="py-2.5 px-3 font-bold text-[#5b3fe0]">Akurasi (%)</th>
                     <th className="py-2.5 px-3 font-bold">Rata-rata FPS</th>
                     <th className="py-2.5 px-3 font-bold">Latency (ms)</th>
                   </tr>
@@ -777,7 +780,7 @@ export default function SuperAdminResearchHubPage() {
                     <td className="py-2.5 px-3">{gest.totalCorrect}</td>
                     <td className="py-2.5 px-3">{gest.totalWrong}</td>
                     <td className="py-2.5 px-3">{gest.totalUndetected}</td>
-                    <td className="py-2.5 px-3 text-[#1D4ED8]">{gest.overallAccuracy}%</td>
+                    <td className="py-2.5 px-3 text-[#5b3fe0]">{gest.overallAccuracy}%</td>
                     <td className="py-2.5 px-3">{gest.overallAvgFps}</td>
                     <td className="py-2.5 px-3">{gest.overallAvgLatencyMs} ms</td>
                   </tr>
@@ -791,7 +794,7 @@ export default function SuperAdminResearchHubPage() {
         {activeTab === "organ" && (
           <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
                 Super Admin — Statistik Simulasi 3 Organ 3D
               </h1>
               <p className="text-xs text-slate-500 mt-1">
@@ -802,27 +805,27 @@ export default function SuperAdminResearchHubPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm text-center">
                 <div className="text-4xl mb-2">🦷</div>
-                <div className="text-sm font-black text-slate-900">Enamel Gigi</div>
-                <div className="text-2xl font-black text-[#1D4ED8] mt-1">{org.gigi.total} Uji</div>
-                <p className="text-[11px] text-slate-500 mt-1">Erosi paling sering terjadi pada pH &lt; 5.5</p>
+                <div className="text-sm font-black text-[#2a1a4a]">Enamel Gigi</div>
+                <div className="text-2xl font-black text-[#5b3fe0] mt-1">{org.gigi.total} Uji</div>
+                <p className="text-xs text-slate-600 mt-1">Erosi paling sering terjadi pada pH &lt; 5.5</p>
               </div>
               <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm text-center">
                 <div className="text-4xl mb-2">🟠</div>
-                <div className="text-sm font-black text-slate-900">Dinding Lambung</div>
-                <div className="text-2xl font-black text-[#1D4ED8] mt-1">{org.lambung.total} Uji</div>
-                <p className="text-[11px] text-slate-500 mt-1">Respons iritasi muncul pada asam kuat (pH &lt; 3.5)</p>
+                <div className="text-sm font-black text-[#2a1a4a]">Dinding Lambung</div>
+                <div className="text-2xl font-black text-[#5b3fe0] mt-1">{org.lambung.total} Uji</div>
+                <p className="text-xs text-slate-600 mt-1">Respons iritasi muncul pada asam kuat (pH &lt; 3.5)</p>
               </div>
               <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm text-center">
                 <div className="text-4xl mb-2">🫘</div>
-                <div className="text-sm font-black text-slate-900">Ginjal</div>
-                <div className="text-2xl font-black text-[#1D4ED8] mt-1">{org.ginjal.total} Uji</div>
-                <p className="text-[11px] text-slate-500 mt-1">Beban filtrasi meningkat pada pH ekstrem (&lt; 3.0)</p>
+                <div className="text-sm font-black text-[#2a1a4a]">Ginjal</div>
+                <div className="text-2xl font-black text-[#5b3fe0] mt-1">{org.ginjal.total} Uji</div>
+                <p className="text-xs text-slate-600 mt-1">Beban filtrasi meningkat pada pH ekstrem (&lt; 3.0)</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-3">
-                <h2 className="text-sm font-extrabold text-slate-900">Tabel 4.7 — Validasi Aturan IF-THEN</h2>
+                <h2 className="text-sm font-extrabold text-[#2a1a4a]">Tabel 4.7 — Validasi Aturan IF-THEN</h2>
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
@@ -846,7 +849,7 @@ export default function SuperAdminResearchHubPage() {
               </div>
 
               <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-3">
-                <h2 className="text-sm font-extrabold text-slate-900">Tabel 4.8 — Distribusi Respons Tiga Organ</h2>
+                <h2 className="text-sm font-extrabold text-[#2a1a4a]">Tabel 4.8 — Distribusi Respons Tiga Organ</h2>
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
@@ -861,7 +864,7 @@ export default function SuperAdminResearchHubPage() {
                       <td className="py-2.5 px-3 font-semibold">Email Gigi</td>
                       <td className="py-2.5 px-3">Erosi Asam (pH &lt; 5.5)</td>
                       <td className="py-2.5 px-3 font-mono font-bold">{org.gigi.affectedCount} / {org.gigi.total}</td>
-                      <td className="py-2.5 px-3 font-mono font-bold text-[#1D4ED8]">{org.gigi.affectedPct}%</td>
+                      <td className="py-2.5 px-3 font-mono font-bold text-[#5b3fe0]">{org.gigi.affectedPct}%</td>
                     </tr>
                     <tr>
                       <td className="py-2.5 px-3 font-semibold">Dinding Lambung</td>
@@ -886,7 +889,7 @@ export default function SuperAdminResearchHubPage() {
         {activeTab === "sus" && (
           <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
                 Super Admin — Rekap Angket Kegunaan (SUS)
               </h1>
               <p className="text-xs text-slate-500 mt-1">
@@ -904,10 +907,10 @@ export default function SuperAdminResearchHubPage() {
               </div>
               <div className="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
                 <div className="text-xs font-semibold text-slate-500">Partisipasi Angket</div>
-                <div className="text-3xl font-black text-[#1D4ED8] mt-1.5">
+                <div className="text-3xl font-black text-[#5b3fe0] mt-1.5">
                   {sus.respondentCount} / {sus.totalStudents}
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1">
+                <div className="text-xs text-slate-600 mt-1">
                   {sus.participationPct}% siswa mengisi angket
                 </div>
               </div>
@@ -916,13 +919,13 @@ export default function SuperAdminResearchHubPage() {
                 <div className="text-3xl font-black text-orange-600 mt-1.5">
                   {sus.gestureComfortAvg} / 5.0
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1">Percaya diri memakai gestur tanpa mouse</div>
+                <div className="text-xs text-slate-600 mt-1">Percaya diri memakai gestur tanpa mouse</div>
               </div>
             </div>
 
             <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3 overflow-x-auto">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-extrabold text-slate-900">
+                <h2 className="text-sm font-extrabold text-[#2a1a4a]">
                   Tabel 4.10 — Rekap Butir Angket SUS Siswa (Q1–Q10)
                 </h2>
                 <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 font-mono text-[11px] font-bold">
@@ -936,7 +939,7 @@ export default function SuperAdminResearchHubPage() {
                     <th className="py-2.5 px-3 font-bold">Pernyataan Singkat</th>
                     <th className="py-2.5 px-3 font-bold">Aturan</th>
                     <th className="py-2.5 px-3 font-bold">Rata-rata (1–5)</th>
-                    <th className="py-2.5 px-3 font-bold text-[#1D4ED8]">Kontribusi (0–4)</th>
+                    <th className="py-2.5 px-3 font-bold text-[#5b3fe0]">Kontribusi (0–4)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -954,7 +957,7 @@ export default function SuperAdminResearchHubPage() {
                       Total Kontribusi ({sus.totalContribution}) × 2.5
                     </td>
                     <td className="py-2.5 px-3 text-slate-500">Acuan ≥ 68</td>
-                    <td className="py-2.5 px-3 font-mono text-[#1D4ED8]">
+                    <td className="py-2.5 px-3 font-mono text-[#5b3fe0]">
                       {sus.avgScore} ({sus.grade})
                     </td>
                   </tr>
@@ -968,7 +971,7 @@ export default function SuperAdminResearchHubPage() {
         {activeTab === "guru" && (
           <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
                 Super Admin — Manajemen Akun Guru IPA
               </h1>
               <p className="text-xs text-slate-500 mt-1">
@@ -989,8 +992,8 @@ export default function SuperAdminResearchHubPage() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-black text-slate-900">{t.name}</h3>
-                        <p className="text-[11px] text-slate-500">{t.email} • {t.school}</p>
+                        <h3 className="text-sm font-black text-[#2a1a4a]">{t.name}</h3>
+                        <p className="text-xs text-slate-600">{t.email} • {t.school}</p>
                         <p className="text-xs text-slate-600 mt-2">
                           {t.managedClasses?.length
                             ? `Mengajar ${t.managedClasses.length} Kelas: ${t.managedClasses
@@ -1047,7 +1050,7 @@ export default function SuperAdminResearchHubPage() {
         {activeTab === "kesehatan" && (
           <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
             <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
                 Super Admin — Kesehatan Sistem &amp; Server
               </h1>
               <p className="text-xs text-slate-500 mt-1">
@@ -1063,13 +1066,13 @@ export default function SuperAdminResearchHubPage() {
               </div>
               <div className="rounded-3xl p-5 bg-blue-50 border border-blue-200 shadow-sm">
                 <div className="text-xs font-semibold text-blue-800">Sinkronisasi Nilai</div>
-                <div className="text-3xl font-black text-slate-900 mt-1">Normal</div>
+                <div className="text-3xl font-black text-[#2a1a4a] mt-1">Normal</div>
                 <div className="text-[11px] text-slate-600 mt-1">{health.dbStatus}</div>
               </div>
               <div className="rounded-3xl p-5 bg-white border border-slate-200 shadow-sm">
                 <div className="text-xs font-semibold text-slate-500">Pelacakan Tangan</div>
-                <div className="text-3xl font-black text-[#1D4ED8] mt-1">{health.avgFps} FPS</div>
-                <div className="text-[11px] text-slate-500 mt-1">
+                <div className="text-3xl font-black text-[#5b3fe0] mt-1">{health.avgFps} FPS</div>
+                <div className="text-xs text-slate-600 mt-1">
                   Rata-rata respon kamera {health.avgLatencyMs} ms
                 </div>
               </div>
@@ -1078,7 +1081,7 @@ export default function SuperAdminResearchHubPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-7 bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-slate-900">
+                  <h2 className="text-sm font-extrabold text-[#2a1a4a]">
                     Tabel 4.1 — Hasil Black Box Testing
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
@@ -1107,10 +1110,10 @@ export default function SuperAdminResearchHubPage() {
 
               <div className="lg:col-span-5 bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-slate-900">
+                  <h2 className="text-sm font-extrabold text-[#2a1a4a]">
                     Tabel 4.2 — Hasil State Transition Testing
                   </h2>
-                  <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1D4ED8] text-[10px] font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#5b3fe0] text-[10px] font-bold">
                     Transisi 100% Sesuai
                   </span>
                 </div>
