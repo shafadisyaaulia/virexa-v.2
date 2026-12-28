@@ -230,7 +230,7 @@ export default function BagianLab({
         <h2 className={judul}>
           Apa kata <span className="text-[#5b3fe0]">tubuhmu?</span>
         </h2>
-        <p className="mt-4 text-lg text-slate-600">Geser pH dan perhatikan email gigi.</p>
+        <p className="mt-4 text-lg text-slate-600">Geser pH untuk melihat respons edukatif pada gigi, lambung, dan ginjal.</p>
         <input
           type="range"
           min="2"
@@ -241,32 +241,98 @@ export default function BagianLab({
           aria-label="Nilai pH"
           className="mt-8 h-4 w-full max-w-xl cursor-pointer appearance-none rounded-full bg-[linear-gradient(90deg,#ef4444,#f59e0b,#10b981,#3b82f6,#5b3fe0)] accent-[#2a1a4a]"
         />
-        <p className="mt-3 text-6xl font-extrabold text-[#2a1a4a]">pH {ph.toFixed(1)}</p>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+          <p className="text-6xl font-extrabold text-[#2a1a4a]">pH {ph.toFixed(1)}</p>
+          <span
+            className={`rounded-full px-4 py-1.5 text-sm font-bold text-white ${
+              ph < 5.5
+                ? "bg-amber-500"
+                : ph < 6.95
+                ? "bg-yellow-500 text-[#2a1a4a]"
+                : ph <= 7.05
+                ? "bg-emerald-600"
+                : "bg-[#5b3fe0]"
+            }`}
+          >
+            {ph < 4 ? "Asam Kuat" : ph < 6.95 ? "Asam Lemah" : ph <= 7.05 ? "Netral" : "Basa"}
+          </span>
+        </div>
         <div className="mx-auto mt-10 grid max-w-5xl grid-cols-2 gap-5 lg:grid-cols-4">
           {[
-            ["Tubuh", "Kenali letak tiga bagian yang dipelajari."],
-            ["Email gigi", ph < 5.5 ? "Berisiko terkikis: di bawah pH 5,5." : "Di atas batas kritis pH 5,5."],
-            ["Lambung", "Secara alami asam. Satu makanan tidak menentukan kondisinya."],
-            ["Ginjal", "Ikut menjaga keseimbangan asam-basa."],
-          ].map(([n, teks], i) => (
+            {
+              nama: "Tubuh",
+              status: ph < 5.5 ? "Waspada Asam" : ph > 7.5 ? "Sifat Basa" : "Kondisi Netral",
+              teks:
+                ph < 5.5
+                  ? "Larutan cukup asam — perhatikan efeknya pada gigi, lambung, dan ginjal."
+                  : ph > 7.5
+                  ? "Larutan bersifat basa — lihat bagaimana organ menjaga keseimbangan pH."
+                  : "Mendekati netral — relatif aman dan seimbang bagi tubuh.",
+              aktif: ph < 5.5 ? "border-indigo-300 bg-indigo-50 text-[#2a1a4a]" : ph > 7.5 ? "border-blue-300 bg-blue-50 text-[#2a1a4a]" : "border-emerald-200 bg-emerald-50/70 text-[#2a1a4a]",
+              badge: ph < 5.5 ? "bg-indigo-600 text-white" : ph > 7.5 ? "bg-blue-600 text-white" : "bg-emerald-600 text-white",
+            },
+            {
+              nama: "Email gigi",
+              status: ph < 5.5 ? "Risiko Erosi (< 5,5)" : "Aman (≥ 5,5)",
+              teks:
+                ph < 5.5
+                  ? "Berisiko terkikis (demineralisasi) karena berada di bawah batas kritis pH 5,5."
+                  : "Aman — berada di atas batas kritis pengikisan email gigi (pH 5,5).",
+              aktif: ph < 5.5 ? "border-amber-500 bg-amber-500 text-white shadow-lg" : "border-indigo-200 bg-indigo-50/70 text-[#2a1a4a]",
+              badge: ph < 5.5 ? "bg-white text-amber-700" : "bg-emerald-600 text-white",
+            },
+            {
+              nama: "Lambung",
+              status: ph < 4 ? "Asam Tinggi" : ph > 8 ? "Menetralkan" : "Stabil",
+              teks:
+                ph < 4
+                  ? "Konsumsi asam kuat berlebih dapat memicu perih pada lambung sensitif."
+                  : ph > 8
+                  ? "Bersifat basa — dapat membantu menetralkan kelebihan asam sementara."
+                  : "Lambung secara alami asam (pH 1,5–3,5); satu makanan tidak menentukan kondisinya.",
+              aktif:
+                ph < 4
+                  ? "border-orange-400 bg-orange-500 text-white shadow-lg"
+                  : ph > 8
+                  ? "border-sky-400 bg-sky-600 text-white shadow-lg"
+                  : "border-indigo-200 bg-indigo-50/70 text-[#2a1a4a]",
+              badge: ph < 4 ? "bg-white text-orange-700" : ph > 8 ? "bg-white text-sky-700" : "bg-indigo-600 text-white",
+            },
+            {
+              nama: "Ginjal",
+              status: ph < 5.5 ? "Buang Ion H⁺" : ph > 8 ? "Atur HCO₃⁻" : "Seimbang",
+              teks:
+                ph < 5.5
+                  ? "Ikut mengekskresikan kelebihan ion H⁺ agar pH darah tetap stabil (7,35–7,45)."
+                  : ph > 8
+                  ? "Menyesuaikan ion bikarbonat (HCO₃⁻) untuk menjaga keseimbangan asam-basa darah."
+                  : "Menjaga keseimbangan asam-basa darah tetap stabil di kisaran 7,35–7,45.",
+              aktif:
+                ph < 5.5
+                  ? "border-indigo-500 bg-[#5b3fe0] text-white shadow-lg"
+                  : ph > 8
+                  ? "border-teal-500 bg-teal-600 text-white shadow-lg"
+                  : "border-indigo-200 bg-indigo-50/70 text-[#2a1a4a]",
+              badge: ph < 5.5 ? "bg-[#ffd23f] text-[#2a1a4a]" : ph > 8 ? "bg-white text-teal-700" : "bg-emerald-600 text-white",
+            },
+          ].map((item, i) => (
             <figure
-              key={n}
+              key={item.nama}
               data-lihat
-              className={`rounded-[2.5rem] border p-3 transition-colors ${
-                i === 1 && ph < 5.5
-                  ? "border-amber-500 bg-amber-500 text-white shadow-lg"
-                  : "border-indigo-200 bg-indigo-50/70 text-[#2a1a4a]"
-              }`}
+              className={`rounded-[2.5rem] border p-3 transition-all duration-300 ${item.aktif}`}
               style={{ transitionDelay: `${i * 0.1}s` }}
             >
               <img
                 src={organ[i]}
-                alt={n}
+                alt={item.nama}
                 className="aspect-square w-full rounded-[2rem] bg-white object-cover transition-transform duration-500 hover:scale-110"
               />
-              <figcaption className="mt-3">
-                <b className="block text-lg">{n}</b>
-                <span className="text-sm">{teks}</span>
+              <figcaption className="mt-3 px-1">
+                <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${item.badge}`}>
+                  {item.status}
+                </span>
+                <b className="mt-1.5 block text-lg">{item.nama}</b>
+                <span className="mt-1 block text-xs leading-relaxed opacity-90">{item.teks}</span>
               </figcaption>
             </figure>
           ))}
