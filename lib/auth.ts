@@ -29,28 +29,34 @@ export const authOptions: NextAuthOptions = {
           (emailLower === "guru@virexa.app" || emailLower === "guru.ipa@virexa.app" || emailLower === "guru@virexa.id") &&
           (pwd === "GuruVirexa2026!" || pwd === "Sains2026!" || pwd === "guru123" || pwd === "ChangeMe123!")
         ) {
-          // Asinkron pastikan user guru tersimpan di MongoDB jika koneksi tersedia
+          // Pastikan user guru tersimpan di MongoDB & ambil nama terbaru dari database
+          let teacherId = "teacher-virexa-01";
+          let teacherName = "Ibu Guru IPA (Peneliti S1)";
           try {
             await connectDB();
-            const existing = await User.findOne({ email: emailLower });
+            const existing: any = await User.findOne({ email: emailLower });
             if (!existing) {
               const hashed = await bcrypt.hash(pwd, 10);
-              await User.create({
-                name: "Ibu Guru IPA (Peneliti S1)",
+              const created: any = await User.create({
+                name: teacherName,
                 email: emailLower,
                 password: hashed,
                 role: "teacher",
                 status: "active",
                 school: "SMP Negeri Laboratorium VIREXA",
               });
+              teacherId = created._id.toString();
+            } else {
+              teacherId = existing._id.toString();
+              if (existing.name) teacherName = existing.name;
             }
           } catch (e) {
             console.warn("Sinkronisasi akun guru ke database notice:", e);
           }
 
           return {
-            id: "teacher-virexa-01",
-            name: "Ibu Guru IPA (Peneliti S1)",
+            id: teacherId,
+            name: teacherName,
             email: emailLower,
             role: "teacher",
           };

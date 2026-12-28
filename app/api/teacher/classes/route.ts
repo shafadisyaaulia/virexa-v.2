@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import Classroom from "@/models/Classroom";
 import StudentProgress from "@/models/StudentProgress";
+import User from "@/models/User";
 
 function generateReadableClassCode(className: string, academicYear: string): string {
   const cleanClass = className
@@ -100,13 +101,18 @@ export async function POST(req: NextRequest) {
       finalCode = generateReadableClassCode(name, academicYear);
     }
 
+    const teacherEmail = session.user.email?.toLowerCase() || "";
+    const dbTeacher: any = teacherEmail
+      ? await User.findOne({ email: teacherEmail }).select("name school").lean()
+      : null;
+
     const created = await Classroom.create({
       classCode: finalCode,
       name,
-      school,
+      school: school || dbTeacher?.school || "SMP Negeri 8 Banda Aceh",
       academicYear,
-      teacherEmail: session.user.email?.toLowerCase() || "",
-      teacherName: session.user.name || "Guru IPA",
+      teacherEmail,
+      teacherName: dbTeacher?.name || session.user.name || "Guru IPA",
       isActive: true,
     });
 

@@ -126,6 +126,7 @@ export default function SuperAdminResearchHubPage() {
 
   // CRUD Kelas
   const [newClassForm, setNewClassForm] = useState({ name: "", school: "SMP Negeri 8 Banda Aceh", academicYear: "2026/2027", classCode: "", teacherName: "", teacherEmail: "" });
+  const [editClass, setEditClass] = useState<any>(null);
   const [savingClass, setSavingClass] = useState(false);
 
   // CRUD Guru
@@ -206,6 +207,38 @@ export default function SuperAdminResearchHubPage() {
       await fetchAnalytics();
     } catch (err: any) {
       setError(err?.message || "Gagal membuat kelas.");
+    } finally {
+      setSavingClass(false);
+      setTimeout(() => setNotice(""), 4000);
+    }
+  };
+
+  const handleSaveClass = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editClass?._id) return;
+    setSavingClass(true);
+    try {
+      const res = await fetch("/api/admin/classes", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editClass._id,
+          name: editClass.name,
+          school: editClass.school,
+          academicYear: editClass.academicYear,
+          classCode: editClass.classCode,
+          teacherName: editClass.teacherName,
+          teacherEmail: editClass.teacherEmail,
+          isActive: editClass.isActive,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Gagal memperbarui kelas.");
+      setNotice(json.message);
+      setEditClass(null);
+      await fetchAnalytics();
+    } catch (err: any) {
+      setError(err?.message || "Gagal memperbarui kelas.");
     } finally {
       setSavingClass(false);
       setTimeout(() => setNotice(""), 4000);
@@ -1101,6 +1134,15 @@ export default function SuperAdminResearchHubPage() {
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => setEditClass({ ...c })}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-[#5b3fe0] text-[#5b3fe0] hover:text-white text-[11px] font-bold transition-colors"
+                          title="Edit Kelas & Guru Pengampu"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleToggleClassActive(c)}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold"
                         >
@@ -1988,6 +2030,84 @@ export default function SuperAdminResearchHubPage() {
           </div>
         </div>
       )}
+      {/* ===== MODAL EDIT KELAS (CRUD SUPER ADMIN) ===== */}
+      {editClass && (
+        <div className="fixed inset-0 z-50 bg-[#1b0f4a]/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onSubmit={handleSaveClass} className="bg-white rounded-3xl border border-indigo-200 shadow-2xl w-full max-w-lg p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-lg font-extrabold text-[#2a1a4a]">Edit Kelas ({editClass.classCode})</h3>
+              <button type="button" onClick={() => setEditClass(null)} className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="font-bold text-slate-700">Nama Kelas *</label>
+                <input required value={editClass.name || ""} onChange={(e) => setEditClass((c: any) => ({ ...c, name: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Kode Kelas *</label>
+                <input required value={editClass.classCode || ""} onChange={(e) => setEditClass((c: any) => ({ ...c, classCode: e.target.value.toUpperCase() }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Tahun Ajaran</label>
+                <input value={editClass.academicYear || ""} onChange={(e) => setEditClass((c: any) => ({ ...c, academicYear: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Status Kelas</label>
+                <select value={editClass.isActive ? "active" : "archived"} onChange={(e) => setEditClass((c: any) => ({ ...c, isActive: e.target.value === "active" }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <option value="active">Aktif</option>
+                  <option value="archived">Arsip</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="font-bold text-slate-700">Sekolah</label>
+                <input value={editClass.school || ""} onChange={(e) => setEditClass((c: any) => ({ ...c, school: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="font-bold text-slate-700">Pilih Guru Pemilik Kelas (otomatis mengisi nama &amp; email)</label>
+                <select
+                  value={teachers.some((t) => String(t.email).toLowerCase() === String(editClass.teacherEmail || "").toLowerCase()) ? String(editClass.teacherEmail).toLowerCase() : ""}
+                  onChange={(e) => {
+                    const chosen = teachers.find((t) => String(t.email).toLowerCase() === e.target.value);
+                    if (chosen) {
+                      setEditClass((c: any) => ({
+                        ...c,
+                        teacherName: chosen.name,
+                        teacherEmail: String(chosen.email).toLowerCase(),
+                        school: c.school || chosen.school,
+                      }));
+                    }
+                  }}
+                  className="mt-1 w-full px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/40 font-semibold text-[#2a1a4a]"
+                >
+                  <option value="">-- Pilih dari Daftar Akun Guru --</option>
+                  {teachers.map((t) => (
+                    <option key={t._id || t.email} value={String(t.email).toLowerCase()}>
+                      {t.name} ({t.email})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Nama Guru Pengampu</label>
+                <input required value={editClass.teacherName || ""} onChange={(e) => setEditClass((c: any) => ({ ...c, teacherName: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Email Guru Pengampu</label>
+                <input type="email" value={editClass.teacherEmail || ""} onChange={(e) => setEditClass((c: any) => ({ ...c, teacherEmail: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setEditClass(null)} className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+              <button type="submit" disabled={savingClass} className="px-5 py-2 rounded-xl bg-[#5b3fe0] hover:bg-[#492fd1] text-white text-xs font-bold disabled:opacity-50">
+                {savingClass ? "Menyimpan..." : "Simpan Perubahan"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {/* ===== MODAL EDIT SISWA (CRUD SUPER ADMIN) ===== */}
       {editStudent && (
         <div className="fixed inset-0 z-50 bg-[#1b0f4a]/70 backdrop-blur-sm flex items-center justify-center p-4">
