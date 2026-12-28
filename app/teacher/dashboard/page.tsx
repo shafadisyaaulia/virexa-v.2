@@ -24,9 +24,10 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
+  User,
 } from "lucide-react";
 
-type TeacherTab = "progres" | "kelas" | "lkpd" | "roster";
+type TeacherTab = "progres" | "kelas" | "lkpd" | "roster" | "profil";
 
 type StudentRecord = {
   _id: string;
@@ -105,6 +106,13 @@ export default function TeacherDashboardPage() {
   // Roster CSV Import
   const [rosterCsvText, setRosterCsvText] = useState("");
   const [importingRoster, setImportingRoster] = useState(false);
+  const [importTargetClassCode, setImportTargetClassCode] = useState("");
+
+  // Profil Guru
+  const [profileName, setProfileName] = useState("");
+  const [profileSchool, setProfileSchool] = useState("SMP Negeri 8 Banda Aceh");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const showToast = (type: "success" | "error", text: string) => {
     setNotice({ type, text });
@@ -114,9 +122,10 @@ export default function TeacherDashboardPage() {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [stRes, clsRes] = await Promise.all([
+      const [stRes, clsRes, profRes] = await Promise.all([
         fetch("/api/teacher/students", { cache: "no-store" }),
         fetch("/api/teacher/classes?includeArchived=true", { cache: "no-store" }),
+        fetch("/api/teacher/profile", { cache: "no-store" }),
       ]);
       if (stRes.ok) {
         const stData = await stRes.json();
@@ -129,7 +138,20 @@ export default function TeacherDashboardPage() {
       }
       if (clsRes.ok) {
         const clsData = await clsRes.json();
-        setClasses(Array.isArray(clsData.classes) ? clsData.classes : []);
+        const clsList: ClassroomRecord[] = Array.isArray(clsData.classes) ? clsData.classes : [];
+        setClasses(clsList);
+        if (!importTargetClassCode && clsList.length > 0) {
+          const firstActive = clsList.find((c) => c.isActive) || clsList[0];
+          setImportTargetClassCode(firstActive.classCode);
+        }
+      }
+      if (profRes.ok) {
+        const profData = await profRes.json();
+        if (profData?.profile) {
+          setProfileName(profData.profile.name || "");
+          setProfileSchool(profData.profile.school || "SMP Negeri 8 Banda Aceh");
+          setProfileEmail(profData.profile.email || "");
+        }
       }
     } catch {
       showToast("error", "Gagal memuat data dari server database.");
@@ -363,8 +385,36 @@ export default function TeacherDashboardPage() {
     }
   };
 
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profileName.trim() || savingProfile) return;
+    setSavingProfile(true);
+    try {
+      const res = await fetch("/api/teacher/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: profileName.trim(), school: profileSchool.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast("error", data.error || "Gagal memperbarui profil.");
+        return;
+      }
+      showToast("success", data.message || "Profil guru berhasil diperbarui.");
+      await fetchAll();
+    } catch {
+      showToast("error", "Gangguan koneksi saat menyimpan profil.");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
   const handleImportRoster = async () => {
     if (!rosterCsvText.trim() || importingRoster) return;
+    if (!importTargetClassCode) {
+      showToast("error", "Pilih Kelas Tujuan terlebih dahulu sebelum mengimpor daftar siswa.");
+      return;
+    }
     setImportingRoster(true);
     try {
       const lines = rosterCsvText
@@ -378,8 +428,8 @@ export default function TeacherDashboardPage() {
           return {
             nis: parts[0] || "",
             nama: parts[1] || "",
-            kelas: parts[2] || "VIII-A",
-            sekolah: parts[3] || "SMP Negeri 8 Banda Aceh",
+            kelas: parts[2] || "",
+            sekolah: parts[3] || profileSchool || "SMP Negeri 8 Banda Aceh",
           };
         })
         .filter((r) => r.nis && r.nama);
@@ -387,17 +437,18 @@ export default function TeacherDashboardPage() {
       const res = await fetch("/api/teacher/roster/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rows }),
+        body: JSON.stringify({ classCode: importTargetClassCode, rows }),
       });
       const data = await res.json();
       if (!res.ok) {
-        showToast("error", data.error || "Gagal impor roster.");
+        showToast("error", data.error || "Gagal mengimpor daftar siswa.");
         return;
       }
       setRosterCsvText("");
       showToast("success", data.message || `Berhasil mengimpor ${rows.length} siswa!`);
+      await fetchAll();
     } catch {
-      showToast("error", "Gagal mengimpor data roster.");
+      showToast("error", "Gagal mengimpor data daftar siswa.");
     } finally {
       setImportingRoster(false);
     }
@@ -405,7 +456,7 @@ export default function TeacherDashboardPage() {
 
   const activeClassCount = classes.filter((c) => c.isActive).length;
   const activeClassObj = classes.find((c) => c.classCode === selectedClassCode);
-  const teacherDisplayName = session?.user?.name || "Guru IPA";
+  const teacherDisplayName = profileName || session?.user?.name || "Guru IPA";
   const teacherInitial = teacherDisplayName.charAt(0).toUpperCase();
 
   return (
@@ -426,7 +477,8 @@ export default function TeacherDashboardPage() {
                 { id: "progres", label: "Progres Siswa", icon: LayoutGrid },
                 { id: "kelas", label: "Kelola Kelas", icon: GraduationCap },
                 { id: "lkpd", label: "Penilaian LKPD", icon: ClipboardCheck },
-                { id: "roster", label: "Roster CSV/Excel", icon: FileSpreadsheet },
+                { id: "roster", label: "Impor Daftar Siswa", icon: FileSpreadsheet },
+                { id: "profil", label: "Profil Saya", icon: User },
               ] as const
             ).map((item) => {
               const Icon = item.icon;
@@ -1158,36 +1210,115 @@ export default function TeacherDashboardPage() {
           </main>
         )}
 
-        {/* ===== TAB 4: ROSTER CSV/EXCEL ===== */}
+        {/* ===== TAB 4: IMPOR DAFTAR SISWA ===== */}
         {activeTab === "roster" && (
           <main className="p-5 sm:p-8 max-w-4xl w-full space-y-6 animate-claude-reveal">
             <div>
               <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
-                Impor Roster Siswa (CSV / Excel)
+                Impor Daftar Siswa (CSV / Excel)
               </h1>
               <p className="text-xs text-slate-500 mt-1">
-                Tempel daftar siswa dari Excel (format: <code>NIS, Nama, Kelas, Sekolah</code>) untuk mencegah siswa salah mengetik NIS teman.
+                Pilih <strong>Kelas Tujuan</strong> terlebih dahulu agar daftar siswa tidak tercampur antar kelas, lalu tempel daftar dari Excel (format: <code>NIS, Nama, Kelas, Sekolah</code>).
               </p>
             </div>
 
             <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[#2a1a4a] mb-1.5">
+                  Kelas Tujuan *
+                </label>
+                {classes.length === 0 ? (
+                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5">
+                    Anda belum memiliki kelas. Buat kelas terlebih dahulu di menu <strong>Kelola Kelas</strong>.
+                  </p>
+                ) : (
+                  <select
+                    value={importTargetClassCode}
+                    onChange={(e) => setImportTargetClassCode(e.target.value)}
+                    className="w-full sm:w-96 px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 text-xs font-bold text-[#2a1a4a] focus:outline-none focus:border-[#5b3fe0]"
+                  >
+                    <option value="">-- Pilih Kelas Tujuan --</option>
+                    {classes.map((c) => (
+                      <option key={c._id} value={c.classCode}>
+                        Kelas {c.name} ({c.classCode}) — TA {c.academicYear}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
               <textarea
                 rows={8}
                 value={rosterCsvText}
                 onChange={(e) => setRosterCsvText(e.target.value)}
-                placeholder={"202609001, Nadia Putri Pratama, 9A, SMP Negeri 8 Banda Aceh\n202609002, Bagas Pratama Wijaya, 9A, SMP Negeri 8 Banda Aceh"}
+                placeholder={"10581, ABDUL MUARIF, VIII-3, SMP Negeri 8 Banda Aceh\n10582, AFIFA AQILA, VIII-3, SMP Negeri 8 Banda Aceh"}
                 className="w-full p-4 rounded-2xl border border-slate-300 font-mono text-xs focus:outline-none focus:border-[#5b3fe0]"
               />
               <button
                 type="button"
-                disabled={importingRoster || !rosterCsvText.trim()}
+                disabled={importingRoster || !rosterCsvText.trim() || !importTargetClassCode}
                 onClick={handleImportRoster}
                 className="px-5 py-2.5 bg-[#5b3fe0] hover:bg-[#492fd1] text-white rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50"
               >
                 <Upload className="w-4 h-4" />
-                <span>{importingRoster ? "Mengimpor..." : "Simpan Roster ke Database"}</span>
+                <span>{importingRoster ? "Mengimpor..." : "Simpan Daftar Siswa"}</span>
               </button>
             </div>
+          </main>
+        )}
+
+        {/* ===== TAB 5: PROFIL GURU ===== */}
+        {activeTab === "profil" && (
+          <main className="p-5 sm:p-8 max-w-2xl w-full space-y-6 animate-claude-reveal">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
+                Profil Guru
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                Perubahan nama dan sekolah akan otomatis diperbarui di seluruh kelas milik Anda, halaman masuk siswa, Dashboard Super Admin, dan paraf Laporan Praktikum PDF.
+              </p>
+            </div>
+
+            <form onSubmit={handleSaveProfile} className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[#2a1a4a] mb-1.5">Email Akun</label>
+                <input
+                  type="email"
+                  disabled
+                  value={profileEmail || session?.user?.email || ""}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-xs font-medium text-slate-500 cursor-not-allowed"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#2a1a4a] mb-1.5">Nama Lengkap &amp; Gelar *</label>
+                <input
+                  type="text"
+                  required
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  placeholder="Contoh: Ririn Yuningsih, S.Pd., Gr."
+                  className="w-full px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 text-sm font-semibold text-[#2a1a4a] focus:outline-none focus:border-[#5b3fe0] focus:bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#2a1a4a] mb-1.5">Asal Sekolah *</label>
+                <input
+                  type="text"
+                  required
+                  value={profileSchool}
+                  onChange={(e) => setProfileSchool(e.target.value)}
+                  placeholder="SMP Negeri 8 Banda Aceh"
+                  className="w-full px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 text-sm font-semibold text-[#2a1a4a] focus:outline-none focus:border-[#5b3fe0] focus:bg-white"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={savingProfile || !profileName.trim()}
+                className="px-6 py-2.5 bg-[#5b3fe0] hover:bg-[#492fd1] text-white rounded-xl text-xs font-extrabold shadow-sm disabled:opacity-50"
+              >
+                {savingProfile ? "Menyimpan..." : "Simpan Profil & Sinkronkan"}
+              </button>
+            </form>
           </main>
         )}
       </div>

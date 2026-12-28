@@ -19,11 +19,11 @@ const SUS_ITEMS = [
 ];
 
 const SCALE_LABELS = [
-  { value: 1, label: "STS", emoji: "😟" },
-  { value: 2, label: "TS", emoji: "🙁" },
-  { value: 3, label: "RG", emoji: "😐" },
-  { value: 4, label: "S", emoji: "🙂" },
-  { value: 5, label: "SS", emoji: "🤩" },
+  { value: 1, short: "STS", label: "Sangat Tidak Setuju" },
+  { value: 2, short: "TS", label: "Tidak Setuju" },
+  { value: 3, short: "RG", label: "Ragu-ragu" },
+  { value: 4, short: "S", label: "Setuju" },
+  { value: 5, short: "SS", label: "Sangat Setuju" },
 ];
 
 export default function SusSurveyPage() {
@@ -104,7 +104,7 @@ export default function SusSurveyPage() {
     <main className="min-h-screen bg-[#f4f2ff] text-[#2a1a4a] py-8 px-4 relative overflow-hidden">
       <div className="pointer-events-none absolute -top-20 -right-20 h-72 w-72 rounded-full bg-[#5b3fe0]/15 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-[#ffd23f]/25 blur-3xl" />
-      <div className="max-w-3xl mx-auto relative z-10">
+      <div className="max-w-4xl mx-auto relative z-10">
         <div className="bg-white rounded-[2rem] border border-indigo-100 shadow-xl shadow-indigo-500/10 p-6 sm:p-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-indigo-100">
             <div className="flex items-center gap-3.5">
@@ -156,13 +156,15 @@ export default function SusSurveyPage() {
               {SUS_ITEMS.map((text, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 sm:p-5 rounded-2xl bg-indigo-50/40 border border-indigo-100 space-y-3"
                 >
-                  <p className="text-sm font-medium text-slate-800 sm:max-w-[62%]">
-                    <span className="font-bold text-indigo-700 mr-1.5">{idx + 1}.</span>
+                  <p className="text-sm font-semibold text-[#2a1a4a] leading-relaxed">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#5b3fe0] text-white text-xs font-extrabold mr-2">
+                      {idx + 1}
+                    </span>
                     {text}
                   </p>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     {SCALE_LABELS.map((opt) => {
                       const active = answers[idx] === opt.value;
                       return (
@@ -170,15 +172,18 @@ export default function SusSurveyPage() {
                           key={opt.value}
                           type="button"
                           onClick={() => handleSelect(idx, opt.value)}
-                          className={`w-12 h-14 rounded-2xl border text-xs font-bold transition-all flex flex-col items-center justify-center ${
+                          className={`px-2.5 py-2.5 rounded-xl border-2 text-center transition-all flex flex-col items-center justify-center gap-0.5 ${
                             active
-                              ? "bg-gradient-to-b from-indigo-600 to-purple-600 text-white border-indigo-600 shadow-md scale-105"
-                              : "bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50"
+                              ? "bg-[#5b3fe0] text-white border-[#5b3fe0] shadow-md scale-[1.02]"
+                              : "bg-white text-[#2a1a4a] border-indigo-100 hover:border-[#5b3fe0]/50 hover:bg-indigo-50/60"
                           }`}
-                          title={`${opt.value} - ${opt.label}`}
                         >
-                          <span className="text-base leading-none">{opt.emoji}</span>
-                          <span className="text-[11px] font-black leading-none mt-1">{opt.value}</span>
+                          <span className={`text-sm font-black leading-none ${active ? "text-[#ffd23f]" : "text-[#5b3fe0]"}`}>
+                            {opt.value}
+                          </span>
+                          <span className="text-[11px] font-bold leading-tight mt-0.5">
+                            {opt.label}
+                          </span>
                         </button>
                       );
                     })}

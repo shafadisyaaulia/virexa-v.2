@@ -75,6 +75,7 @@ export default function SuperAdminResearchHubPage() {
   // Roster CSV import
   const [csvText, setCsvText] = useState("");
   const [importingCsv, setImportingCsv] = useState(false);
+  const [importClassCode, setImportClassCode] = useState("");
 
   // Drill-down detail states (untuk semua tab Super Admin)
   const [studentDetailModal, setStudentDetailModal] = useState<any>(null);
@@ -85,6 +86,43 @@ export default function SuperAdminResearchHubPage() {
   // CRUD Siswa
   const [editStudent, setEditStudent] = useState<any>(null);
   const [savingStudent, setSavingStudent] = useState(false);
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+
+  const toggleSelectStudent = (id: string) => {
+    setSelectedStudentIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAllStudents = () => {
+    if (selectedStudentIds.length === students.length && students.length > 0) {
+      setSelectedStudentIds([]);
+    } else {
+      setSelectedStudentIds(students.map((s) => s._id));
+    }
+  };
+
+  const handleBulkDeleteStudents = () => {
+    if (!selectedStudentIds.length) return;
+    setConfirmDialog({
+      title: `Hapus ${selectedStudentIds.length} Siswa Terpilih?`,
+      message: `${selectedStudentIds.length} data siswa terpilih beserta seluruh riwayat Pre-Test, Post-Test, praktikum Virtual Lab, dan angket SUS terkait akan dihapus permanen dari MongoDB.`,
+      confirmLabel: `Ya, Hapus ${selectedStudentIds.length} Siswa`,
+      onConfirm: async () => {
+        const res = await fetch("/api/admin/students/bulk", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids: selectedStudentIds }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "Gagal menghapus siswa terpilih.");
+        setNotice(json.message);
+        setSelectedStudentIds([]);
+        await fetchAnalytics();
+        setTimeout(() => setNotice(""), 4500);
+      },
+    });
+  };
 
   // CRUD Kelas
   const [newClassForm, setNewClassForm] = useState({ name: "", school: "SMP Negeri 8 Banda Aceh", academicYear: "2026/2027", classCode: "", teacherName: "", teacherEmail: "" });
@@ -361,6 +399,10 @@ export default function SuperAdminResearchHubPage() {
 
   const handleImportRoster = async () => {
     if (!csvText.trim() || importingCsv) return;
+    if (!importClassCode) {
+      setError("Pilih Kelas Tujuan terlebih dahulu agar data siswa tidak tercampur antar kelas.");
+      return;
+    }
     setImportingCsv(true);
     try {
       const lines = csvText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -371,7 +413,7 @@ export default function SuperAdminResearchHubPage() {
           return {
             nis: parts[0] || "",
             nama: parts[1] || "",
-            kelas: parts[2] || "VIII-A",
+            kelas: parts[2] || "",
             sekolah: parts[3] || "SMP Negeri 8 Banda Aceh",
           };
         })
@@ -380,16 +422,16 @@ export default function SuperAdminResearchHubPage() {
       const res = await fetch("/api/teacher/roster/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rows }),
+        body: JSON.stringify({ classCode: importClassCode, rows }),
       });
       const json = await res.json();
       if (res.ok) {
         setCsvText("");
         setNotice(json.message || `Berhasil impor ${rows.length} siswa.`);
-        setTimeout(() => setNotice(""), 4000);
+        setTimeout(() => setNotice(""), 4500);
         await fetchAnalytics();
       } else {
-        setError(json.error || "Gagal impor roster.");
+        setError(json.error || "Gagal mengimpor daftar siswa.");
       }
     } finally {
       setImportingCsv(false);
@@ -435,7 +477,7 @@ export default function SuperAdminResearchHubPage() {
   const navItems: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: "ringkasan", label: "Ringkasan", icon: BarChart3 },
     { id: "siswa", label: "Siswa", icon: Users },
-    { id: "roster", label: "Roster", icon: ClipboardList },
+    { id: "roster", label: "Kelas & Impor", icon: ClipboardList },
     { id: "gerakan", label: "Gerakan Tangan", icon: Hand },
     { id: "organ", label: "Organ 3D", icon: Heart },
     { id: "sus", label: "Angket SUS", icon: FileCheck2 },
@@ -844,13 +886,25 @@ export default function SuperAdminResearchHubPage() {
         {/* ===== TAB 2: DIREKTORI SISWA ===== */}
         {activeTab === "siswa" && (
           <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
-                Super Admin — Direktori Siswa
-              </h1>
-              <p className="text-xs text-slate-500 mt-1">
-                Rekap status Pre-Test, Virtual Lab 3D, LKPD, dan Post-Test lintas kelas &amp; tahun ajaran.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
+                  Super Admin — Daftar Siswa
+                </h1>
+                <p className="text-xs text-slate-500 mt-1">
+                  Rekap status Pre-Test, Virtual Lab 3D, LKPD, dan Post-Test lintas kelas &amp; tahun ajaran. Centang kotak untuk hapus massal.
+                </p>
+              </div>
+              {selectedStudentIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleBulkDeleteStudents}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-md shadow-rose-500/25 transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Hapus Terpilih ({selectedStudentIds.length})</span>
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -872,6 +926,15 @@ export default function SuperAdminResearchHubPage() {
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                    <th className="py-3 px-4 w-10">
+                      <input
+                        type="checkbox"
+                        checked={students.length > 0 && selectedStudentIds.length === students.length}
+                        onChange={toggleSelectAllStudents}
+                        aria-label="Pilih semua siswa"
+                        className="w-4 h-4 rounded accent-[#5b3fe0] cursor-pointer"
+                      />
+                    </th>
                     <th className="py-3 px-4 font-bold">NIS</th>
                     <th className="py-3 px-4 font-bold">Nama Siswa</th>
                     <th className="py-3 px-4 font-bold">Kode Kelas</th>
@@ -882,7 +945,16 @@ export default function SuperAdminResearchHubPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {students.map((s) => (
-                    <tr key={s._id} className="hover:bg-slate-50/70">
+                    <tr key={s._id} className={`hover:bg-slate-50/70 ${selectedStudentIds.includes(s._id) ? "bg-indigo-50/50" : ""}`}>
+                      <td className="py-3 px-4">
+                        <input
+                          type="checkbox"
+                          checked={selectedStudentIds.includes(s._id)}
+                          onChange={() => toggleSelectStudent(s._id)}
+                          aria-label={`Pilih ${s.nama}`}
+                          className="w-4 h-4 rounded accent-[#5b3fe0] cursor-pointer"
+                        />
+                      </td>
                       <td className="py-3 px-4 font-mono font-bold">{s.nis}</td>
                       <td className="py-3 px-4 font-semibold text-[#2a1a4a]">{s.nama}</td>
                       <td className="py-3 px-4 font-mono font-bold text-[#5b3fe0]">{s.classCode}</td>
@@ -939,7 +1011,7 @@ export default function SuperAdminResearchHubPage() {
           <main className="p-5 sm:p-8 max-w-6xl w-full space-y-6 animate-claude-reveal">
             <div>
               <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
-                Super Admin — Manajemen Roster &amp; Kode Kelas
+                Super Admin — Kelas &amp; Impor Daftar Siswa
               </h1>
               <p className="text-xs text-slate-500 mt-1">
                 Daftar seluruh kelas aktif dan arsip tahun ajaran beserta kode masuk siswa.
@@ -1102,7 +1174,22 @@ export default function SuperAdminResearchHubPage() {
             )}
 
             <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm space-y-3">
-              <h2 className="text-sm font-extrabold text-[#2a1a4a]">Smart Impor Roster CSV/Excel</h2>
+              <h2 className="text-sm font-extrabold text-[#2a1a4a]">Impor Daftar Siswa (CSV / Excel)</h2>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Kelas Tujuan *</label>
+                <select
+                  value={importClassCode}
+                  onChange={(e) => setImportClassCode(e.target.value)}
+                  className="w-full sm:w-96 px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/40 text-xs font-bold text-[#2a1a4a] focus:outline-none focus:border-[#5b3fe0]"
+                >
+                  <option value="">-- Pilih Kelas Tujuan --</option>
+                  {classes.map((c) => (
+                    <option key={c._id} value={c.classCode}>
+                      Kelas {c.name} ({c.classCode}) — {c.teacherName}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <textarea
                 rows={4}
                 value={csvText}
@@ -1112,12 +1199,12 @@ export default function SuperAdminResearchHubPage() {
               />
               <button
                 type="button"
-                disabled={importingCsv || !csvText.trim()}
+                disabled={importingCsv || !csvText.trim() || !importClassCode}
                 onClick={handleImportRoster}
                 className="px-4 py-2 bg-[#5b3fe0] hover:bg-[#492fd1] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
               >
                 <Upload className="w-3.5 h-3.5" />
-                <span>{importingCsv ? "Mengimpor..." : "Impor Roster Siswa"}</span>
+                <span>{importingCsv ? "Mengimpor..." : "Simpan Daftar Siswa"}</span>
               </button>
             </div>
           </main>
