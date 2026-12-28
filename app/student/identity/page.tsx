@@ -59,7 +59,6 @@ export default function IdentityPage() {
     identity: false,
     preTest: false,
     virtualLab: false,
-    jurnalRefleksi: false,
     postTest: false,
   });
 
@@ -80,7 +79,6 @@ export default function IdentityPage() {
         identity: Boolean(parsed.nis && (parsed.nama || parsed.namaKelompok)),
         preTest: parsed.skorPretest !== undefined || parsed.preTestScore !== undefined,
         virtualLab: Boolean(parsed.labSelesai || parsed.virtualLabCompleted),
-        jurnalRefleksi: Boolean(parsed.jurnalRefleksiSelesai || parsed.lkpdSubmitted),
         postTest: parsed.skorPosttest !== undefined || parsed.postTestScore !== undefined,
       });
 
@@ -94,15 +92,6 @@ export default function IdentityPage() {
                 identity: true,
                 preTest: p.preTestScore !== undefined,
                 virtualLab: Boolean(p.virtualLabCompleted),
-                jurnalRefleksi: Boolean(
-                  p.lkpdSubmitted ||
-                    p.lkpdScore !== undefined ||
-                    p.currentStage === "post-test" ||
-                    p.stage === "post-test" ||
-                    p.status === "awaiting-lkpd" ||
-                    p.status === "completed" ||
-                    parsed.jurnalRefleksiSelesai
-                ),
                 postTest: p.postTestScore !== undefined,
               });
             }

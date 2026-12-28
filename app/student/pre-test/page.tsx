@@ -91,7 +91,6 @@ export default function PreTestPage() {
     identity: false,
     preTest: false,
     virtualLab: false,
-    jurnalRefleksi: false,
     postTest: false,
   });
 
@@ -113,7 +112,6 @@ export default function PreTestPage() {
         identity: Boolean(parsed.nis && (parsed.nama || parsed.namaKelompok)),
         preTest: hasPre,
         virtualLab: Boolean(parsed.labSelesai || parsed.virtualLabCompleted),
-        jurnalRefleksi: Boolean(parsed.jurnalRefleksiSelesai || parsed.lkpdSubmitted),
         postTest: parsed.skorPosttest !== undefined || parsed.postTestScore !== undefined,
       });
 
@@ -134,15 +132,6 @@ export default function PreTestPage() {
                   identity: true,
                   preTest: true,
                   virtualLab: Boolean(p.virtualLabCompleted),
-                  jurnalRefleksi: Boolean(
-                  p.lkpdSubmitted ||
-                    p.lkpdScore !== undefined ||
-                    p.currentStage === "post-test" ||
-                    p.stage === "post-test" ||
-                    p.status === "awaiting-lkpd" ||
-                    p.status === "completed" ||
-                    parsed.jurnalRefleksiSelesai
-                ),
                   postTest: p.postTestScore !== undefined,
                 }));
                 localStorage.setItem("virexa_student_session", JSON.stringify({

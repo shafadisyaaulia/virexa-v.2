@@ -139,7 +139,6 @@ export default function VirtualLabPage() {
     identity: false,
     preTest: false,
     virtualLab: false,
-    jurnalRefleksi: false,
     postTest: false,
   });
 
@@ -1049,7 +1048,6 @@ export default function VirtualLabPage() {
         identity: Boolean(parsed.nis && (parsed.nama || parsed.namaKelompok)),
         preTest: parsed.skorPretest !== undefined || parsed.preTestScore !== undefined,
         virtualLab: Boolean(parsed.labSelesai || parsed.virtualLabCompleted),
-        jurnalRefleksi: Boolean(parsed.jurnalRefleksiSelesai || parsed.lkpdSubmitted),
         postTest: parsed.skorPosttest !== undefined || parsed.postTestScore !== undefined,
       });
 
@@ -1063,15 +1061,6 @@ export default function VirtualLabPage() {
                 identity: true,
                 preTest: p.preTestScore !== undefined,
                 virtualLab: Boolean(p.virtualLabCompleted),
-                jurnalRefleksi: Boolean(
-                  p.lkpdSubmitted ||
-                    p.lkpdScore !== undefined ||
-                    p.currentStage === "post-test" ||
-                    p.stage === "post-test" ||
-                    p.status === "awaiting-lkpd" ||
-                    p.status === "completed" ||
-                    parsed.jurnalRefleksiSelesai
-                ),
                 postTest: p.postTestScore !== undefined,
               });
             }
@@ -1353,7 +1342,7 @@ export default function VirtualLabPage() {
       console.warn("Gagal sinkron LKPD ke server:", e);
     }
 
-    router.push("/student/jurnal-refleksi");
+    router.push("/student/post-test");
   };
   handleSelesaiPraktikumRef.current = handleSelesaiPraktikum;
 
@@ -1970,7 +1959,7 @@ export default function VirtualLabPage() {
                               onClick={handleSelesaiPraktikum}
                               className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg transition-all"
                             >
-                              <span>Selesai Praktikum &amp; Simpan LKPD</span>
+                              <span>Selesai Praktikum &amp; Lanjut Post-Test</span>
                               <ArrowRight className="h-4 w-4" />
                             </button>
                           </div>

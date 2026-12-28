@@ -16,8 +16,7 @@ const ANGKA = [
 const LANGKAH = [
   ["Masuk kelas", "Kode kelas, NIS, dan nama. Tanpa email atau HP.", "#4f7df3"],
   ["Pre-test", "Cek pemahaman awal, sekali pengerjaan.", "#8b5cf6"],
-  ["Lab virtual 3D", "Campur hingga 3 bahan, uji lakmus, ukur pH.", "#10b981"],
-  ["Refleksi & LKPD", "Catat pengamatan dan unduh laporan PDF.", "#f59e0b"],
+  ["Lab virtual 3D", "Campur hingga 3 bahan, uji lakmus, ukur pH & unduh PDF.", "#10b981"],
   ["Post-test & SUS", "N-Gain dan skor kegunaan dihitung otomatis.", "#e23d78"],
 ];
 
@@ -31,7 +30,7 @@ const GESTUR = [
 ] as const;
 
 const AKSES = [
-  ["Siswa SMP", "Pre-test, praktikum, laporan, refleksi, dan post-test.", "#5b3fe0", [["Masuk lab siswa", "/student/identity"]]],
+  ["Siswa SMP", "Pre-test, praktikum 3D, laporan PDF, post-test, dan angket SUS.", "#5b3fe0", [["Masuk lab siswa", "/student/identity"]]],
   ["Guru IPA", "Buat kelas, nilai LKPD, dan unduh rekap Excel.", "#0e9f6e", [["Login guru", "/login"], ["Daftar", "/register"]]],
   ["Super admin", "Pantau statistik penelitian dan ekspor data.", "#1e1b4b", [["Login pengelola", "/login"]]],
 ] as const;
@@ -151,7 +150,7 @@ export default function BagianLab({
 
       <section id="alur" ref={alur} className="overflow-hidden bg-white px-6 pt-24 text-center">
         <h2 className={judul}>
-          Lima Langkah <span className="text-[#5b3fe0]">Jadi Ilmuwan</span>
+          Empat Langkah <span className="text-[#5b3fe0]">Jadi Ilmuwan</span>
         </h2>
         <p className="mt-3 text-slate-500">Scroll atau tekan kartunya untuk memutar.</p>
         <div className="relative mx-auto mt-14 h-[440px] max-w-6xl">
@@ -160,11 +159,11 @@ export default function BagianLab({
             className="absolute left-1/2 top-24 h-[1040px] w-[1040px] -translate-x-1/2 rounded-full border-[120px] border-indigo-50"
           />
           {LANGKAH.map(([nama, teks], i) => {
-            const k = i - Math.round(maju * 4);
+            const k = i - Math.round(maju * 3);
             return (
               <button
                 key={nama}
-                onClick={() => setMaju(i / 4)}
+                onClick={() => setMaju(i / 3)}
                 className={`absolute left-1/2 top-0 -ml-28 h-72 w-56 rounded-[2.5rem] border p-6 text-left transition-all duration-700 ${
                   k === 0
                     ? "z-10 border-indigo-300 bg-gradient-to-b from-[#6546f0] via-[#5b3fe0] to-[#3f26b3] text-white shadow-2xl"

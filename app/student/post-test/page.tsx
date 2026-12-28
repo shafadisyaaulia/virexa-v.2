@@ -102,7 +102,6 @@ export default function PostTestPage() {
     identity: false,
     preTest: false,
     virtualLab: false,
-    jurnalRefleksi: false,
     postTest: false,
   });
 
@@ -131,7 +130,6 @@ export default function PostTestPage() {
         identity: Boolean(parsed.nis && (parsed.nama || parsed.namaKelompok)),
         preTest: parsed.skorPretest !== undefined || parsed.preTestScore !== undefined,
         virtualLab: Boolean(parsed.labSelesai || parsed.virtualLabCompleted),
-        jurnalRefleksi: Boolean(parsed.jurnalRefleksiSelesai || parsed.lkpdSubmitted),
         postTest: hasPost,
       });
 
@@ -156,15 +154,6 @@ export default function PostTestPage() {
                 identity: true,
                 preTest: p.preTestScore !== undefined,
                 virtualLab: Boolean(p.virtualLabCompleted),
-                jurnalRefleksi: Boolean(
-                  p.lkpdSubmitted ||
-                    p.lkpdScore !== undefined ||
-                    p.currentStage === "post-test" ||
-                    p.stage === "post-test" ||
-                    p.status === "awaiting-lkpd" ||
-                    p.status === "completed" ||
-                    parsed.jurnalRefleksiSelesai
-                ),
                 postTest: p.postTestScore !== undefined,
               });
             }
@@ -408,7 +397,7 @@ export default function PostTestPage() {
                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-50 text-[#5b3fe0] rounded-full text-[10px] font-extrabold uppercase tracking-widest mb-2 border border-indigo-200 shadow-sm">
                   <TrendingUp className="h-3 w-3" /> Evaluasi Kompetensi Akhir
                 </div>
-                <h2 className="text-2xl font-extrabold text-[#2a1a4a] font-display tracking-tight">Langkah 5: <span className="text-[#5b3fe0]">Post-Test Kognitif</span></h2>
+                <h2 className="text-2xl font-extrabold text-[#2a1a4a] font-display tracking-tight">Langkah 4: <span className="text-[#5b3fe0]">Post-Test Kognitif</span></h2>
                 <p className="text-xs font-semibold text-slate-500 mt-1">
                   Ukur tingkat peningkatan pemahaman konsep teoretismu setelah melewati tahap praktikum laboratorium virtual.
                 </p>

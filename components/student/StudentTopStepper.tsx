@@ -6,7 +6,6 @@ import {
   User,
   HelpCircle,
   FlaskConical,
-  Heart,
   Award,
   Check,
   Lock,
@@ -16,14 +15,12 @@ export type StudentStepKey =
   | "identity"
   | "preTest"
   | "virtualLab"
-  | "jurnalRefleksi"
   | "postTest";
 
 export interface StudentStepStatus {
   identity: boolean;
   preTest: boolean;
   virtualLab: boolean;
-  jurnalRefleksi: boolean;
   postTest: boolean;
 }
 
@@ -43,8 +40,7 @@ const STEPS: Array<{
   { key: "identity", label: "1. Masuk Kelas", href: "/student/identity", icon: User },
   { key: "preTest", label: "2. Pre-Test", href: "/student/pre-test", icon: HelpCircle },
   { key: "virtualLab", label: "3. Lab 3D", href: "/student/virtual-lab", icon: FlaskConical },
-  { key: "jurnalRefleksi", label: "4. Refleksi", href: "/student/jurnal-refleksi", icon: Heart },
-  { key: "postTest", label: "5. Post-Test", href: "/student/post-test", icon: Award },
+  { key: "postTest", label: "4. Post-Test", href: "/student/post-test", icon: Award },
 ];
 
 export default function StudentTopStepper({
