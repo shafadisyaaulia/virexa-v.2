@@ -1,11 +1,13 @@
 "use client";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Anton, Fredoka } from "next/font/google";
 
-const bulat = Plus_Jakarta_Sans({ subsets: ["latin"] });
+const raksasa = Anton({ weight: "400", subsets: ["latin"] });
+const bulat = Fredoka({ subsets: ["latin"] });
 
-// [putih mata: cx, cy, rx, ry, iris: cx, cy, rx, ry] dalam piksel aktor.png
+// [putih mata: cx, cy, rx, ry, iris: cx, cy, rx, ry] dalam piksel aktor.png (1254x1254)
 const MATA = [
   [299, 487, 30, 36, 308, 488, 20, 30],
   [440, 459, 37, 37, 446, 461, 24, 31],
@@ -117,7 +119,6 @@ export default function HeroAktor({
 
   const tetes = (n: Nama) => {
     if (isi.length >= 6) return;
-    // Gas CO2 muncul saat cuka bertemu soda kue
     setBusa((n === "Cuka" && soda) || (n === "Soda kue" && isi.includes(3.1)));
     if (n === "Soda kue") setSoda(true);
     setIsi([...isi, TETES[n]]);
@@ -131,7 +132,7 @@ export default function HeroAktor({
   return (
     <section
       ref={root}
-      className={`${bulat.className} relative min-h-screen overflow-hidden rounded-b-[3rem] bg-[radial-gradient(120%_90%_at_75%_20%,#6b2a72,#2b1248_55%,#170a2e)] text-white`}
+      className={`${bulat.className} relative min-h-screen overflow-hidden bg-gradient-to-br from-[#6546f0] via-[#5b3fe0] to-[#3f26b3] text-white`}
     >
       <style>{`
         @keyframes jatuh{from{translate:0 -100vh}70%{translate:0 24px}}
@@ -145,53 +146,77 @@ export default function HeroAktor({
         @media (prefers-reduced-motion:reduce){section *{animation:none!important;transition:none!important}}
       `}</style>
 
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-[linear-gradient(rgba(255,150,200,.12)_1px,transparent_1px),linear-gradient(90deg,rgba(255,150,200,.12)_1px,transparent_1px)] bg-[size:46px_46px] [mask-image:linear-gradient(#000,transparent_70%)]"
-      />
-      <div
-        aria-hidden
-        className="absolute -bottom-[52vh] right-[-8vw] aspect-square w-[min(80vw,130vh)] rounded-full border-[28px] border-[#1d0c36] bg-[#f283b6] shadow-[0_0_0_2px_#4b6bff,0_-20px_90px_#4b6bff]"
-        style={{ translate: "calc(var(--x,0) * -40px)" }}
-      />
-
-      <nav className="relative z-20 mx-auto mt-5 flex w-[calc(100%-2rem)] max-w-6xl items-center justify-between rounded-full border border-pink-300/40 bg-white/10 p-2 backdrop-blur-md">
-        <Link href="/" className="rounded-full bg-white px-4 py-1.5">
-          <img src="/images/virexa-logo.png" alt="VIREXA" className="h-8 w-auto" />
+      {/* Top Floating Navbar */}
+      <header className="relative z-40 w-full max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+        <Link
+          href="/"
+          className="flex items-center gap-2 bg-white/95 px-4 py-1.5 rounded-full shadow-lg"
+        >
+          <img src="/images/virexa-logo.png" alt="VIREXA" className="h-8 w-auto object-contain" />
         </Link>
-        <div className="hidden gap-8 text-sm font-semibold md:flex">
-          {[
-            ["Tentang", "#tentang"],
-            ["Alur", "#alur"],
-            ["Gestur", "#gestur"],
-            ["Organ", "#organ"],
-          ].map(([n, u]) => (
-            <a key={u} href={u} className="transition-colors hover:text-pink-300">
-              {n}
-            </a>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <Link href="/login" className="hidden rounded-full border border-white/60 px-5 py-2.5 transition-colors hover:bg-white/10 sm:block">
-            Guru &amp; admin
-          </Link>
-          <Link href={mulai} className="rounded-full bg-white px-5 py-2.5 text-[#2b1248] transition-transform hover:scale-105">
-            Masuk siswa
-          </Link>
-        </div>
-      </nav>
 
+        <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-white/90">
+          <a href="#tentang" className="hover:text-white transition-colors">Tentang VIREXA</a>
+          <a href="#alur" className="hover:text-white transition-colors">Alur Belajar</a>
+          <a href="#gestur" className="hover:text-white transition-colors">5 Gestur</a>
+          <a href="#organ" className="hover:text-white transition-colors">Organ 3D</a>
+        </nav>
+
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/login"
+            className="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-sm font-semibold transition-all"
+          >
+            Portal Guru &amp; Admin
+          </Link>
+          <Link
+            href={mulai}
+            className="hidden sm:inline-block px-5 py-2 rounded-full bg-[#ffd23f] text-[#2a1a4a] text-sm font-bold shadow-lg transition-transform hover:scale-105"
+          >
+            Masuk Siswa
+          </Link>
+        </div>
+      </header>
+
+      {/* Tipografi Raksasa VIREXA */}
+      <h1
+        aria-label="Virexa"
+        className={`${raksasa.className} pointer-events-none select-none absolute inset-x-0 top-[7vh] flex justify-center text-[30vw] leading-none`}
+        style={{ translate: "calc(var(--x,0) * -50px)" }}
+      >
+        {[..."VIREXA"].map((h, i) => (
+          <span
+            key={i}
+            aria-hidden
+            className="bg-gradient-to-b from-white to-white/5 bg-clip-text text-transparent"
+            style={{ animation: `jatuh .8s ${i * 0.07}s both` }}
+          >
+            {h}
+          </span>
+        ))}
+      </h1>
+
+      {/* AKTOR DUO BENAR-BENAR MENEMPEL DI BAWAH-KANAN + MATA MENGIKUTI KURSOR + 3 TABUNG KLIK */}
       <div
-        className="absolute bottom-0 right-0 w-full lg:right-[3%] lg:w-[min(60vw,96vh)]"
-        style={{ animation: "muncul 1s .4s both" }}
+        className="absolute bottom-0 right-0 w-full lg:right-[2%] lg:w-[min(64vw,100vh)] z-20"
+        style={{ animation: "muncul 1s .35s both" }}
       >
         <div
           className="transition-transform duration-500"
-          style={{ transform: t ? "scale(2)" : "none", transformOrigin: t ? titik(t.x, t.y) : "50% 100%" }}
+          style={{
+            transform: t ? "scale(2)" : "none",
+            transformOrigin: t ? titik(t.x, t.y) : "50% 100%",
+          }}
         >
           <div ref={badan} className="relative">
             <div style={{ animation: "napas 3.5s ease-in-out infinite", transformOrigin: "bottom" }}>
-              <svg ref={svg} viewBox="0 60 1254 1058" className="block w-full" role="img" aria-label="Dua siswa sedang praktikum">
+              <svg
+                ref={svg}
+                viewBox="0 60 1254 1058"
+                className="block w-full drop-shadow-[0_24px_32px_rgba(15,23,42,0.35)]"
+                role="img"
+                aria-label="Dua siswa sedang praktikum"
+              >
                 <defs>
                   <radialGradient id="iris">
                     <stop offset=".35" stopColor="#140a08" />
@@ -233,12 +258,15 @@ export default function HeroAktor({
                 ))}
               </svg>
             </div>
+
+            {/* 3 Hotspot Tabung / Labu Interaktif */}
             {TABUNG.map((tb, i) => (
               <button
                 key={tb.nama}
+                type="button"
                 onClick={() => pilih(i)}
                 aria-label={`Buka ${tb.nama}`}
-                className="group absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
+                className="group absolute -translate-x-1/2 -translate-y-1/2 rounded-full cursor-pointer"
                 style={{
                   left: `${(tb.x / 1254) * 100}%`,
                   top: `${((tb.y - 60) / 1058) * 100}%`,
@@ -246,50 +274,76 @@ export default function HeroAktor({
                   height: `${(tb.h / 1058) * 100}%`,
                 }}
               >
-                <span className="absolute left-1/2 top-1/2 h-6 w-6 rounded-full bg-white" style={{ animation: "denyut 1.4s infinite" }} />
-                <span className="absolute inset-0 rounded-full border-4 border-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
+                <span
+                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-[#ffd23f] shadow-lg"
+                  style={{ animation: "denyut 1.4s infinite" }}
+                />
+                <span className="absolute inset-0 rounded-full border-4 border-[#ffd23f] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" />
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="relative z-10 max-w-xl p-6 lg:absolute lg:left-[max(1.5rem,calc(50vw-36rem))] lg:top-[24vh]">
-        <h1 className="text-5xl font-extrabold leading-[1.05] tracking-tight xl:text-6xl">
-          Ungkap Rahasia<span className="block text-[#f283b6]">Dunia Molekuler</span>
-        </h1>
-        <p className="mt-5 max-w-sm leading-relaxed text-white/80">
-          Tekan tabung yang mereka pegang untuk melihat reaksinya, lalu praktikum dengan gerakan tanganmu sendiri.
+      {/* CTA Kiri Bawah */}
+      <div className="relative z-30 max-w-md p-6 lg:absolute lg:bottom-10 lg:left-10">
+        <span className="inline-block px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-bold mb-3">
+          ✨ Media Pembelajaran IPA SMP • MediaPipe 3D
+        </span>
+        <p className="text-4xl sm:text-5xl font-bold leading-tight">
+          Ungkap rahasia dunia molekuler
         </p>
-        <Link
-          href={mulai}
-          className="group mt-7 inline-flex items-center gap-6 rounded-full border border-pink-300/70 bg-pink-400/20 py-2 pl-7 pr-2 font-semibold backdrop-blur transition-colors hover:bg-pink-400/30"
-        >
-          Mulai eksperimen
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-white text-xl text-[#2b1248] transition-transform group-hover:rotate-[-45deg]">
-            →
-          </span>
-        </Link>
+        <p className="mt-2.5 text-base sm:text-lg text-white/90">
+          Tekan tabung atau labu yang mereka pegang untuk melihat reaksi asam-basa, lalu mulai praktikum pakai gerakan tanganmu!
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link
+            href={mulai}
+            className="inline-block rounded-full bg-[#ffd23f] px-8 py-4 text-lg font-bold text-[#2a1a4a] shadow-xl transition-transform hover:scale-105 active:scale-95"
+          >
+            Mulai Eksperimen 🚀
+          </Link>
+          <a
+            href="#tentang"
+            className="inline-block rounded-full bg-white/15 hover:bg-white/25 border border-white/30 px-6 py-4 text-sm font-bold transition-colors"
+          >
+            Kenali VIREXA ↓
+          </a>
+        </div>
       </div>
 
+      {/* MODAL EKSPERIMEN MINI TABUNG REAKSI (INDIKATOR KOL UNGU + BUSA CO2) */}
       {t && (
         <div
           role="dialog"
           aria-label={t.nama}
           className="fixed inset-0 z-50 grid place-items-center bg-[#1b0f4a]/80 p-4 backdrop-blur-sm"
-          style={{ animation: "muncul .5s .3s both" }}
+          style={{ animation: "muncul .4s both" }}
         >
-          <div className="w-full max-w-md rounded-[2rem] bg-white p-5 text-center text-[#2a1a4a]">
+          <div className="w-full max-w-md rounded-[2rem] bg-white p-5 text-center text-[#2a1a4a] shadow-2xl">
             <div className="flex items-center justify-between">
               <b className="text-xl">{t.nama}</b>
-              <button onClick={() => setBuka(null)} className="rounded-full bg-slate-100 px-4 py-2 font-semibold hover:bg-slate-200">
+              <button
+                type="button"
+                onClick={() => setBuka(null)}
+                className="rounded-full bg-slate-100 hover:bg-slate-200 px-4 py-2 text-sm font-semibold"
+              >
                 Tutup
               </button>
             </div>
-            <svg viewBox="0 0 300 360" className="mx-auto h-[42vh]" aria-hidden>
-              <g key={isi.length} style={{ animation: "kocok .7s .45s", transformOrigin: "150px 330px" }}>
-                <path d="M125 90h50v70l80 140q12 36-28 40H73q-40-4-28-40l80-140z" fill="#eef2ff" />
-                <path d="M87 230h126l42 70q12 36-28 40H73q-40-4-28-40z" style={{ fill: `rgb(${cair})`, transition: "fill 1s .4s" }} />
+            <svg viewBox="0 0 300 360" className="mx-auto h-[40vh]" aria-hidden>
+              <g
+                key={isi.length}
+                style={{ animation: "kocok .7s .45s", transformOrigin: "150px 330px" }}
+              >
+                <path
+                  d="M125 90h50v70l80 140q12 36-28 40H73q-40-4-28-40l80-140z"
+                  fill="#eef2ff"
+                />
+                <path
+                  d="M87 230h126l42 70q12 36-28 40H73q-40-4-28-40z"
+                  style={{ fill: `rgb(${cair})`, transition: "fill 1s .4s" }}
+                />
                 {Array.from({ length: busa ? 36 : 7 }, (_, i) => (
                   <circle
                     key={i}
@@ -298,7 +352,9 @@ export default function HeroAktor({
                     r={4 + (i % 5) * (busa ? 3 : 1)}
                     fill="#fff"
                     opacity=".85"
-                    style={{ animation: `naik ${0.8 + (i % 6) * 0.2}s ${0.5 + (i % 9) * 0.12}s ${busa ? 4 : "infinite"} both` }}
+                    style={{
+                      animation: `naik ${0.8 + (i % 6) * 0.2}s ${0.5 + (i % 9) * 0.12}s ${busa ? 4 : "infinite"} both`,
+                    }}
                   />
                 ))}
                 {busa &&
@@ -335,7 +391,14 @@ export default function HeroAktor({
                 ))}
               </g>
               {isi.length > 1 && (
-                <circle key={`t${isi.length}`} cx="150" cy="40" r="11" fill="#7cc7ff" style={{ animation: "tetes .5s ease-in forwards" }} />
+                <circle
+                  key={`t${isi.length}`}
+                  cx="150"
+                  cy="40"
+                  r="11"
+                  fill="#7cc7ff"
+                  style={{ animation: "tetes .5s ease-in forwards" }}
+                />
               )}
             </svg>
             <p className="text-3xl font-bold tabular-nums">pH {ph.toFixed(1)}</p>
@@ -354,15 +417,20 @@ export default function HeroAktor({
               {(Object.keys(TETES) as Nama[]).map((n) => (
                 <button
                   key={n}
+                  type="button"
                   onClick={() => tetes(n)}
                   disabled={isi.length >= 6}
-                  className="rounded-2xl bg-[#d9468f] py-3 font-semibold text-white active:scale-95 disabled:opacity-40"
+                  className="rounded-2xl bg-[#5b3fe0] hover:bg-indigo-700 py-3 font-semibold text-white active:scale-95 disabled:opacity-40"
                 >
                   + {n}
                 </button>
               ))}
             </div>
-            <button onClick={() => pilih(buka!)} className="mt-3 text-sm font-semibold underline">
+            <button
+              type="button"
+              onClick={() => pilih(buka!)}
+              className="mt-3 text-sm font-semibold underline"
+            >
               Ulangi
             </button>
           </div>
