@@ -306,15 +306,16 @@ export default function PostTestPage() {
       </div>
 
       {/* Top Header Navigation (Tanpa Sidebar Kiri) */}
-      <header className="flex justify-between items-center w-full px-6 h-16 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200/60 shadow-sm shrink-0">
-        <div className="flex items-center gap-2">
-          <img src="/images/virexa-logo.png" alt="VIREXA Logo" className="h-10 w-auto object-contain" />
-        </div>
+      <header className="flex justify-between items-center w-full px-6 h-16 z-50 bg-white/90 backdrop-blur-md border-b border-indigo-100 shadow-sm shrink-0">
+        <button type="button" onClick={() => router.push("/")} className="flex items-center gap-2 hover:opacity-90 transition-opacity">
+          <img src="/images/virexa-logo.png" alt="VIREXA Logo" className="h-9 w-auto object-contain" />
+        </button>
         <div className="hidden lg:block">
           <StudentTopStepper activeStep="postTest" stepStatus={stepStatus} hasSession={true} compact />
         </div>
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <span className="hidden sm:inline-block text-xs font-bold text-[#2a1a4a]">{studentInfo?.nama || studentInfo?.namaKelompok || "Siswa"}</span>
+          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#6546f0] to-[#5b3fe0] flex items-center justify-center text-[#ffd23f] shadow-sm">
             <User className="h-4 w-4" />
           </div>
         </div>
@@ -329,15 +330,15 @@ export default function PostTestPage() {
           
           {testSelesai ? (
             /* DASHBOARD KELULUSAN & HASIL AKHIR (TERKUNCI 1X PENGISIAN) */
-            <div className="w-full max-w-3xl bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-6 my-auto shadow-xl">
-              <div className="bg-[#3B368A] p-8 rounded-2xl text-white relative overflow-hidden text-center shadow-lg">
-                <Award className="h-16 w-16 mx-auto text-amber-300 mb-3 animate-bounce" />
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-500/20 text-emerald-300 rounded-full text-[10px] font-black uppercase tracking-wider mb-2 border border-emerald-400/30">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  Post-Test Selesai & Terkunci Permanen (1x)
+            <div className="w-full max-w-3xl bg-white rounded-[2rem] border border-indigo-100 p-8 text-center space-y-6 my-auto shadow-xl shadow-indigo-500/10">
+              <div className="bg-gradient-to-br from-[#6546f0] via-[#5b3fe0] to-[#2a1a4a] p-8 rounded-3xl text-white relative overflow-hidden text-center shadow-lg">
+                <Award className="h-16 w-16 mx-auto text-[#ffd23f] mb-3 animate-bounce" />
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/15 text-[#ffd23f] rounded-full text-[10px] font-black uppercase tracking-wider mb-2 border border-white/25">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#ffd23f]" />
+                  Post-Test Selesai &amp; Terkunci Permanen (1x)
                 </div>
                 <h1 className="text-2xl font-extrabold tracking-tight mb-1">Eksperimen VIREXA Tuntas!</h1>
-                <p className="text-xs text-slate-200 max-w-md mx-auto leading-relaxed">
+                <p className="text-xs text-white/85 max-w-md mx-auto leading-relaxed">
                   Selamat <span className="font-bold text-white">{studentInfo?.nama || studentInfo?.namaKelompok || "Siswa"}</span>! Seluruh rangkaian blended learning laboratorium virtual materi Asam &amp; Basa telah tersimpan di database penelitian.
                 </p>
               </div>
@@ -382,11 +383,11 @@ export default function PostTestPage() {
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                 <button
                   onClick={() => router.push("/student/sus")}
-                  className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold rounded-xl text-xs shadow-md hover:opacity-95 transition-all flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-7 py-3.5 bg-[#ffd23f] hover:bg-amber-300 text-[#2a1a4a] font-extrabold rounded-full text-xs shadow-lg shadow-amber-400/30 transition-all hover:scale-[1.02] flex items-center justify-center gap-2"
                 >
                   <Sparkles className="h-4 w-4" /> Lanjut Isi Angket SUS (10 Pertanyaan) →
                 </button>
-                <button onClick={handleSelesaiTotal} className="w-full sm:w-auto px-6 py-3 bg-white text-[#3B368A] border border-indigo-200 font-bold rounded-xl text-xs hover:bg-indigo-50 transition-all flex items-center justify-center gap-2">
+                <button onClick={handleSelesaiTotal} className="w-full sm:w-auto px-6 py-3.5 bg-white text-[#2a1a4a] border border-indigo-200 font-bold rounded-full text-xs hover:bg-indigo-50 transition-all flex items-center justify-center gap-2">
                   <Home className="h-4 w-4" /> Kembali ke Beranda
                 </button>
               </div>
@@ -396,29 +397,29 @@ export default function PostTestPage() {
             <div className="w-full max-w-4xl flex flex-col gap-6">
               
               <div className="text-left w-full">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold uppercase tracking-widest mb-2 border border-emerald-200 shadow-sm">
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-50 text-[#5b3fe0] rounded-full text-[10px] font-extrabold uppercase tracking-widest mb-2 border border-indigo-200 shadow-sm">
                   <TrendingUp className="h-3 w-3" /> Evaluasi Kompetensi Akhir
                 </div>
-                <h2 className="text-2xl font-extrabold text-[#3B368A] font-display tracking-tight">Langkah 5: Post-Test Kognitif</h2>
+                <h2 className="text-2xl font-extrabold text-[#2a1a4a] font-display tracking-tight">Langkah 5: <span className="text-[#5b3fe0]">Post-Test Kognitif</span></h2>
                 <p className="text-xs font-semibold text-slate-500 mt-1">
-                  Ukur tingkat peningkatan pemahaman konsep teoretismu setelah melewati tahap pembelajaran materi dan simulasi laboratorium virtual.
+                  Ukur tingkat peningkatan pemahaman konsep teoretismu setelah melewati tahap praktikum laboratorium virtual.
                 </p>
               </div>
 
               {/* Progress Tracker Progress Bar */}
-              <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-200/60 text-left">
+              <div className="bg-white p-5 rounded-3xl shadow-sm border border-indigo-100 text-left">
                 <div className="flex justify-between items-center mb-2">
-                  <span className="text-[10px] font-bold text-[#3B368A] uppercase tracking-wider">Progress Kuis</span>
-                  <span className="text-xs font-bold text-slate-500">Soal {currentIdx + 1} dari {DAFTAR_SOAL.length}</span>
+                  <span className="text-[10px] font-extrabold text-[#5b3fe0] uppercase tracking-wider">Progress Kuis</span>
+                  <span className="text-xs font-bold text-[#2a1a4a]">Soal {currentIdx + 1} dari {DAFTAR_SOAL.length}</span>
                 </div>
-                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="bg-gradient-to-r from-[#3B368A] to-emerald-400 h-full rounded-full transition-all duration-300" style={{ width: `${progressPercent}%` }} />
+                <div className="w-full h-2.5 bg-indigo-100/70 rounded-full overflow-hidden">
+                  <div className="bg-gradient-to-r from-[#6546f0] to-[#5b3fe0] h-full rounded-full transition-all duration-300" style={{ width: `${progressPercent}%` }} />
                 </div>
               </div>
 
               {/* Area Pertanyaan & Media Gambar Kondisional */}
-              <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-md border border-slate-200/60 relative overflow-hidden flex flex-col text-left gap-4">
-                <div className="absolute top-0 left-0 w-1.5 h-full bg-[#3B368A]" />
+              <div className="bg-white p-6 sm:p-8 rounded-3xl shadow-md border border-indigo-100 relative overflow-hidden flex flex-col text-left gap-4">
+                <div className="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-[#6546f0] to-[#5b3fe0]" />
                 
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5 text-[#3B368A]">
@@ -456,22 +457,22 @@ export default function PostTestPage() {
                     <button
                       key={oIdx}
                       onClick={() => handlePilihOpsi(currentSoal.id, oIdx)}
-                      className={`flex items-center justify-between p-4 bg-white border-2 rounded-xl transition-all text-left group ${
+                      className={`flex items-center justify-between p-4 bg-white border-2 rounded-2xl transition-all text-left group ${
                         isSelected 
-                          ? "border-[#3B368A] bg-[#E8E5FF]/30 shadow-sm"
-                          : "border-slate-200 hover:border-slate-300 hover:-translate-y-0.5 shadow-sm"
+                          ? "border-[#5b3fe0] bg-indigo-50/70 shadow-sm"
+                          : "border-indigo-100 hover:border-indigo-300 hover:-translate-y-0.5 shadow-sm"
                       }`}
                     >
                       <div className="flex items-center gap-4">
-                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center font-bold text-xs transition-colors shrink-0 ${
-                          isSelected ? "bg-[#3B368A] text-white" : "bg-slate-50 text-[#3B368A] group-hover:bg-[#3B368A] group-hover:text-white"
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-xs transition-colors shrink-0 ${
+                          isSelected ? "bg-[#5b3fe0] text-[#ffd23f]" : "bg-indigo-50 text-[#5b3fe0] group-hover:bg-[#5b3fe0] group-hover:text-white"
                         }`}>
                           {labelLetter}
                         </div>
-                        <span className="text-xs font-bold text-slate-700">{opsi}</span>
+                        <span className="text-xs font-bold text-[#2a1a4a]">{opsi}</span>
                       </div>
                       
-                      <CheckCircle2 className={`h-4 w-4 text-[#3B368A] shrink-0 transition-opacity ${isSelected ? "opacity-100" : "opacity-0"}`} />
+                      <CheckCircle2 className={`h-4 w-4 text-[#5b3fe0] shrink-0 transition-opacity ${isSelected ? "opacity-100" : "opacity-0"}`} />
                     </button>
                   );
                 })}
@@ -483,7 +484,7 @@ export default function PostTestPage() {
                   type="button"
                   onClick={handleNext}
                   disabled={!isOptionSelected || loading}
-                  className="bg-[#3B368A] hover:bg-[#2A2663] text-white px-6 py-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all uppercase tracking-wider w-full sm:w-auto"
+                  className="bg-gradient-to-r from-[#6546f0] to-[#5b3fe0] hover:brightness-105 text-white px-7 py-3.5 rounded-full text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all uppercase tracking-wider w-full sm:w-auto"
                 >
                   {loading ? (
                     <span>Memproses Analisis...</span>

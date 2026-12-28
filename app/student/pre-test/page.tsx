@@ -230,15 +230,16 @@ export default function PreTestPage() {
       </div>
 
       {/* Top Header Navigation (Tanpa Sidebar Kiri) */}
-      <header className="flex justify-between items-center w-full px-6 h-16 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200/60 shadow-sm shrink-0">
-        <div className="flex items-center gap-2">
-          <img src="/images/virexa-logo.png" alt="VIREXA Logo" className="h-10 w-auto object-contain" />
-        </div>
+      <header className="flex justify-between items-center w-full px-6 h-16 z-50 bg-white/90 backdrop-blur-md border-b border-indigo-100 shadow-sm shrink-0">
+        <button type="button" onClick={() => router.push("/")} className="flex items-center gap-2 hover:opacity-90 transition-opacity">
+          <img src="/images/virexa-logo.png" alt="VIREXA Logo" className="h-9 w-auto object-contain" />
+        </button>
         <div className="hidden lg:block">
           <StudentTopStepper activeStep="preTest" stepStatus={stepStatus} hasSession={true} compact />
         </div>
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <span className="hidden sm:inline-block text-xs font-bold text-[#2a1a4a]">{studentInfo?.nama || studentInfo?.namaKelompok || "Siswa"}</span>
+          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#6546f0] to-[#5b3fe0] flex items-center justify-center text-[#ffd23f] shadow-sm">
             <User className="h-4 w-4" />
           </div>
         </div>
@@ -253,24 +254,24 @@ export default function PreTestPage() {
           
           {testSelesai ? (
             /* LAYER TAMPILAN JIKA KUIS SELESAI / TERKUNCI (HANYA 1X PENGISIAN) */
-            <div className="w-full max-w-2xl bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-6 my-auto shadow-xl shadow-slate-200/50">
-              <div className="inline-flex rounded-full bg-[#E2F9F3] p-4 border border-[#a6edd8] mb-2">
-                <CheckCircle2 className="h-12 w-12 text-[#1D7A64]" />
+            <div className="w-full max-w-2xl bg-white rounded-[2rem] border border-indigo-100 p-8 text-center space-y-6 my-auto shadow-xl shadow-indigo-500/10">
+              <div className="inline-flex rounded-full bg-emerald-50 p-4 border border-emerald-200 mb-2">
+                <CheckCircle2 className="h-12 w-12 text-emerald-600" />
               </div>
-              <h2 className="font-display text-2xl font-extrabold text-[#3B368A]">
+              <h2 className="font-display text-2xl font-extrabold text-[#2a1a4a]">
                 {sudahPernahTes ? "Pre-Test Telah Diselesaikan (Terkunci 1x)" : "Hasil Pre-Test Berhasil Disimpan!"}
               </h2>
               <p className="text-xs text-slate-500 font-medium max-w-md mx-auto leading-relaxed">
                 Jawaban dan skor Anda telah tersimpan secara permanen di database penelitian VIREXA. Sesuai metodologi penelitian, tes diagnostik ini hanya dapat diisi satu kali untuk menjaga validitas data.
               </p>
-              <div className="max-w-sm mx-auto bg-slate-50 border border-slate-200 rounded-2xl p-6 text-left space-y-3 shadow-sm">
-                <div className="flex justify-between border-b border-slate-200/60 pb-2 text-xs">
+              <div className="max-w-sm mx-auto bg-indigo-50/60 border border-indigo-100 rounded-2xl p-6 text-left space-y-3 shadow-sm">
+                <div className="flex justify-between border-b border-indigo-100 pb-2 text-xs">
                   <span className="text-slate-500 font-bold uppercase">Nama / Kelompok:</span>
-                  <span className="text-slate-800 font-extrabold">{studentInfo?.namaKelompok || studentInfo?.nama || "Sains"}</span>
+                  <span className="text-[#2a1a4a] font-extrabold">{studentInfo?.namaKelompok || studentInfo?.nama || "Sains"}</span>
                 </div>
-                <div className="flex justify-between border-b border-slate-200/60 pb-2 text-xs">
+                <div className="flex justify-between border-b border-indigo-100 pb-2 text-xs">
                   <span className="text-slate-500 font-bold uppercase">Skor Diagnostik:</span>
-                  <span className="text-[#3B368A] font-black text-sm">{skorAkhir} / 100 Pt</span>
+                  <span className="text-[#5b3fe0] font-black text-sm">{skorAkhir} / 100 Pt</span>
                 </div>
                 <div className="flex justify-between pt-1 text-xs items-center">
                   <span className="text-slate-500 font-bold uppercase">Status Database:</span>
@@ -281,7 +282,7 @@ export default function PreTestPage() {
                 </div>
               </div>
               <div className="pt-2">
-                <button onClick={() => router.push("/student/virtual-lab")} className="group inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 px-8 py-3.5 text-xs font-bold uppercase text-white shadow-lg shadow-indigo-200 transition-all">
+                <button onClick={() => router.push("/student/virtual-lab")} className="group inline-flex items-center justify-center gap-2 rounded-full bg-[#ffd23f] hover:bg-amber-300 px-8 py-3.5 text-xs font-extrabold uppercase text-[#2a1a4a] shadow-lg shadow-amber-400/30 transition-all hover:scale-[1.02]">
                   <span>Lanjut ke Langkah 3: Virtual Lab</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </button>
@@ -293,20 +294,20 @@ export default function PreTestPage() {
               
               <div className="text-left w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-2xl font-extrabold text-[#3B368A] font-display tracking-tight">Langkah 2: Pre-Test Diagnostik</h2>
+                  <h2 className="text-2xl font-extrabold text-[#2a1a4a] font-display tracking-tight">Langkah 2: <span className="text-[#5b3fe0]">Pre-Test Diagnostik</span></h2>
                   <p className="text-xs font-semibold text-slate-500 mt-1">Uji pemahaman dasar teoritis mengenai karakteristik zat asam dan basa.</p>
                 </div>
-                <span className="self-start sm:self-center bg-[#E2F9F3] text-[#1D7A64] px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest border border-[#a6edd8] shadow-sm">Tingkat: Dasar (C1–C2)</span>
+                <span className="self-start sm:self-center bg-indigo-50 text-[#5b3fe0] px-4 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest border border-indigo-200 shadow-sm">Tingkat: Dasar (C1–C2)</span>
               </div>
 
               {/* Progress Tracker Horizontal */}
-              <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 text-left">
+              <div className="bg-white p-5 rounded-3xl shadow-sm border border-indigo-100 text-left">
                 <div className="flex justify-between items-center mb-2.5">
-                  <span className="text-[10px] font-bold text-[#3B368A] uppercase tracking-wider">Progress Lembar Kerja</span>
-                  <span className="text-xs font-bold text-slate-600">Pertanyaan {currentIdx + 1} dari {DAFTAR_SOAL.length}</span>
+                  <span className="text-[10px] font-extrabold text-[#5b3fe0] uppercase tracking-wider">Progress Lembar Kerja</span>
+                  <span className="text-xs font-bold text-[#2a1a4a]">Pertanyaan {currentIdx + 1} dari {DAFTAR_SOAL.length}</span>
                 </div>
-                <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="bg-gradient-to-r from-[#3B368A] to-indigo-400 h-full rounded-full transition-all duration-300" style={{ width: `${progressPercent}%` }} />
+                <div className="w-full h-2.5 bg-indigo-100/70 rounded-full overflow-hidden">
+                  <div className="bg-gradient-to-r from-[#6546f0] to-[#5b3fe0] h-full rounded-full transition-all duration-300" style={{ width: `${progressPercent}%` }} />
                 </div>
               </div>
 
@@ -314,8 +315,8 @@ export default function PreTestPage() {
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
                 
                 {/* Blok Card Soal */}
-                <div className="md:col-span-8 bg-white p-6 rounded-3xl border border-slate-200 shadow-md relative overflow-hidden flex flex-col justify-between text-left gap-4">
-                  <div className="absolute top-0 left-0 w-1.5 h-full bg-[#3B368A]" />
+                <div className="md:col-span-8 bg-white p-6 rounded-3xl border border-indigo-100 shadow-md relative overflow-hidden flex flex-col justify-between text-left gap-4">
+                  <div className="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-[#6546f0] to-[#5b3fe0]" />
                   
                   <div className="space-y-3">
                     <div className="flex items-center gap-1.5 text-[#3B368A]">
@@ -362,29 +363,29 @@ export default function PreTestPage() {
                     <button
                       key={oIdx}
                       onClick={() => handlePilihOpsi(currentSoal.id, oIdx)}
-                      className={`flex items-center justify-between p-4 bg-white border-2 rounded-xl transition-all text-left group ${
+                      className={`flex items-center justify-between p-4 bg-white border-2 rounded-2xl transition-all text-left group ${
                         isSelected 
-                          ? "border-[#3B368A] bg-[#E8E5FF]/30 shadow-sm"
-                          : "border-transparent border-slate-200 hover:border-slate-300 hover:-translate-y-0.5 shadow-sm"
+                          ? "border-[#5b3fe0] bg-indigo-50/70 shadow-sm"
+                          : "border-indigo-100 hover:border-indigo-300 hover:-translate-y-0.5 shadow-sm"
                       }`}
                     >
                       <div className="flex items-center gap-4">
-                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center font-bold text-xs transition-colors shrink-0 ${
-                          isSelected ? "bg-[#3B368A] text-white" : "bg-slate-50 text-[#3B368A] group-hover:bg-[#3B368A] group-hover:text-white"
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-xs transition-colors shrink-0 ${
+                          isSelected ? "bg-[#5b3fe0] text-[#ffd23f]" : "bg-indigo-50 text-[#5b3fe0] group-hover:bg-[#5b3fe0] group-hover:text-white"
                         }`}>
                           {labelLetter}
                         </div>
-                        <span className="text-xs font-bold text-slate-700">{opsi}</span>
+                        <span className="text-xs font-bold text-[#2a1a4a]">{opsi}</span>
                       </div>
-                      <CheckCircle2 className={`h-4 w-4 text-[#3B368A] shrink-0 transition-opacity ${isSelected ? "opacity-100" : "opacity-0"}`} />
+                      <CheckCircle2 className={`h-4 w-4 text-[#5b3fe0] shrink-0 transition-opacity ${isSelected ? "opacity-100" : "opacity-0"}`} />
                     </button>
                   );
                 })}
               </div>
 
               {/* Footer Navigasi Kontrol */}
-              <footer className="w-full flex items-center justify-between py-4 border-t border-slate-200/60 mt-2">
-                <button type="button" onClick={handleBack} className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-[#3B368A] transition-colors">
+              <footer className="w-full flex items-center justify-between py-4 border-t border-indigo-100 mt-2">
+                <button type="button" onClick={handleBack} className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-[#5b3fe0] transition-colors">
                   <ArrowLeft className="h-4 w-4" />
                   <span>KEMBALI</span>
                 </button>
@@ -393,7 +394,7 @@ export default function PreTestPage() {
                   type="button"
                   onClick={handleNext}
                   disabled={!isOptionSelected || loading}
-                  className="bg-[#3B368A] hover:bg-[#2A2663] text-white px-6 py-3 rounded-xl text-xs font-bold flex items-center gap-2 shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all group uppercase tracking-wider"
+                  className="bg-gradient-to-r from-[#6546f0] to-[#5b3fe0] hover:brightness-105 text-white px-7 py-3 rounded-full text-xs font-extrabold flex items-center gap-2 shadow-lg shadow-indigo-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all group uppercase tracking-wider"
                 >
                   <span>{currentIdx === DAFTAR_SOAL.length - 1 ? "Selesai & Kunci" : "Simpan & Lanjut"}</span>
                   <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

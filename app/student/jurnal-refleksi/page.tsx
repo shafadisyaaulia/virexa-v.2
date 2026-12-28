@@ -168,12 +168,12 @@ export default function JurnalRefleksiPage() {
               <div className="inline-flex rounded-full bg-[#E2F9F3] p-4 border border-[#a6edd8] mb-2">
                 <CheckCircle2 className="h-12 w-12 text-[#1D7A64]" />
               </div>
-              <h2 className="font-display text-2xl font-extrabold text-[#3B368A]">Pilihan Sikap Berhasil Divalidasi!</h2>
+              <h2 className="font-display text-2xl font-extrabold text-[#2a1a4a]">Pilihan Sikap Berhasil Divalidasi!</h2>
               <p className="text-xs font-semibold text-slate-500 max-w-md mx-auto leading-relaxed">
                 Refleksi afektif digital kelompokmu telah terekam. Sistem siap membuka gerbang evaluasi kognitif akhir.
               </p>
               
-              <button onClick={() => router.push("/student/post-test")} className="group inline-flex items-center justify-center gap-2 rounded-xl bg-[#3B368A] hover:bg-[#2A2663] px-8 py-3.5 text-xs font-bold uppercase text-white shadow-md transition-all">
+              <button onClick={() => router.push("/student/post-test")} className="group inline-flex items-center justify-center gap-2 rounded-full bg-[#ffd23f] hover:bg-amber-300 px-8 py-3.5 text-xs font-extrabold uppercase text-[#2a1a4a] shadow-lg shadow-amber-400/30 transition-all hover:scale-[1.02]">
                 Maju ke Langkah 5 (Post-Test)
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </button>
@@ -185,19 +185,19 @@ export default function JurnalRefleksiPage() {
               {/* Header Judul */}
               <div className="text-left w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-2xl font-extrabold text-[#3B368A] font-display tracking-tight">Langkah 4: Jurnal Refleksi Afektif &amp; Validasi Kelompok</h2>
+                  <h2 className="text-2xl font-extrabold text-[#2a1a4a] font-display tracking-tight">Langkah 4: <span className="text-[#5b3fe0]">Jurnal Refleksi Afektif</span></h2>
                   <p className="text-xs font-semibold text-slate-500 mt-1">Penilaian Sikap Instan (Indikator Afektif A5). Pilih opsi yang paling sesuai dengan kelompokmu.</p>
                 </div>
-                <span className="self-start sm:self-center bg-amber-100 text-amber-800 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest border border-amber-200 shadow-sm">1-Tap Assessment</span>
+                <span className="self-start sm:self-center bg-[#ffd23f] text-[#2a1a4a] px-4 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest shadow-sm">1-Tap Assessment</span>
               </div>
 
               {/* Banner Peringatan Notulen/LKPD */}
-              <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-5 rounded-2xl shadow-md flex items-center gap-4 text-left border border-slate-700">
-                <div className="w-10 h-10 rounded-xl bg-amber-400 flex items-center justify-center text-slate-900 font-bold shrink-0 shadow-sm">📢</div>
+              <div className="bg-gradient-to-r from-[#2a1a4a] to-[#5b3fe0] text-white p-5 rounded-3xl shadow-md flex items-center gap-4 text-left border border-indigo-400/30">
+                <div className="w-10 h-10 rounded-2xl bg-[#ffd23f] flex items-center justify-center text-[#2a1a4a] font-bold shrink-0 shadow-sm">📢</div>
                 <div>
-                  <h4 className="text-xs font-extrabold text-amber-400 uppercase tracking-wide">Tugas Penting Notulen Kelompok:</h4>
-                  <p className="text-[11px] text-slate-300 leading-relaxed mt-0.5">
-                    Pastikan seluruh data pengamatan fisik pada lembar **LKPD Fisik** cetak di atas mejamu sudah terisi lengkap sebelum menekan tombol verifikasi hijau di bawah!
+                  <h4 className="text-xs font-extrabold text-[#ffd23f] uppercase tracking-wide">Tugas Penting Notulen Kelompok:</h4>
+                  <p className="text-[11px] text-white/85 leading-relaxed mt-0.5">
+                    Pastikan seluruh data pengamatan fisik pada lembar <strong>LKPD Fisik</strong> cetak di atas mejamu sudah terisi lengkap sebelum menekan tombol verifikasi di bawah!
                   </p>
                 </div>
               </div>
@@ -299,8 +299,8 @@ export default function JurnalRefleksiPage() {
               )}
 
               {/* Footer Navigasi Kontrol */}
-              <footer className="w-full flex items-center justify-between py-4 border-t border-slate-200/60 mt-2">
-                <button type="button" onClick={() => router.push("/student/virtual-lab")} className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-[#3B368A] transition-colors">
+              <footer className="w-full flex items-center justify-between py-4 border-t border-indigo-100 mt-2">
+                <button type="button" onClick={() => router.push("/student/virtual-lab")} className="flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-[#5b3fe0] transition-colors">
                   <ArrowLeft className="h-4 w-4" />
                   <span>KEMBALI KE LAB</span>
                 </button>
@@ -309,7 +309,7 @@ export default function JurnalRefleksiPage() {
                   type="button"
                   onClick={handleSubmitJurnal}
                   disabled={loading}
-                  className="bg-[#1D7A64] hover:bg-[#155B4A] text-white px-6 py-3 rounded-xl text-xs font-bold flex items-center gap-2 shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all uppercase tracking-wider animate-[pulse_3s_infinite]"
+                  className="bg-gradient-to-r from-[#6546f0] to-[#5b3fe0] hover:brightness-105 text-white px-7 py-3.5 rounded-full text-xs font-extrabold flex items-center gap-2 shadow-lg shadow-indigo-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all uppercase tracking-wider"
                 >
                   <span>{loading ? "Menyimpan Pilihan..." : "Kirim Jurnal Refleksi & Lanjut ke Post-Test"}</span>
                   <ChevronRight className="h-4 w-4" />

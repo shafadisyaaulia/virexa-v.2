@@ -101,20 +101,22 @@ export default function SusSurveyPage() {
   const answeredCount = answers.filter((v) => v !== null).length;
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-[#EEF2FF] via-[#F8FAFC] to-[#ECFDF5] text-slate-800 py-8 px-4 relative overflow-hidden">
+    <main className="min-h-screen bg-[#f4f2ff] text-[#2a1a4a] py-8 px-4 relative overflow-hidden">
+      <div className="pointer-events-none absolute -top-20 -right-20 h-72 w-72 rounded-full bg-[#5b3fe0]/15 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-[#ffd23f]/25 blur-3xl" />
       <div className="max-w-3xl mx-auto relative z-10">
-        <div className="bg-white/95 backdrop-blur rounded-3xl border border-indigo-100 shadow-xl shadow-indigo-100/50 p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+        <div className="bg-white rounded-[2rem] border border-indigo-100 shadow-xl shadow-indigo-500/10 p-6 sm:p-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-indigo-100">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shadow-md">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#6546f0] to-[#5b3fe0] text-[#ffd23f] flex items-center justify-center shadow-md">
                 <ClipboardCheck className="w-6 h-6" />
               </div>
               <div>
-                <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 mb-1">
+                <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#ffd23f] text-[#2a1a4a] mb-1">
                   Tahap Terakhir • 1 Menit
                 </span>
-                <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                  Pendapatmu tentang VIREXA! ✨
+                <h1 className="text-xl sm:text-2xl font-extrabold text-[#2a1a4a]">
+                  Pendapatmu tentang <span className="text-[#5b3fe0]">VIREXA!</span>
                 </h1>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {nama ? `${nama} • ` : ""}NIS: {nis || "-"} • 1 = Sangat Tidak Setuju, 5 = Sangat Setuju
