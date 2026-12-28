@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2, ShieldCheck, ArrowRight, FlaskConical, BarChart3, Users, ArrowLeft } from "lucide-react";
+import { Loader2, ShieldCheck, ArrowRight, FlaskConical, BarChart3, Users, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { signIn } from "next-auth/react";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -132,14 +133,24 @@ export default function LoginPage() {
                     Lupa password?
                   </Link>
                 </div>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-2xl border border-indigo-200 bg-indigo-50/40 px-4 py-3 text-sm font-medium text-[#2a1a4a] placeholder:text-slate-400 focus:border-[#5b3fe0] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#5b3fe0]/15 transition-all"
-                  placeholder="••••••••"
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full rounded-2xl border border-indigo-200 bg-indigo-50/40 pl-4 pr-11 py-3 text-sm font-medium text-[#2a1a4a] placeholder:text-slate-400 focus:border-[#5b3fe0] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#5b3fe0]/15 transition-all"
+                    placeholder="••••••••"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#5b3fe0] transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
 
               {error && (

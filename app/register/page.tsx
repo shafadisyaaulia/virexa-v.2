@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2, GraduationCap, ShieldAlert, ArrowRight, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { Loader2, GraduationCap, ShieldAlert, ArrowRight, ArrowLeft, CheckCircle2, Eye, EyeOff } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -16,6 +16,7 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   function update(field: string, value: string) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -146,15 +147,25 @@ export default function RegisterPage() {
                   <label className="block text-xs font-bold text-[#2a1a4a] mb-1.5">
                     Password *
                   </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={form.password}
-                    onChange={(e) => update("password", e.target.value)}
-                    className="w-full rounded-2xl border border-indigo-200 bg-indigo-50/40 px-4 py-3 text-sm font-medium text-[#2a1a4a] placeholder:text-slate-400 focus:border-[#5b3fe0] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#5b3fe0]/15 transition-all"
-                    placeholder="Minimal 6 karakter"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={6}
+                      value={form.password}
+                      onChange={(e) => update("password", e.target.value)}
+                      className="w-full rounded-2xl border border-indigo-200 bg-indigo-50/40 pl-4 pr-11 py-3 text-sm font-medium text-[#2a1a4a] placeholder:text-slate-400 focus:border-[#5b3fe0] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#5b3fe0]/15 transition-all"
+                      placeholder="Minimal 6 karakter"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#5b3fe0] transition-colors"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
 
                 <div>
