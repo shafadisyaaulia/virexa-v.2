@@ -11,6 +11,7 @@
 
 export interface LabActivityState {
   participantId: string;
+  nis?: string;
   sessionId: string;
   startTime: string; // ISO string
   endTime?: string;
@@ -58,7 +59,15 @@ const LOCAL_STORAGE_PARTICIPANT_KEY = "virexa_anonymous_participant_id";
  */
 export function getOrCreateParticipantId(): string {
   if (typeof window === "undefined") return "P-ANON";
-  
+
+  try {
+    const rawSession = localStorage.getItem("virexa_student_session");
+    if (rawSession) {
+      const parsed = JSON.parse(rawSession);
+      if (parsed?.nis) return String(parsed.nis);
+    }
+  } catch {}
+
   let participantId = localStorage.getItem(LOCAL_STORAGE_PARTICIPANT_KEY);
   if (!participantId) {
     // Generate ID anonim dengan format P-XXXXXX

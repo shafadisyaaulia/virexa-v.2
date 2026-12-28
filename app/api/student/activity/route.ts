@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import LabActivity from "@/models/LabActivity";
+import StudentProgress from "@/models/StudentProgress";
 
 // In-memory / serverless cache fallback jika MongoDB belum dikonfigurasi
 const memoryStore: Map<string, any> = new Map();
@@ -9,12 +10,17 @@ export async function POST(req: Request) {
   try {
     const payload = await req.json();
 
-    if (!payload.sessionId || !payload.participantId) {
+    if (!payload.sessionId || (!payload.participantId && !payload.nis)) {
       return NextResponse.json(
-        { error: "Payload harus memiliki sessionId dan participantId" },
+        { error: "Payload harus memiliki sessionId dan nis/participantId" },
         { status: 400 }
       );
     }
+
+    // Pastikan nis & participantId selalu terisi konsisten
+    const resolvedNis = String(payload.nis || payload.participantId);
+    payload.nis = resolvedNis;
+    payload.participantId = String(payload.participantId || resolvedNis);
 
     // Hitung durationSeconds jika endTime ada
     if (payload.startTime && payload.endTime) {
@@ -40,6 +46,16 @@ export async function POST(req: Request) {
           { $set: payload },
           { upsert: true, new: true, setDefaultsOnInsert: true }
         );
+        if (payload.nis && !String(payload.nis).startsWith("P-")) {
+          await StudentProgress.findOneAndUpdate(
+            { nis: payload.nis },
+            {
+              $set: {
+                virtualLabCompleted: true,
+              },
+            }
+          ).catch(() => {});
+        }
         mongoSaved = true;
       }
     } catch (dbErr) {

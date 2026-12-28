@@ -1475,16 +1475,29 @@ export default function SuperAdminResearchHubPage() {
                     </h4>
                     {studentDetailModal.labActivities?.length ? (
                       <div className="space-y-2">
-                        {studentDetailModal.labActivities.slice(0, 5).map((act: any, i: number) => (
-                          <div key={i} className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs flex flex-wrap justify-between gap-2">
-                            <span className="font-bold text-[#2a1a4a]">
-                              {(act.selectedReagents || act.reagentsUsed || []).join(" + ") || "Campuran Lab"}
-                            </span>
-                            <span className="font-mono font-bold text-[#5b3fe0]">
-                              pH {Number(act.simulatedPH ?? act.phResult ?? 7).toFixed(2)}
-                            </span>
-                          </div>
-                        ))}
+                        {studentDetailModal.labActivities.slice(0, 5).map((act: any, i: number) => {
+                          const rawList =
+                            Array.isArray(act.reagentSequence) && act.reagentSequence.length > 0
+                              ? act.reagentSequence
+                              : Array.isArray(act.selectedReagents) && act.selectedReagents.length > 0
+                              ? act.selectedReagents
+                              : Array.isArray(act.reagentsUsed)
+                              ? act.reagentsUsed
+                              : [];
+                          const names = rawList
+                            .map((r: any) => (typeof r === "string" ? r : r?.reagen || r?.nama || ""))
+                            .filter(Boolean);
+                          return (
+                            <div key={i} className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs flex flex-wrap justify-between gap-2">
+                              <span className="font-bold text-[#2a1a4a]">
+                                {names.length ? names.join(" + ") : "Campuran Lab"}
+                              </span>
+                              <span className="font-mono font-bold text-[#5b3fe0]">
+                                pH {Number(act.simulatedPH ?? act.phResult ?? 7).toFixed(2)}
+                              </span>
+                            </div>
+                          );
+                        })}
                       </div>
                     ) : (
                       <p className="text-xs text-slate-500">Belum ada riwayat praktikum tersimpan.</p>

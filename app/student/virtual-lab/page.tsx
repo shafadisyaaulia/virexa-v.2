@@ -305,8 +305,18 @@ export default function VirtualLabPage() {
     if (!sessionId) return;
     setSyncStatus("saving");
 
+    let activeNis = participantId;
+    try {
+      const rawSess = localStorage.getItem("virexa_student_session");
+      if (rawSess) {
+        const parsedSess = JSON.parse(rawSess);
+        if (parsedSess?.nis) activeNis = String(parsedSess.nis);
+      }
+    } catch {}
+
     const currentState: LabActivityState = {
-      participantId,
+      participantId: activeNis || participantId,
+      nis: activeNis || participantId,
       sessionId,
       startTime: startTime || new Date().toISOString(),
       interactionMode: interactionModeRef.current,

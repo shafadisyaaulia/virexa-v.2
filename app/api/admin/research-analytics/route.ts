@@ -363,19 +363,25 @@ export async function GET() {
       .reverse()
       .map((act: any, idx: number) => {
         const ph = Number(act.simulatedPH ?? act.phResult ?? 7.0);
-        const reagents = Array.isArray(act.selectedReagents)
-          ? act.selectedReagents
-          : Array.isArray(act.reagentsUsed)
-          ? act.reagentsUsed
-          : [];
+        const rawReagents =
+          Array.isArray(act.reagentSequence) && act.reagentSequence.length > 0
+            ? act.reagentSequence
+            : Array.isArray(act.selectedReagents) && act.selectedReagents.length > 0
+            ? act.selectedReagents
+            : Array.isArray(act.reagentsUsed)
+            ? act.reagentsUsed
+            : [];
+        const reagents = rawReagents
+          .map((r: any) => (typeof r === "string" ? r : r?.reagen || r?.nama || ""))
+          .filter(Boolean);
         const ruleId = ph < 5.5 ? "R1 (pH < 5.5)" : ph <= 7.5 ? "R2 (5.5–7.5)" : "R3 (pH > 7.5)";
         return {
           id: String(act._id || idx),
-          nis: act.nis || "-",
+          nis: act.nis || act.participantId || "-",
           reagents,
           ph: Number(ph.toFixed(2)),
-          litmusRed: act.litmusResult?.red || (ph > 7.05 ? "Berubah Biru" : "Tetap Merah"),
-          litmusBlue: act.litmusResult?.blue || (ph < 6.95 ? "Berubah Merah" : "Tetap Biru"),
+          litmusRed: act.litmusTest?.warnaMerahAkhir || act.litmusResult?.red || (ph > 7.05 ? "Berubah Biru" : "Tetap Merah"),
+          litmusBlue: act.litmusTest?.warnaBiruAkhir || act.litmusResult?.blue || (ph < 6.95 ? "Berubah Merah" : "Tetap Biru"),
           ruleId,
           gigi: ph < 5.5 ? "Risiko Erosi (< 5.5)" : "Aman",
           lambung: ph < 3.5 ? "Asam Kuat / Sensitif" : ph > 8 ? "Menetralkan" : "Stabil",
