@@ -55,8 +55,8 @@ const ORGAN_EDUCATION: Record<OrganTab, OrganEducationInfo> = {
       pH < 3.0
         ? `Larutan sangat asam (pH ${pH.toFixed(1)})! Gigi, lambung, dan ginjal terdampak jika terlalu sering dikonsumsi. Klik titik merah pada tubuh Andi untuk zoom!`
         : pH < 3.5
-        ? `Larutan cukup asam (pH ${pH.toFixed(1)})! Gigi dan lambung perlu perhatian. Klik titik merah pada tubuh Andi untuk melihat detail zoom.`
-        : `Larutan bersifat asam (pH ${pH.toFixed(1)}). Bagian yang paling pertama terdampak adalah deretan gigi. Klik titik pada mulut Andi untuk zoom!`,
+          ? `Larutan cukup asam (pH ${pH.toFixed(1)})! Gigi dan lambung perlu perhatian. Klik titik merah pada tubuh Andi untuk melihat detail zoom.`
+          : `Larutan bersifat asam (pH ${pH.toFixed(1)}). Bagian yang paling pertama terdampak adalah deretan gigi. Klik titik pada mulut Andi untuk zoom!`,
     tipsSehat:
       "Klik langsung titik organ di tubuh Andi atau tombol tab di atas untuk melihat zoom detail!",
   },
@@ -165,10 +165,10 @@ export default function AnatomyMonitor3D({
     activeTab === "gigi"
       ? gigiHealth
       : activeTab === "lambung"
-      ? lambungHealth
-      : activeTab === "ginjal"
-      ? ginjalHealth
-      : Math.min(gigiHealth, lambungHealth, ginjalHealth);
+        ? lambungHealth
+        : activeTab === "ginjal"
+          ? ginjalHealth
+          : Math.min(gigiHealth, lambungHealth, ginjalHealth);
   const currentAffected = currentInfo.isAffected(pHCampuran, currentHealth);
 
   // Transformasi animasi zoom mengarah tepat ke lokasi organ di tubuh Andi
@@ -196,11 +196,10 @@ export default function AnatomyMonitor3D({
               key={tab.id}
               type="button"
               onClick={() => switchTabSmooth(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all select-none ${
-                activeTab === tab.id
-                  ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md scale-[1.02]"
-                  : "bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200"
-              }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all select-none ${activeTab === tab.id
+                ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md scale-[1.02]"
+                : "bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200"
+                }`}
             >
               <span>{tab.emoji}</span>
               <span>{tab.label}</span>
@@ -261,11 +260,10 @@ export default function AnatomyMonitor3D({
         {/* Status Badge Pojok Kiri Atas */}
         <div className="absolute top-3 left-3 z-20 flex flex-col gap-1.5 pointer-events-none">
           <div
-            className={`px-3 py-1.5 rounded-xl text-[11px] font-black shadow-md flex items-center gap-1.5 border ${
-              currentAffected
-                ? "bg-rose-500 text-white border-rose-300"
-                : "bg-emerald-500 text-white border-emerald-300"
-            }`}
+            className={`px-3 py-1.5 rounded-xl text-[11px] font-black shadow-md flex items-center gap-1.5 border ${currentAffected
+              ? "bg-rose-500 text-white border-rose-300"
+              : "bg-emerald-500 text-white border-emerald-300"
+              }`}
           >
             {currentAffected ? (
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -308,14 +306,12 @@ export default function AnatomyMonitor3D({
               >
                 <span className="relative flex h-6 w-6 items-center justify-center">
                   <span
-                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                      gigiAffected ? "bg-rose-500" : "bg-emerald-400"
-                    }`}
+                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${gigiAffected ? "bg-rose-500" : "bg-emerald-400"
+                      }`}
                   />
                   <span
-                    className={`relative inline-flex rounded-full h-4 w-4 border-2 border-white shadow-md ${
-                      gigiAffected ? "bg-rose-600" : "bg-emerald-500"
-                    }`}
+                    className={`relative inline-flex rounded-full h-4 w-4 border-2 border-white shadow-md ${gigiAffected ? "bg-rose-600" : "bg-emerald-500"
+                      }`}
                   />
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-white/95 border border-slate-200 shadow-md text-[10px] font-black text-slate-800 group-hover:bg-indigo-600 group-hover:text-white transition-colors whitespace-nowrap">
@@ -333,14 +329,12 @@ export default function AnatomyMonitor3D({
               >
                 <span className="relative flex h-6 w-6 items-center justify-center">
                   <span
-                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                      lambungAffected ? "bg-rose-500" : "bg-emerald-400"
-                    }`}
+                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${lambungAffected ? "bg-rose-500" : "bg-emerald-400"
+                      }`}
                   />
                   <span
-                    className={`relative inline-flex rounded-full h-4 w-4 border-2 border-white shadow-md ${
-                      lambungAffected ? "bg-rose-600" : "bg-emerald-500"
-                    }`}
+                    className={`relative inline-flex rounded-full h-4 w-4 border-2 border-white shadow-md ${lambungAffected ? "bg-rose-600" : "bg-emerald-500"
+                      }`}
                   />
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-white/95 border border-slate-200 shadow-md text-[10px] font-black text-slate-800 group-hover:bg-indigo-600 group-hover:text-white transition-colors whitespace-nowrap">
@@ -361,14 +355,12 @@ export default function AnatomyMonitor3D({
                 </span>
                 <span className="relative flex h-6 w-6 items-center justify-center">
                   <span
-                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                      ginjalAffected ? "bg-amber-500" : "bg-emerald-400"
-                    }`}
+                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${ginjalAffected ? "bg-amber-500" : "bg-emerald-400"
+                      }`}
                   />
                   <span
-                    className={`relative inline-flex rounded-full h-4 w-4 border-2 border-white shadow-md ${
-                      ginjalAffected ? "bg-amber-500" : "bg-emerald-500"
-                    }`}
+                    className={`relative inline-flex rounded-full h-4 w-4 border-2 border-white shadow-md ${ginjalAffected ? "bg-amber-500" : "bg-emerald-500"
+                      }`}
                   />
                 </span>
               </button>
@@ -489,11 +481,10 @@ export default function AnatomyMonitor3D({
         </div>
 
         <div
-          className={`p-2.5 rounded-xl border text-[11px] leading-relaxed font-medium ${
-            currentAffected
-              ? "bg-rose-50 border-rose-200 text-rose-900"
-              : "bg-emerald-50 border-emerald-200 text-emerald-900"
-          }`}
+          className={`p-2.5 rounded-xl border text-[11px] leading-relaxed font-medium ${currentAffected
+            ? "bg-rose-50 border-rose-200 text-rose-900"
+            : "bg-emerald-50 border-emerald-200 text-emerald-900"
+            }`}
         >
           <p className="font-bold mb-0.5">
             {currentAffected ? "⚠️ Akibat yang Bisa Terjadi:" : "✅ Kondisi Organ:"}

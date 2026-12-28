@@ -361,3 +361,4 @@ export function downloadLabReportPdf(data: LabReportPdfInput): void {
   const safeName = data.namaSiswa.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 30) || "Siswa";
   doc.save(`Laporan_Praktikum_VIREXA_${safeName}.pdf`);
 }
+
