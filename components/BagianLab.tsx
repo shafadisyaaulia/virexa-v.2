@@ -7,10 +7,10 @@ const bulat = Plus_Jakarta_Sans({ subsets: ["latin"] });
 const judul = "text-4xl font-extrabold tracking-tight md:text-5xl";
 
 const ANGKA = [
-  ["13", "Bahan makanan & minuman", "#8b2f7c", "80%"],
+  ["13", "Bahan makanan & minuman", "#5b3fe0", "80%"],
   ["5", "Gerakan tangan", "#0e9f6e", "55%"],
-  ["3", "Visualisasi organ", "#e23d78", "40%"],
-  ["100%", "Tersimpan real-time", "#e8930c", "100%"],
+  ["3", "Visualisasi organ", "#3b82f6", "40%"],
+  ["100%", "Tersimpan real-time", "#f59e0b", "100%"],
 ];
 
 const LANGKAH = [
@@ -31,9 +31,9 @@ const GESTUR = [
 ] as const;
 
 const AKSES = [
-  ["Siswa SMP", "Pre-test, praktikum, laporan, refleksi, dan post-test.", "#8b2f7c", [["Masuk lab siswa", "/student/identity"]]],
+  ["Siswa SMP", "Pre-test, praktikum, laporan, refleksi, dan post-test.", "#5b3fe0", [["Masuk lab siswa", "/student/identity"]]],
   ["Guru IPA", "Buat kelas, nilai LKPD, dan unduh rekap Excel.", "#0e9f6e", [["Login guru", "/login"], ["Daftar", "/register"]]],
-  ["Super admin", "Pantau statistik penelitian dan ekspor data.", "#1b1640", [["Login pengelola", "/login"]]],
+  ["Super admin", "Pantau statistik penelitian dan ekspor data.", "#1e1b4b", [["Login pengelola", "/login"]]],
 ] as const;
 
 // 21 titik tangan sesuai gestur
@@ -110,7 +110,7 @@ export default function BagianLab({
   }, [diam]);
 
   return (
-    <div ref={root} className={`${bulat.className} overflow-x-clip text-[#2b1248]`}>
+    <div ref={root} className={`${bulat.className} overflow-x-clip text-[#2a1a4a]`}>
       <style>{`
         [data-lihat]{opacity:0;translate:0 60px;transition:opacity .7s,translate .8s cubic-bezier(.3,1.5,.5,1)}
         [data-lihat][data-tampil]{opacity:1;translate:0}
@@ -122,14 +122,14 @@ export default function BagianLab({
       `}</style>
 
       <section id="tentang" className="relative bg-white px-6 py-24 text-center">
-        <h2 className={`${judul} text-[#2b1248]`}>Lab tanpa takut tumpah</h2>
+        <h2 className={`${judul} text-[#2a1a4a]`}>Lab tanpa takut tumpah</h2>
         <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
           VIREXA (Virtual Interactive Reaction Experiment Laboratory) mengajak siswa SMP belajar asam dan basa lewat bahan sehari-hari, cukup dengan gerakan tangan.
         </p>
         <div className="mx-auto mt-14 grid max-w-4xl grid-cols-2 gap-8 md:grid-cols-4">
           {ANGKA.map(([n, teks, c, t]) => (
             <div key={teks} data-lihat>
-              <div className="relative mx-auto h-56 w-24 overflow-hidden rounded-b-full border-4 border-t-8 border-pink-300 bg-white">
+              <div className="relative mx-auto h-56 w-24 overflow-hidden rounded-b-full border-4 border-t-8 border-indigo-200 bg-white shadow-sm">
                 <div className="isi absolute inset-x-0 bottom-0" style={{ background: c, ["--t" as string]: t }}>
                   {[20, 50, 70].map((x, i) => (
                     <i
@@ -139,7 +139,7 @@ export default function BagianLab({
                     />
                   ))}
                 </div>
-                <b className="absolute inset-x-0 bottom-8 text-4xl font-extrabold text-white [text-shadow:0_2px_0_#2b1248,0_0_8px_#2b1248]">
+                <b className="absolute inset-x-0 bottom-8 text-4xl font-extrabold text-white [text-shadow:0_2px_0_#2a1a4a,0_0_8px_#2a1a4a]">
                   {n}
                 </b>
               </div>
@@ -151,13 +151,13 @@ export default function BagianLab({
 
       <section id="alur" ref={alur} className="overflow-hidden bg-white px-6 pt-24 text-center">
         <h2 className={judul}>
-          Lima Langkah <span className="text-[#d9468f]">Jadi Ilmuwan</span>
+          Lima Langkah <span className="text-[#5b3fe0]">Jadi Ilmuwan</span>
         </h2>
         <p className="mt-3 text-slate-500">Scroll atau tekan kartunya untuk memutar.</p>
         <div className="relative mx-auto mt-14 h-[440px] max-w-6xl">
           <div
             aria-hidden
-            className="absolute left-1/2 top-24 h-[1040px] w-[1040px] -translate-x-1/2 rounded-full border-[120px] border-pink-100"
+            className="absolute left-1/2 top-24 h-[1040px] w-[1040px] -translate-x-1/2 rounded-full border-[120px] border-indigo-50"
           />
           {LANGKAH.map(([nama, teks], i) => {
             const k = i - Math.round(maju * 4);
@@ -167,14 +167,14 @@ export default function BagianLab({
                 onClick={() => setMaju(i / 4)}
                 className={`absolute left-1/2 top-0 -ml-28 h-72 w-56 rounded-[2.5rem] border p-6 text-left transition-all duration-700 ${
                   k === 0
-                    ? "z-10 border-pink-300 bg-gradient-to-b from-[#2b1248] to-[#8b2f7c] text-white shadow-2xl"
-                    : "border-pink-200 bg-pink-50"
+                    ? "z-10 border-indigo-300 bg-gradient-to-b from-[#6546f0] via-[#5b3fe0] to-[#3f26b3] text-white shadow-2xl"
+                    : "border-indigo-200 bg-indigo-50/80 text-[#2a1a4a]"
                 }`}
                 style={{ transform: `rotate(${k * 29}deg) scale(${k ? 0.85 : 1})`, transformOrigin: "50% 580px" }}
               >
-                <b className="text-6xl font-extrabold text-[#f283b6]">{i + 1}</b>
+                <b className={`text-6xl font-extrabold ${k === 0 ? "text-[#ffd23f]" : "text-[#5b3fe0]/70"}`}>{i + 1}</b>
                 <span className="mt-6 block text-xl font-bold">{nama}</span>
-                <span className="mt-2 block text-sm opacity-80">{teks}</span>
+                <span className="mt-2 block text-sm opacity-85">{teks}</span>
               </button>
             );
           })}
@@ -183,7 +183,7 @@ export default function BagianLab({
 
       <section id="gestur" className="overflow-hidden bg-white py-24 text-center">
         <h2 className={judul}>
-          Tanganmu <span className="text-[#d9468f]">Alat Labnya</span>
+          Tanganmu <span className="text-[#5b3fe0]">Alat Labnya</span>
         </h2>
         <div className="relative mx-auto mt-12 h-[460px]" onPointerLeave={() => setDiam(false)}>
           {GESTUR.map(([nama, aksi, jari], i) => {
@@ -197,7 +197,7 @@ export default function BagianLab({
                   setDiam(true);
                 }}
                 aria-pressed={k === 0}
-                className="absolute left-1/2 top-0 -ml-36 flex h-[440px] w-72 flex-col items-center justify-between rounded-[3rem] border border-pink-300 bg-gradient-to-b from-[#3d2a78] via-[#8b2f7c] to-[#2b1248] p-7 text-white transition-all duration-700"
+                className="absolute left-1/2 top-0 -ml-36 flex h-[440px] w-72 flex-col items-center justify-between rounded-[3rem] border border-indigo-300 bg-gradient-to-b from-[#6546f0] via-[#5b3fe0] to-[#2a1a4a] p-7 text-white shadow-xl transition-all duration-700"
                 style={{
                   transform: `translateX(${k * 250}px) scale(${k ? 0.76 : 1})`,
                   opacity: k ? 0.45 : 1,
@@ -213,12 +213,12 @@ export default function BagianLab({
                     strokeLinejoin="round"
                   />
                   {titik.map(([x, y], n) => (
-                    <circle key={n} cx={x} cy={y} r="6" fill="#f283b6" stroke="#fff" strokeWidth="2" />
+                    <circle key={n} cx={x} cy={y} r="6" fill="#ffd23f" stroke="#2a1a4a" strokeWidth="2" />
                   ))}
                 </svg>
                 <span>
                   <b className="block text-2xl">{nama}</b>
-                  <span className="mt-1 block text-sm text-white/80">{aksi}</span>
+                  <span className="mt-1 block text-sm text-white/85">{aksi}</span>
                 </span>
               </button>
             );
@@ -227,7 +227,9 @@ export default function BagianLab({
       </section>
 
       <section id="organ" className="relative bg-white px-6 py-24 text-center">
-        <h2 className={judul}>Apa kata tubuhmu?</h2>
+        <h2 className={judul}>
+          Apa kata <span className="text-[#5b3fe0]">tubuhmu?</span>
+        </h2>
         <p className="mt-4 text-lg text-slate-600">Geser pH dan perhatikan email gigi.</p>
         <input
           type="range"
@@ -237,9 +239,9 @@ export default function BagianLab({
           value={ph}
           onChange={(e) => setPh(+e.target.value)}
           aria-label="Nilai pH"
-          className="mt-8 h-4 w-full max-w-xl cursor-pointer appearance-none rounded-full bg-[linear-gradient(90deg,#e0336b,#b14aa8,#7b4fc8,#1f78b4,#7fb02a)] accent-[#2b1248]"
+          className="mt-8 h-4 w-full max-w-xl cursor-pointer appearance-none rounded-full bg-[linear-gradient(90deg,#ef4444,#f59e0b,#10b981,#3b82f6,#5b3fe0)] accent-[#2a1a4a]"
         />
-        <p className="mt-3 text-6xl font-extrabold">pH {ph.toFixed(1)}</p>
+        <p className="mt-3 text-6xl font-extrabold text-[#2a1a4a]">pH {ph.toFixed(1)}</p>
         <div className="mx-auto mt-10 grid max-w-5xl grid-cols-2 gap-5 lg:grid-cols-4">
           {[
             ["Tubuh", "Kenali letak tiga bagian yang dipelajari."],
@@ -250,8 +252,10 @@ export default function BagianLab({
             <figure
               key={n}
               data-lihat
-              className={`rounded-[2.5rem] border border-pink-200 p-3 transition-colors ${
-                i === 1 && ph < 5.5 ? "bg-[#d9468f] text-white" : "bg-pink-50"
+              className={`rounded-[2.5rem] border p-3 transition-colors ${
+                i === 1 && ph < 5.5
+                  ? "border-amber-500 bg-amber-500 text-white shadow-lg"
+                  : "border-indigo-200 bg-indigo-50/70 text-[#2a1a4a]"
               }`}
               style={{ transitionDelay: `${i * 0.1}s` }}
             >
@@ -271,11 +275,13 @@ export default function BagianLab({
       </section>
 
       <section className="relative bg-white px-6 py-24 text-center">
-        <h2 className={`${judul} text-[#2b1248]`}>Pilih pintu labmu</h2>
+        <h2 className={`${judul} text-[#2a1a4a]`}>
+          Pilih <span className="text-[#5b3fe0]">pintu labmu</span>
+        </h2>
         <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-3">
           {AKSES.map(([nama, teks, c, tombol], i) => (
             <div key={nama} data-lihat style={{ transitionDelay: `${i * 0.12}s` }}>
-              <div className="group relative h-full overflow-hidden rounded-[2.5rem] border border-pink-300 bg-white p-7">
+              <div className="group relative h-full overflow-hidden rounded-[2.5rem] border border-indigo-200 bg-white p-7 shadow-sm">
                 <div
                   aria-hidden
                   className="absolute inset-x-0 bottom-0 h-3 transition-all duration-700 group-hover:h-full"
@@ -289,7 +295,7 @@ export default function BagianLab({
                       <Link
                         key={label}
                         href={url}
-                        className="rounded-full border-2 border-pink-300 bg-pink-100 px-5 py-3 font-bold text-[#2b1248] transition-transform hover:scale-105 active:scale-95"
+                        className="rounded-full border-2 border-[#2a1a4a] bg-[#ffd23f] px-5 py-3 font-bold text-[#2a1a4a] transition-transform hover:scale-105 active:scale-95"
                       >
                         {label}
                       </Link>

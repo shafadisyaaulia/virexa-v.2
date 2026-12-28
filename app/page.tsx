@@ -8,7 +8,7 @@ export default function HomePage() {
 
       <BagianLab />
 
-      <footer className="border-t border-pink-100 px-6 py-10 text-sm text-slate-500">
+      <footer className="border-t border-indigo-100 px-6 py-10 text-sm text-slate-500">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="flex items-center gap-3">
             <span className="rounded-full bg-white px-4 py-2">
@@ -16,7 +16,7 @@ export default function HomePage() {
             </span>
             <span>Virtual Interactive Reaction Experiment Laboratory</span>
           </div>
-          <span>RPL Universitas Syiah Kuala, SMP Negeri 8 Banda Aceh</span>
+          <span>Shafa Disya Aulia 2308107010002</span>
         </div>
       </footer>
     </main>
