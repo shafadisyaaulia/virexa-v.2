@@ -1831,6 +1831,58 @@ export default function VirtualLabPage() {
                     </div>
                   )}
 
+                  {/* --- KARTU TRANSISI SETELAH PILIH BAHAN: TAMPILKAN BOTOL + PANDUAN GESTUR SELANJUTNYA --- */}
+                  {tahapEksperimen === 'scan' && promptZat && (
+                    <div className="absolute inset-x-3 top-3 z-20 flex justify-center pointer-events-none">
+                      <div className="bg-white/95 backdrop-blur-xl rounded-3xl border-2 border-[#5b3fe0] shadow-2xl p-3.5 sm:p-4 max-w-xl w-full flex flex-col sm:flex-row items-center gap-4 animate-claude-reveal pointer-events-auto">
+                        {/* Botol 2D Bahan Terpilih */}
+                        <div className="flex items-center gap-3 shrink-0 bg-indigo-50/80 border border-indigo-200 rounded-2xl px-3.5 py-2.5">
+                          <div className="scale-110">
+                            <ReagentBottle2D
+                              warnaHex={DAFTAR_BAHAN[promptZat.nama]?.warnaHex || "#5b3fe0"}
+                              emoji={promptZat.icon}
+                              jenisZat={DAFTAR_BAHAN[promptZat.nama]?.jenisZat || "Netral"}
+                            />
+                          </div>
+                          <div className="text-left">
+                            <span className="inline-block px-2 py-0.5 rounded-full bg-[#5b3fe0] text-white text-[9px] font-black uppercase tracking-wider">
+                              Terpilih • pH {promptZat.pH}
+                            </span>
+                            <h3 className="text-sm sm:text-base font-black text-[#2a1a4a] mt-0.5 leading-tight">
+                              {promptZat.nama}
+                            </h3>
+                            <span className="text-[10px] font-semibold text-slate-600 block mt-0.5">
+                              {DAFTAR_BAHAN[promptZat.nama]?.jenisZat || "Larutan"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Instruksi Gestur Selanjutnya */}
+                        <div className="flex-1 w-full space-y-2 text-left">
+                          <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#5b3fe0]">
+                            Langkah Selanjutnya (Gerakan Tangan)
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className="flex items-center gap-2 rounded-2xl bg-emerald-50 border-2 border-emerald-300 px-3 py-2">
+                              <span className="text-2xl leading-none" aria-hidden>👍</span>
+                              <div>
+                                <div className="text-[11px] font-black text-emerald-800 leading-tight">Acung Jempol</div>
+                                <div className="text-[10px] font-semibold text-emerald-700">Tuang bahan</div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 rounded-2xl bg-rose-50 border-2 border-rose-200 px-3 py-2">
+                              <span className="text-2xl leading-none" aria-hidden>🖐️</span>
+                              <div>
+                                <div className="text-[11px] font-black text-rose-800 leading-tight">Telapak Terbuka</div>
+                                <div className="text-[10px] font-semibold text-rose-700">Batal pilih</div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* --- MODAL HASIL & DAMPAK ORGAN TUBUH 3D (MUNCUL SAAT SELESAI ADUK) --- */}
                   {tahapEksperimen === 'presisi' && tampilkanDampakOrgan && (
                     <div className="absolute inset-0 z-30 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">

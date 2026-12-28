@@ -21,6 +21,10 @@ import {
   Eye,
   X,
   Database,
+  Pencil,
+  Trash2,
+  Plus,
+  Archive,
 } from "lucide-react";
 
 type AdminTab =
@@ -77,6 +81,202 @@ export default function SuperAdminResearchHubPage() {
   const [loadingStudentDetail, setLoadingStudentDetail] = useState(false);
   const [selectedClassCodeDetail, setSelectedClassCodeDetail] = useState<string | null>(null);
   const [selectedGestureFilter, setSelectedGestureFilter] = useState<string>("ALL");
+
+  // CRUD Siswa
+  const [editStudent, setEditStudent] = useState<any>(null);
+  const [savingStudent, setSavingStudent] = useState(false);
+
+  // CRUD Kelas
+  const [newClassForm, setNewClassForm] = useState({ name: "", school: "SMP Negeri 8 Banda Aceh", academicYear: "2026/2027", classCode: "", teacherName: "", teacherEmail: "" });
+  const [savingClass, setSavingClass] = useState(false);
+
+  // CRUD Guru
+  const [newTeacherForm, setNewTeacherForm] = useState({ name: "", email: "", password: "", school: "SMP Negeri 8 Banda Aceh" });
+  const [savingTeacher, setSavingTeacher] = useState(false);
+  const [editTeacher, setEditTeacher] = useState<any>(null);
+
+  // Modal Konfirmasi Hapus VIREXA (pengganti window.confirm browser)
+  const [confirmDialog, setConfirmDialog] = useState<{
+    title: string;
+    message: string;
+    confirmLabel?: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
+
+  const handleSaveStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editStudent?._id) return;
+    setSavingStudent(true);
+    try {
+      const res = await fetch(`/api/admin/students/${editStudent._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nama: editStudent.nama,
+          kelas: editStudent.kelas,
+          sekolah: editStudent.sekolah,
+          classCode: editStudent.classCode,
+          academicYear: editStudent.academicYear,
+          lkpdScore: editStudent.lkpdScore === "" || editStudent.lkpdScore === null ? null : Number(editStudent.lkpdScore),
+          status: editStudent.status,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Gagal memperbarui siswa.");
+      setNotice(json.message);
+      setEditStudent(null);
+      await fetchAnalytics();
+    } catch (err: any) {
+      setError(err?.message || "Gagal memperbarui siswa.");
+    } finally {
+      setSavingStudent(false);
+      setTimeout(() => setNotice(""), 4000);
+    }
+  };
+
+  const handleDeleteStudent = (st: any) => {
+    setConfirmDialog({
+      title: "Hapus Permanen Data Siswa?",
+      message: `Siswa "${st.nama}" (NIS: ${st.nis}) beserta seluruh riwayat Pre-Test, Post-Test, praktikum Virtual Lab, dan angket SUS akan dihapus permanen dari MongoDB.`,
+      confirmLabel: "Ya, Hapus Permanen",
+      onConfirm: async () => {
+        const res = await fetch(`/api/admin/students/${st._id}`, { method: "DELETE" });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "Gagal menghapus siswa.");
+        setNotice(json.message);
+        await fetchAnalytics();
+        setTimeout(() => setNotice(""), 4000);
+      },
+    });
+  };
+
+  const handleCreateClass = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newClassForm.name.trim()) return;
+    setSavingClass(true);
+    try {
+      const res = await fetch("/api/admin/classes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newClassForm),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Gagal membuat kelas.");
+      setNotice(json.message);
+      setNewClassForm({ name: "", school: "SMP Negeri 8 Banda Aceh", academicYear: "2026/2027", classCode: "", teacherName: "", teacherEmail: "" });
+      await fetchAnalytics();
+    } catch (err: any) {
+      setError(err?.message || "Gagal membuat kelas.");
+    } finally {
+      setSavingClass(false);
+      setTimeout(() => setNotice(""), 4000);
+    }
+  };
+
+  const handleToggleClassActive = async (cls: any) => {
+    try {
+      const res = await fetch("/api/admin/classes", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: cls._id, isActive: !cls.isActive }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Gagal mengubah status kelas.");
+      setNotice(cls.isActive ? `Kelas ${cls.name} diarsipkan.` : `Kelas ${cls.name} diaktifkan kembali.`);
+      await fetchAnalytics();
+    } catch (err: any) {
+      setError(err?.message || "Gagal mengubah status kelas.");
+    } finally {
+      setTimeout(() => setNotice(""), 4000);
+    }
+  };
+
+  const handleDeleteClass = (cls: any) => {
+    setConfirmDialog({
+      title: "Hapus Kelas Ini?",
+      message: `Kelas "${cls.name}" (kode: ${cls.classCode}) akan dihapus dari daftar kelas aktif dan arsip.`,
+      confirmLabel: "Hapus Kelas",
+      onConfirm: async () => {
+        const res = await fetch(`/api/admin/classes?id=${cls._id}`, { method: "DELETE" });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "Gagal menghapus kelas.");
+        setNotice(json.message);
+        if (selectedClassCodeDetail === cls.classCode) setSelectedClassCodeDetail(null);
+        await fetchAnalytics();
+        setTimeout(() => setNotice(""), 4000);
+      },
+    });
+  };
+
+  const handleCreateTeacher = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingTeacher(true);
+    try {
+      const res = await fetch("/api/admin/teachers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...newTeacherForm, status: "active" }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Gagal menambah guru.");
+      setNotice(json.message);
+      setNewTeacherForm({ name: "", email: "", password: "", school: "SMP Negeri 8 Banda Aceh" });
+      await fetchAnalytics();
+    } catch (err: any) {
+      setError(err?.message || "Gagal menambah guru.");
+    } finally {
+      setSavingTeacher(false);
+      setTimeout(() => setNotice(""), 4000);
+    }
+  };
+
+  const handleSaveTeacher = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTeacher?._id) return;
+    setSavingTeacher(true);
+    try {
+      const payload: any = {
+        id: editTeacher._id,
+        name: editTeacher.name,
+        email: editTeacher.email,
+        school: editTeacher.school,
+        status: editTeacher.status,
+      };
+      if (editTeacher.newPassword?.trim()) payload.password = editTeacher.newPassword.trim();
+      const res = await fetch("/api/admin/teachers", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Gagal memperbarui guru.");
+      setNotice(json.message);
+      setEditTeacher(null);
+      await fetchAnalytics();
+    } catch (err: any) {
+      setError(err?.message || "Gagal memperbarui guru.");
+    } finally {
+      setSavingTeacher(false);
+      setTimeout(() => setNotice(""), 4000);
+    }
+  };
+
+  const handleDeleteTeacher = (t: any) => {
+    setConfirmDialog({
+      title: "Hapus Permanen Akun Guru?",
+      message: `Akun guru "${t.name}" (${t.email}) akan dihapus permanen dan tidak bisa masuk ke portal guru lagi.`,
+      confirmLabel: "Hapus Akun Guru",
+      onConfirm: async () => {
+        const res = await fetch(`/api/admin/teachers?id=${t._id}`, { method: "DELETE" });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "Gagal menghapus guru.");
+        setNotice(json.message);
+        await fetchAnalytics();
+        setTimeout(() => setNotice(""), 4000);
+      },
+    });
+  };
 
   const openStudentDetail = async (nis: string) => {
     setLoadingStudentDetail(true);
@@ -699,14 +899,32 @@ export default function SuperAdminResearchHubPage() {
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openStudentDetail(s.nis)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-[#5b3fe0] text-[#5b3fe0] hover:text-white text-xs font-bold transition-colors"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Lihat Detail</span>
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openStudentDetail(s.nis)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-[#5b3fe0] text-[#5b3fe0] hover:text-white text-xs font-bold transition-colors"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Detail</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditStudent({ ...s, lkpdScore: s.lkpdScore ?? "" })}
+                            className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white transition-colors"
+                            title="Edit Siswa"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteStudent(s)}
+                            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white transition-colors"
+                            title="Hapus Siswa"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -728,34 +946,106 @@ export default function SuperAdminResearchHubPage() {
               </p>
             </div>
 
+            {/* Form Create Kelas Baru (CRUD Super Admin) */}
+            <form onSubmit={handleCreateClass} className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm space-y-3">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-[#2a1a4a]">
+                <Plus className="w-4 h-4 text-[#5b3fe0]" />
+                <span>Tambah Kelas Baru</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                <input
+                  required
+                  value={newClassForm.name}
+                  onChange={(e) => setNewClassForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="Nama Kelas (mis. 9A)"
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+                <input
+                  value={newClassForm.academicYear}
+                  onChange={(e) => setNewClassForm((f) => ({ ...f, academicYear: e.target.value }))}
+                  placeholder="TA (2026/2027)"
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+                <input
+                  value={newClassForm.classCode}
+                  onChange={(e) => setNewClassForm((f) => ({ ...f, classCode: e.target.value }))}
+                  placeholder="Kode Kustom (opsional)"
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono"
+                />
+                <input
+                  value={newClassForm.teacherName}
+                  onChange={(e) => setNewClassForm((f) => ({ ...f, teacherName: e.target.value }))}
+                  placeholder="Nama Guru Pengampu"
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={savingClass}
+                  className="px-4 py-2 bg-[#5b3fe0] hover:bg-[#492fd1] text-white rounded-xl text-xs font-bold disabled:opacity-50"
+                >
+                  {savingClass ? "Menyimpan..." : "+ Buat Kelas"}
+                </button>
+              </div>
+            </form>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {classes.map((c) => {
                 const isSelected = selectedClassCodeDetail === c.classCode;
                 return (
-                  <button
+                  <div
                     key={c._id}
-                    type="button"
-                    onClick={() => setSelectedClassCodeDetail(isSelected ? null : c.classCode)}
-                    className={`text-left bg-white rounded-3xl border p-5 shadow-sm flex items-start justify-between transition-all ${
+                    className={`bg-white rounded-3xl border p-5 shadow-sm flex flex-col justify-between gap-3 transition-all ${
                       isSelected ? "border-[#5b3fe0] ring-2 ring-[#5b3fe0]/20" : "border-slate-200/90 hover:border-indigo-300"
                     }`}
                   >
-                    <div>
-                      <div className="text-[11px] font-semibold text-slate-500">TA {c.academicYear}</div>
-                      <h3 className="text-sm font-black text-[#2a1a4a] mt-0.5">
-                        Kelas {c.name} • {c.teacherName}
-                      </h3>
-                      <div className="font-mono text-xs font-bold text-[#5b3fe0] mt-1">{c.classCode} • {c.studentCount} Siswa</div>
-                      <div className="text-[11px] text-slate-500 mt-1">Klik untuk lihat daftar siswa di kelas ini</div>
-                    </div>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                        c.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
-                      }`}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedClassCodeDetail(isSelected ? null : c.classCode)}
+                      className="text-left flex items-start justify-between gap-2 w-full"
                     >
-                      {c.isActive ? "Aktif" : "Arsip"}
-                    </span>
-                  </button>
+                      <div>
+                        <div className="text-[11px] font-semibold text-slate-500">TA {c.academicYear}</div>
+                        <h3 className="text-sm font-black text-[#2a1a4a] mt-0.5">
+                          Kelas {c.name} • {c.teacherName}
+                        </h3>
+                        <div className="font-mono text-xs font-bold text-[#5b3fe0] mt-1">{c.classCode} • {c.studentCount} Siswa</div>
+                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                          c.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {c.isActive ? "Aktif" : "Arsip"}
+                      </span>
+                    </button>
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedClassCodeDetail(isSelected ? null : c.classCode)}
+                        className="text-[11px] font-bold text-[#5b3fe0] hover:underline"
+                      >
+                        {isSelected ? "Sembunyikan siswa" : "Lihat daftar siswa"}
+                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleClassActive(c)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold"
+                        >
+                          <Archive className="w-3 h-3" />
+                          <span>{c.isActive ? "Arsipkan" : "Aktifkan"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteClass(c)}
+                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white transition-colors"
+                          title="Hapus Kelas"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 );
               })}
             </div>
@@ -1234,9 +1524,56 @@ export default function SuperAdminResearchHubPage() {
                 Super Admin — Manajemen Akun Guru IPA
               </h1>
               <p className="text-xs text-slate-500 mt-1">
-                Setujui pendaftaran akun guru baru atau pantau kelas yang dikelola tiap guru.
+                Tambah, edit, setujui, tangguhkan, atau hapus akun guru IPA beserta kelas yang dikelola.
               </p>
             </div>
+
+            {/* Form Tambah Akun Guru Baru (Langsung Aktif) */}
+            <form onSubmit={handleCreateTeacher} className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-sm space-y-3">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-[#2a1a4a]">
+                <Plus className="w-4 h-4 text-[#5b3fe0]" />
+                <span>Tambah Akun Guru IPA (Langsung Aktif)</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                <input
+                  required
+                  value={newTeacherForm.name}
+                  onChange={(e) => setNewTeacherForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="Nama Lengkap & Gelar"
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+                <input
+                  type="email"
+                  required
+                  value={newTeacherForm.email}
+                  onChange={(e) => setNewTeacherForm((f) => ({ ...f, email: e.target.value }))}
+                  placeholder="Email Guru"
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={newTeacherForm.password}
+                  onChange={(e) => setNewTeacherForm((f) => ({ ...f, password: e.target.value }))}
+                  placeholder="Password (min. 6)"
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+                <input
+                  value={newTeacherForm.school}
+                  onChange={(e) => setNewTeacherForm((f) => ({ ...f, school: e.target.value }))}
+                  placeholder="Sekolah"
+                  className="px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={savingTeacher}
+                  className="px-4 py-2 bg-[#5b3fe0] hover:bg-[#492fd1] text-white rounded-xl text-xs font-bold disabled:opacity-50"
+                >
+                  {savingTeacher ? "Menyimpan..." : "+ Tambah Guru"}
+                </button>
+              </div>
+            </form>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {teachers.length === 0 ? (
@@ -1274,29 +1611,49 @@ export default function SuperAdminResearchHubPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                      {t.status !== "active" && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                      <div className="flex items-center gap-2">
+                        {t.status !== "active" && (
+                          <button
+                            type="button"
+                            disabled={updatingTeacherId === t._id}
+                            onClick={() => handleTeacherStatus(t._id, "active")}
+                            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Setujui</span>
+                          </button>
+                        )}
+                        {t.status === "active" && (
+                          <button
+                            type="button"
+                            disabled={updatingTeacherId === t._id}
+                            onClick={() => handleTeacherStatus(t._id, "suspended")}
+                            className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold flex items-center gap-1"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>Tangguhkan</span>
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          disabled={updatingTeacherId === t._id}
-                          onClick={() => handleTeacherStatus(t._id, "active")}
-                          className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1"
+                          onClick={() => setEditTeacher({ ...t, newPassword: "" })}
+                          className="p-1.5 rounded-lg bg-indigo-50 hover:bg-[#5b3fe0] text-[#5b3fe0] hover:text-white transition-colors"
+                          title="Edit Guru"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Setujui &amp; Aktifkan</span>
+                          <Pencil className="w-3.5 h-3.5" />
                         </button>
-                      )}
-                      {t.status === "active" && (
                         <button
                           type="button"
-                          disabled={updatingTeacherId === t._id}
-                          onClick={() => handleTeacherStatus(t._id, "suspended")}
-                          className="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold flex items-center gap-1"
+                          onClick={() => handleDeleteTeacher(t)}
+                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white transition-colors"
+                          title="Hapus Guru"
                         >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>Tangguhkan</span>
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
-                      )}
+                      </div>
                     </div>
                   </div>
                 ))
@@ -1541,6 +1898,153 @@ export default function SuperAdminResearchHubPage() {
                 </>
               )
             )}
+          </div>
+        </div>
+      )}
+      {/* ===== MODAL EDIT SISWA (CRUD SUPER ADMIN) ===== */}
+      {editStudent && (
+        <div className="fixed inset-0 z-50 bg-[#1b0f4a]/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onSubmit={handleSaveStudent} className="bg-white rounded-3xl border border-indigo-200 shadow-2xl w-full max-w-lg p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-lg font-extrabold text-[#2a1a4a]">Edit Data Siswa ({editStudent.nis})</h3>
+              <button type="button" onClick={() => setEditStudent(null)} className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="font-bold text-slate-700">Nama Lengkap</label>
+                <input required value={editStudent.nama || ""} onChange={(e) => setEditStudent((s: any) => ({ ...s, nama: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Kelas</label>
+                <input value={editStudent.kelas || ""} onChange={(e) => setEditStudent((s: any) => ({ ...s, kelas: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Kode Kelas</label>
+                <input value={editStudent.classCode || ""} onChange={(e) => setEditStudent((s: any) => ({ ...s, classCode: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Nilai LKPD (0–100)</label>
+                <input type="number" min={0} max={100} value={editStudent.lkpdScore ?? ""} onChange={(e) => setEditStudent((s: any) => ({ ...s, lkpdScore: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Sekolah</label>
+                <input value={editStudent.sekolah || ""} onChange={(e) => setEditStudent((s: any) => ({ ...s, sekolah: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Status</label>
+                <select value={editStudent.status || "in-progress"} onChange={(e) => setEditStudent((s: any) => ({ ...s, status: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <option value="in-progress">In Progress</option>
+                  <option value="awaiting-lkpd">Awaiting LKPD</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setEditStudent(null)} className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+              <button type="submit" disabled={savingStudent} className="px-5 py-2 rounded-xl bg-[#5b3fe0] hover:bg-[#492fd1] text-white text-xs font-bold disabled:opacity-50">
+                {savingStudent ? "Menyimpan..." : "Simpan Perubahan"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* ===== MODAL EDIT GURU (CRUD SUPER ADMIN) ===== */}
+      {editTeacher && (
+        <div className="fixed inset-0 z-50 bg-[#1b0f4a]/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onSubmit={handleSaveTeacher} className="bg-white rounded-3xl border border-indigo-200 shadow-2xl w-full max-w-lg p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-lg font-extrabold text-[#2a1a4a]">Edit Akun Guru</h3>
+              <button type="button" onClick={() => setEditTeacher(null)} className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="font-bold text-slate-700">Nama Lengkap</label>
+                <input required value={editTeacher.name || ""} onChange={(e) => setEditTeacher((t: any) => ({ ...t, name: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Email</label>
+                <input type="email" required value={editTeacher.email || ""} onChange={(e) => setEditTeacher((t: any) => ({ ...t, email: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Sekolah</label>
+                <input value={editTeacher.school || ""} onChange={(e) => setEditTeacher((t: any) => ({ ...t, school: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label className="font-bold text-slate-700">Status</label>
+                <select value={editTeacher.status || "active"} onChange={(e) => setEditTeacher((t: any) => ({ ...t, status: e.target.value }))} className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <option value="active">Aktif</option>
+                  <option value="pending">Pending</option>
+                  <option value="suspended">Ditangguhkan</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="font-bold text-slate-700">Reset Password (opsional, min. 6 karakter)</label>
+                <input type="password" minLength={6} value={editTeacher.newPassword || ""} onChange={(e) => setEditTeacher((t: any) => ({ ...t, newPassword: e.target.value }))} placeholder="Kosongkan jika tidak ingin mengubah password" className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setEditTeacher(null)} className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+              <button type="submit" disabled={savingTeacher} className="px-5 py-2 rounded-xl bg-[#5b3fe0] hover:bg-[#492fd1] text-white text-xs font-bold disabled:opacity-50">
+                {savingTeacher ? "Menyimpan..." : "Simpan Perubahan"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+      {/* ===== MODAL KONFIRMASI HAPUS VIREXA ===== */}
+      {confirmDialog && (
+        <div className="fixed inset-0 z-[60] bg-[#1b0f4a]/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-indigo-200 shadow-2xl w-full max-w-md overflow-hidden animate-claude-reveal">
+            <div className="bg-gradient-to-r from-[#2a1a4a] to-[#5b3fe0] px-6 py-4 flex items-center gap-3 text-white">
+              <span className="w-10 h-10 rounded-2xl bg-rose-500/90 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5 text-white" />
+              </span>
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#ffd23f]">
+                  Konfirmasi VIREXA
+                </div>
+                <h3 className="text-base font-extrabold leading-tight">{confirmDialog.title}</h3>
+              </div>
+            </div>
+            <div className="p-6 space-y-5">
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                {confirmDialog.message}
+              </p>
+              <div className="flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={confirmLoading}
+                  onClick={() => setConfirmDialog(null)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={confirmLoading}
+                  onClick={async () => {
+                    setConfirmLoading(true);
+                    try {
+                      await confirmDialog.onConfirm();
+                      setConfirmDialog(null);
+                    } catch (err: any) {
+                      setError(err?.message || "Aksi gagal dijalankan.");
+                      setConfirmDialog(null);
+                    } finally {
+                      setConfirmLoading(false);
+                    }
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-md shadow-rose-500/25 transition-colors disabled:opacity-50"
+                >
+                  {confirmLoading ? "Menghapus..." : confirmDialog.confirmLabel || "Ya, Hapus"}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
