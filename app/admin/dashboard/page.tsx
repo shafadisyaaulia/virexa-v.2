@@ -318,7 +318,7 @@ export default function SuperAdminResearchHubPage() {
         )}
         {error && (
           <div className="px-6 py-2.5 bg-rose-50 border-b border-rose-200 text-rose-700 text-xs font-bold">
-            ⚠️ {error}
+            {error}
           </div>
         )}
 
@@ -429,17 +429,17 @@ export default function SuperAdminResearchHubPage() {
 
                 <div className="grid grid-cols-3 gap-3">
                   <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
-                    <div className="text-2xl mb-1">🦷</div>
+                    <img src="/images/organs/zoom-gigi.jpg" alt="Enamel Gigi" className="w-10 h-10 rounded-xl object-cover mx-auto mb-1.5" />
                     <div className="text-[11px] font-bold text-slate-700">Enamel Gigi</div>
                     <div className="text-sm font-black text-[#5b3fe0]">{org.gigi.total} Uji</div>
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
-                    <div className="text-2xl mb-1">🟠</div>
+                    <img src="/images/organs/zoom-lambung.jpg" alt="Lambung" className="w-10 h-10 rounded-xl object-cover mx-auto mb-1.5" />
                     <div className="text-[11px] font-bold text-slate-700">Lambung</div>
                     <div className="text-sm font-black text-[#5b3fe0]">{org.lambung.total} Uji</div>
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
-                    <div className="text-2xl mb-1">🫘</div>
+                    <img src="/images/organs/zoom-ginjal.jpg" alt="Ginjal" className="w-10 h-10 rounded-xl object-cover mx-auto mb-1.5" />
                     <div className="text-[11px] font-bold text-slate-700">Ginjal</div>
                     <div className="text-sm font-black text-[#5b3fe0]">{org.ginjal.total} Uji</div>
                   </div>
@@ -978,19 +978,19 @@ export default function SuperAdminResearchHubPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm text-center">
-                <div className="text-4xl mb-2">🦷</div>
+                <img src="/images/organs/zoom-gigi.jpg" alt="Enamel Gigi" className="w-16 h-16 rounded-2xl object-cover mx-auto mb-2.5 border border-slate-200" />
                 <div className="text-sm font-black text-[#2a1a4a]">Enamel Gigi</div>
                 <div className="text-2xl font-black text-[#5b3fe0] mt-1">{org.gigi.total} Uji</div>
                 <p className="text-xs text-slate-600 mt-1">Erosi paling sering terjadi pada pH &lt; 5.5</p>
               </div>
               <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm text-center">
-                <div className="text-4xl mb-2">🟠</div>
+                <img src="/images/organs/zoom-lambung.jpg" alt="Dinding Lambung" className="w-16 h-16 rounded-2xl object-cover mx-auto mb-2.5 border border-slate-200" />
                 <div className="text-sm font-black text-[#2a1a4a]">Dinding Lambung</div>
                 <div className="text-2xl font-black text-[#5b3fe0] mt-1">{org.lambung.total} Uji</div>
                 <p className="text-xs text-slate-600 mt-1">Respons iritasi muncul pada asam kuat (pH &lt; 3.5)</p>
               </div>
               <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm text-center">
-                <div className="text-4xl mb-2">🫘</div>
+                <img src="/images/organs/zoom-ginjal.jpg" alt="Ginjal" className="w-16 h-16 rounded-2xl object-cover mx-auto mb-2.5 border border-slate-200" />
                 <div className="text-sm font-black text-[#2a1a4a]">Ginjal</div>
                 <div className="text-2xl font-black text-[#5b3fe0] mt-1">{org.ginjal.total} Uji</div>
                 <p className="text-xs text-slate-600 mt-1">Beban filtrasi meningkat pada pH ekstrem (&lt; 3.0)</p>

@@ -288,7 +288,7 @@ export default function HeroAktor({
       {/* CTA Kiri Bawah */}
       <div className="relative z-30 max-w-md p-6 lg:absolute lg:bottom-10 lg:left-10">
         <span className="inline-block px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-bold mb-3">
-          ✨ Media Pembelajaran IPA SMP • MediaPipe 3D
+          Media Pembelajaran IPA SMP • MediaPipe 3D
         </span>
         <p className="text-4xl sm:text-5xl font-bold leading-tight">
           Ungkap rahasia dunia molekuler
@@ -301,7 +301,7 @@ export default function HeroAktor({
             href={mulai}
             className="inline-block rounded-full bg-[#ffd23f] px-8 py-4 text-lg font-bold text-[#2a1a4a] shadow-xl transition-transform hover:scale-105 active:scale-95"
           >
-            Mulai Eksperimen 🚀
+            Mulai Eksperimen
           </Link>
           <a
             href="#tentang"

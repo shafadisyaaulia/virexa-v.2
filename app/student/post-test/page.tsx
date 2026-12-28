@@ -122,7 +122,7 @@ export default function PostTestPage() {
         setSudahPernahTes(true);
         if (parsed.learningGain !== undefined) {
           setLearningGain(Number(parsed.learningGain));
-          setGainKategori(parsed.gainKategori || "Tinggi 🚀");
+          setGainKategori(parsed.gainKategori || "Tinggi");
         }
       }
 
@@ -206,12 +206,12 @@ export default function PostTestPage() {
         kategori = "Sempurna";
       } else {
         gain = (skorAkhir - skorPreTest) / (100 - skorPreTest);
-        if (gain > 0.7) kategori = "Tinggi 🚀";
-        else if (gain >= 0.3) kategori = "Sedang ⭐";
-        else kategori = "Rendah 📈";
+        if (gain > 0.7) kategori = "Tinggi";
+        else if (gain >= 0.3) kategori = "Sedang";
+        else kategori = "Rendah";
       }
     } else if (skorAkhir === skorPreTest && skorAkhir === 100) {
-        kategori = "Konsisten Sempurna 🏆";
+        kategori = "Konsisten Sempurna";
     }
     
     setLearningGain(gain);

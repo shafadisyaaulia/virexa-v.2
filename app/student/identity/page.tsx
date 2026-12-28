@@ -279,7 +279,7 @@ export default function IdentityPage() {
 
             {authError && (
               <div className="p-3 rounded-2xl bg-rose-500/90 border border-rose-200 text-white text-xs font-bold shadow-lg">
-                ⚠️ {authError}
+                {authError}
               </div>
             )}
 
