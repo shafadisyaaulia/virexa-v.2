@@ -37,11 +37,11 @@ export default function LoginPage() {
       const role = session?.user?.role;
 
       if (role === "admin") {
-        router.push("/admin/dashboard");
+        window.location.href = "/admin/dashboard";
       } else if (role === "teacher") {
-        router.push("/teacher/dashboard");
+        window.location.href = "/teacher/dashboard";
       } else {
-        router.push("/student/identity");
+        setError("Sesi login belum terbentuk. Pastikan NEXTAUTH_URL dan NEXTAUTH_SECRET sudah diset di Vercel lalu Redeploy.");
       }
     } finally {
       setLoading(false);
