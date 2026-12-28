@@ -402,18 +402,29 @@ export default function SuperAdminResearchHubPage() {
                       </div>
                       <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                         <div
-                          className={`h-full rounded-full ${
-                            idx === 0
-                              ? "bg-[#5b3fe0]"
-                              : idx === 4
-                              ? "bg-orange-600"
-                              : "bg-teal-600"
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            g.accuracy >= 85
+                              ? "bg-emerald-600"
+                              : g.accuracy >= 70
+                              ? "bg-amber-500"
+                              : "bg-rose-500"
                           }`}
                           style={{ width: `${Math.min(100, g.accuracy)}%` }}
                         />
                       </div>
                     </div>
                   ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-semibold text-slate-600">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" /> ≥ 85% Sangat Baik
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> 70–84% Cukup
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> &lt; 70% Perlu Evaluasi
+                  </span>
                 </div>
               </div>
 

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+
+export const dynamic = "force-dynamic";
 import { authOptions } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import StudentProgress from "@/models/StudentProgress";

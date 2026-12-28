@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+
+export const dynamic = "force-dynamic";
 import * as XLSX from "xlsx";
 import { authOptions } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
