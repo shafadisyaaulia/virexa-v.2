@@ -81,6 +81,66 @@ const DAFTAR_SOAL: Soal[] = [
     jawabanBenar: 2, 
     penjelasan: "Air jeruk nipis mengandung asam sitrat alami, sementara sabun, air kapur, dan deterjen bersifat basa.",
     fallbackEmoji: "🍋"
+  },
+  {
+    id: 6,
+    pertanyaan: "Larutan soda kue (pH 8,3) diuji menggunakan kertas lakmus merah dan biru. Perubahan warna yang tepat adalah...",
+    opsi: [
+      "Lakmus merah tetap merah, biru menjadi merah",
+      "Lakmus merah menjadi biru, biru tetap biru",
+      "Kedua kertas lakmus berubah menjadi putih",
+      "Lakmus merah tetap merah, biru tetap biru"
+    ],
+    jawabanBenar: 1,
+    penjelasan: "Larutan soda kue bersifat basa (pH > 7), sehingga mengubah kertas lakmus merah menjadi biru dan membiarkan lakmus biru tetap biru.",
+    fallbackEmoji: "🔵"
+  },
+  {
+    id: 7,
+    pertanyaan: "Email gigi mulai berisiko terkikis jika sering terpapar larutan dengan pH di bawah 5,5. Manakah pasangan bahan yang paling berisiko mengikis email gigi?",
+    opsi: [
+      "Air murni (pH 7,0) dan susu sapi (pH 6,6)",
+      "Putih telur (pH 8,0) dan larutan soda kue (pH 8,3)",
+      "Air jeruk nipis (pH 2,2) dan minuman cola (pH 2,4)",
+      "Susu kedelai (pH 7,0) dan tahu halus (pH 7,2)"
+    ],
+    jawabanBenar: 2,
+    penjelasan: "Air jeruk nipis (pH 2,2) dan minuman cola (pH 2,4) berada jauh di bawah batas kritis email gigi (pH 5,5).",
+    fallbackEmoji: "🦷"
+  },
+  {
+    id: 8,
+    pertanyaan: "Manakah contoh bahan berikut yang bersifat netral dengan nilai pH sekitar 7,0?",
+    opsi: ["Cuka apel", "Jus jeruk", "Saus tomat", "Air murni"],
+    jawabanBenar: 3,
+    penjelasan: "Air murni memiliki pH 7,0 sehingga tergolong larutan netral (tidak asam dan tidak basa).",
+    fallbackEmoji: "💧"
+  },
+  {
+    id: 9,
+    pertanyaan: "Jika air jeruk nipis (asam, pH 2,2) dicampurkan dengan larutan soda kue (basa, pH 8,3) di tabung reaksi virtual, perubahan pH campuran yang paling tepat adalah...",
+    opsi: [
+      "Lebih tinggi dari 2,2 dan lebih rendah dari 8,3",
+      "Turun jauh di bawah 2,2 menjadi lebih asam",
+      "Naik jauh di atas 8,3 menjadi lebih basa",
+      "Tetap sama persis 2,2 karena tidak bereaksi"
+    ],
+    jawabanBenar: 0,
+    penjelasan: "Pencampuran zat asam dan basa saling menetralkan sebagian, sehingga pH campuran berada di antara nilai pH kedua bahan tersebut.",
+    fallbackEmoji: "⚗️"
+  },
+  {
+    id: 10,
+    pertanyaan: "Untuk mengurangi risiko paparan asam berlebih pada email gigi setelah meminum jus jeruk (pH 3,7), tindakan yang paling tepat berdasarkan konsep pH adalah...",
+    opsi: [
+      "Langsung meminum minuman cola (pH 2,4)",
+      "Menambahkan cuka apel (pH 3,1) agar pH naik",
+      "Membilas mulut dengan air murni (pH 7,0) untuk membantu menetralkan sisa asam",
+      "Membiarkan saja karena jus jeruk bersifat basa"
+    ],
+    jawabanBenar: 2,
+    penjelasan: "Air murni bersifat netral (pH 7,0) sehingga membantu membilas dan menurunkan tingkat keasaman di permukaan email gigi.",
+    fallbackEmoji: "🛡️"
   }
 ];
 
@@ -371,7 +431,7 @@ export default function PostTestPage() {
                 <div>
                   <h4 className="text-xs font-extrabold text-amber-900 uppercase tracking-wide">Pemberitahuan Penting:</h4>
                   <p className="text-[11px] text-amber-800 leading-relaxed mt-0.5">
-                    Data digital telah dikunci ke Database Server MongoDB VIREXA. Sesuai kesepakatan blended lab, mohon perwakilan kelompok segera <strong className="text-amber-950">mengumpulkan cetakan lembar LKPD Fisik</strong> kepada Guru pengampu di depan kelas.
+                    Data digital telah dikunci ke Database Server MongoDB VIREXA. Jika Guru meminta lembar LKPD cetak, mohon segera <strong className="text-amber-950">kumpulkan laporan hasil praktikum</strong> kepada Guru pengampu di depan kelas.
                   </p>
                 </div>
               </div>
